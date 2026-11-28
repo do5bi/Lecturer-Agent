@@ -65,6 +65,6 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-Phase 1 exposes a health endpoint and the OpenAPI schema. The migration establishes an Alembic baseline. Authentication, academic records, document handling, and the lecturer dashboard are later milestones.
+The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. Authentication, academic records, document handling, and live AI and analytics integrations are later milestones.
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
