@@ -61,49 +61,90 @@ function useSubmission() {
   return { busy, error, issues, run, editField }
 }
 
-function CourseForm({ course, csrf, onSaved }: { course?: Course, csrf: string, onSaved: (course: Course) => void }) {
-  const { busy, error, issues, run, editField } = useSubmission()
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const input: CourseInput = {
-      name: String(form.get('name')), code: String(form.get('code')),
-      description: String(form.get('description')), semester: String(form.get('semester')) as Semester,
-      academic_year: String(form.get('academic_year')),
+function readCourseForm(form: HTMLFormElement): CourseInput {
+  const fields = new FormData(form)
+  return {
+    name: String(fields.get('name') ?? ''), code: String(fields.get('code') ?? ''),
+    description: String(fields.get('description') ?? ''),
+    semester: String(fields.get('semester') ?? '') as Semester, academic_year: String(fields.get('academic_year') ?? ''),
+  }
+}
+
+const courseDraftKey = (userId: string) => 'lecturer-agent-course-draft:' + userId
+
+export function clearCourseDraft(userId: string) {
+  try { sessionStorage.removeItem(courseDraftKey(userId)) } catch { /* Storage may be unavailable. */ }
+}
+
+function readDraft(userId: string): Partial<CourseInput> {
+  try {
+    const value: Partial<CourseInput> = JSON.parse(sessionStorage.getItem(courseDraftKey(userId)) ?? '{}')
+    return {
+      name: typeof value?.name === 'string' ? value.name : undefined,
+      code: typeof value?.code === 'string' ? value.code : undefined,
+      description: typeof value?.description === 'string' ? value.description : undefined,
+      academic_year: typeof value?.academic_year === 'string' ? value.academic_year : undefined,
+      semester: semesters.find(option => option === value?.semester),
     }
-    void run(async () => onSaved(await courseMutation(course ? '/' + course.id : '', csrf, course ? 'PUT' : 'POST', input)))
+  } catch { return {} }
+}
+
+function CourseForm({ course, userId, csrf, onSaved }: { course?: Course, userId: string, csrf: string, onSaved: (course: Course) => void }) {
+  const { busy, error, issues, run, editField } = useSubmission()
+  const [initial] = useState(() => course ?? readDraft(userId))
+
+  function change(event: FormEvent<HTMLFormElement>) {
+    editField(event)
+    if (course) return
+    try {
+      sessionStorage.setItem(courseDraftKey(userId), JSON.stringify(readCourseForm(event.currentTarget)))
+    } catch { /* Keep the current form usable if storage is unavailable. */ }
   }
 
-  return <form className="course-form" onSubmit={submit} onChange={editField}>
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const input = readCourseForm(event.currentTarget)
+    void run(async () => {
+      const saved = await courseMutation(course ? '/' + course.id : '', csrf, course ? 'PUT' : 'POST', input)
+      if (!course) clearCourseDraft(userId)
+      onSaved(saved)
+    })
+  }
+
+  return <form className="course-form" onSubmit={submit} onChange={change}>
     <div className="course-form-grid">
       <Field label="Course name" issue={issues.name} wide>
-        <input name="name" defaultValue={course?.name} minLength={2} maxLength={160} required aria-invalid={!!issues.name} />
+        <input name="name" defaultValue={initial.name} minLength={2} maxLength={160} required aria-invalid={!!issues.name} />
       </Field>
       <Field label="Course code" issue={issues.code} hint="Use 2–24 letters, digits, or hyphens.">
-        <input name="code" defaultValue={course?.code} placeholder="NET302" minLength={2} maxLength={24} pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,23}" required aria-invalid={!!issues.code} />
+        <input name="code" defaultValue={initial.code} placeholder="NET302" minLength={2} maxLength={24} pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,23}" required aria-invalid={!!issues.code} />
       </Field>
       <Field label="Academic year" issue={issues.academic_year} hint="Enter consecutive years as YYYY/YYYY.">
-        <input name="academic_year" defaultValue={course?.academic_year} placeholder="2026/2027" maxLength={9} pattern="[0-9]{4}/[0-9]{4}" required aria-invalid={!!issues.academic_year} />
+        <input name="academic_year" defaultValue={initial.academic_year} placeholder="2026/2027" maxLength={9} pattern="[0-9]{4}/[0-9]{4}" required aria-invalid={!!issues.academic_year} />
       </Field>
       <Field label="Semester" issue={issues.semester}>
-        <select name="semester" defaultValue={course?.semester ?? semesters[0]} aria-invalid={!!issues.semester}>
+        <select name="semester" defaultValue={initial.semester ?? semesters[0]} aria-invalid={!!issues.semester}>
           {semesters.map(semester => <option key={semester}>{semester}</option>)}
         </select>
       </Field>
       <Field label="Description" issue={issues.description} wide>
-        <textarea name="description" defaultValue={course?.description} rows={4} maxLength={4000} aria-invalid={!!issues.description} />
+        <textarea name="description" defaultValue={initial.description} rows={4} maxLength={4000} aria-invalid={!!issues.description} />
       </Field>
     </div>
     {error && <p className="course-error" role="alert">{error}</p>}
     <div className="form-actions">
       <button className="button primary-button" disabled={busy}><Check size={16} />{busy ? 'Saving…' : course ? 'Save changes' : 'Create course'}</button>
-      <WorkspaceLink className="button secondary-button" href={course ? coursePath(course.id) : coursesPath}>Cancel</WorkspaceLink>
+      <WorkspaceLink className="button secondary-button" href={course ? coursePath(course.id) : coursesPath} onClick={event => {
+        if (busy) event.preventDefault()
+        else if (!course) clearCourseDraft(userId)
+      }}>Cancel</WorkspaceLink>
     </div>
   </form>
 }
 
-export function CourseFormPage({ courseId, csrf, onSaved }: {
+export function CourseFormPage({ courseId, userId, csrf, onSaved }: {
   courseId?: string
+  userId: string
   csrf: string
   onSaved: (course: Course) => void
 }) {
@@ -119,7 +160,7 @@ export function CourseFormPage({ courseId, csrf, onSaved }: {
       {courseId && resource.state === 'loading' ? <p role="status">Loading course…</p>
         : courseId && resource.state === 'error' ? <p className="course-error" role="alert">{resource.message}</p>
         : course?.status === 'archived' ? <p className="course-notice">Restore this course before editing it.</p>
-        : <CourseForm key={course?.id ?? 'new'} course={course} csrf={csrf} onSaved={onSaved} />}
+        : <CourseForm key={course?.id ?? 'new'} course={course} userId={userId} csrf={csrf} onSaved={onSaved} />}
     </div>
   </section>
 }

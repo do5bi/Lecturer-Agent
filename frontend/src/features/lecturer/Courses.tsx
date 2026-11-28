@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Archive, ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, ChevronRight, ListChecks, Pencil, Plus, RotateCcw, Search } from 'lucide-react'
 import { courseMutation, planCount, semesters, useResource, type Course, type CourseDetail, type CourseStatus } from './courseApi'
 import { ConfirmCourseAction, CourseItemEditor, coursePath, coursesPath, type ItemEditor } from './CourseForms'
-import { WorkspaceLink } from './routes'
+import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
 import './courses.css'
 
@@ -11,10 +11,12 @@ export function CourseStatusPill({ status }: { status: CourseStatus }) {
 }
 
 export function CourseIndex({ archived, revision }: { archived: boolean, revision: number }) {
-  const [input, setInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [semester, setSemester] = useState('')
-  const [status, setStatus] = useState('')
+  const params = useWorkspaceQuery()
+  const input = (params.get('q') ?? '').slice(0, 120)
+  const [search, setSearch] = useState(input.trim())
+  const semester = semesters.find(option => option === params.get('semester')) ?? ''
+  const statusParam = params.get('status')
+  const status = !archived && (statusParam === 'active' || statusParam === 'archived') ? statusParam : ''
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(input.trim()), 180)
@@ -43,12 +45,12 @@ export function CourseIndex({ archived, revision }: { archived: boolean, revisio
     <div className="panel course-panel">
       <div className="course-filters">
         <label className="course-field filter-search"><span>Search courses</span>
-          <span className="course-search-input"><Search size={16} /><input type="search" value={input} onChange={event => setInput(event.target.value)} maxLength={120} placeholder="Course name or code" /></span>
+          <span className="course-search-input"><Search size={16} /><input type="search" value={input} onChange={event => updateWorkspaceQuery({ q: event.target.value }, true)} maxLength={120} placeholder="Course name or code" /></span>
         </label>
-        <div className="course-field"><label htmlFor="course-semester-filter">Semester</label><select id="course-semester-filter" value={semester} onChange={event => setSemester(event.target.value)}>
+        <div className="course-field"><label htmlFor="course-semester-filter">Semester</label><select id="course-semester-filter" value={semester} onChange={event => updateWorkspaceQuery({ semester: event.target.value })}>
           <option value="">All semesters</option>{semesters.map(option => <option key={option}>{option}</option>)}
         </select></div>
-        {!archived && <div className="course-field"><label htmlFor="course-status-filter">Status</label><select id="course-status-filter" value={status} onChange={event => setStatus(event.target.value)}>
+        {!archived && <div className="course-field"><label htmlFor="course-status-filter">Status</label><select id="course-status-filter" value={status} onChange={event => updateWorkspaceQuery({ status: event.target.value })}>
           <option value="">All statuses</option><option value="active">Active</option><option value="archived">Archived</option>
         </select></div>}
       </div>
@@ -64,7 +66,7 @@ export function CourseIndex({ archived, revision }: { archived: boolean, revisio
           </li>)}
         </ul> : <div className="course-empty">
           <strong>{hasFilters ? 'No courses match these filters.' : archived ? 'No archived courses yet.' : 'No courses yet.'}</strong>
-          {hasFilters && <button type="button" className="plain-button" onClick={() => { setInput(''); setSearch(''); setSemester(''); setStatus('') }}>Clear filters</button>}
+          {hasFilters && <button type="button" className="plain-button" onClick={() => updateWorkspaceQuery({ q: '', semester: '', status: '' })}>Clear filters</button>}
         </div>}
     </div>
   </section>

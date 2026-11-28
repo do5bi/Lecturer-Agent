@@ -52,11 +52,29 @@ export function useWorkspacePath() {
   return pathname.replace(/\/+$/, '') || overviewPath
 }
 
+export function useWorkspaceQuery() {
+  const search = useSyncExternalStore(subscribe, () => window.location.search)
+  return new URLSearchParams(search)
+}
+
+export function updateWorkspaceQuery(changes: Record<string, string>, replace = false) {
+  const url = new URL(window.location.href)
+  const previous = url.search
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(key, value)
+    else url.searchParams.delete(key)
+  }
+  if (url.search === previous) return
+  if (replace) window.history.replaceState(window.history.state, '', url)
+  else window.history.pushState(null, '', url)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
 export function selectRoute(path: string) {
-  const { pathname, hash } = window.location
+  const { pathname, search, hash } = window.location
   const currentPath = pathname.replace(/\/+$/, '') || overviewPath
   if (path === currentPath) document.getElementById('workspace-main')?.scrollTo(0, 0)
-  if (path === pathname + hash) return
+  if (path === pathname + search + hash) return
   window.history.pushState(null, '', path)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }

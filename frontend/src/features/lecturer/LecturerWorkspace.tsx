@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Check, ChevronDown, ChevronsUpDown, CircleHelp, Command,
   LogOut, Menu, Monitor, Moon, Network, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, X,
@@ -7,7 +7,7 @@ import { useSession, type BrowserSession } from '../../app/session'
 import { errorMessage } from '../../app/api'
 import { activityIcons, Dashboard } from './Dashboard'
 import { CourseIndex, CoursePage } from './Courses'
-import { CourseFormPage, coursePath, coursesPath } from './CourseForms'
+import { clearCourseDraft, CourseFormPage, coursePath, coursesPath } from './CourseForms'
 import { useResource, type Course, type CourseDetail } from './courseApi'
 import { LecturerSignIn } from './LecturerSignIn'
 import { activity, demoSnapshot } from './demo'
@@ -92,8 +92,8 @@ function Navigation({ path, onNavigate }: { path: string, onNavigate?: () => voi
 
 function SearchDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
-  const resultList = useRef<HTMLUListElement>(null)
-  const searchInput = useRef<HTMLInputElement>(null)
+  const [active, setActive] = useState(-1)
+  const resultsId = useId()
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const results = words.length
     ? destinations.filter(destination => {
@@ -101,31 +101,43 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       return words.every(word => searchable.includes(word))
     })
     : destinations.slice(0, 5)
+  const optionId = (index: number) => `${resultsId}-${index}`
+
+  function activate(index: number) {
+    const result = results[index]
+    if (!result) return
+    onClose()
+    selectRoute(result.href)
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!results.length) return
-    onClose()
-    selectRoute(results[0].href)
+    activate(active < 0 ? 0 : active)
   }
-  function moveResultFocus(event: ReactKeyboardEvent<HTMLFormElement>) {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    const links = [...(resultList.current?.querySelectorAll('a') ?? [])]
-    if (!links.length) return
-    const current = links.indexOf(document.activeElement as HTMLAnchorElement)
-    const next = event.key === 'ArrowDown' ? (current + 1) % links.length : current - 1
+
+  function moveActiveResult(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || !results.length || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
     event.preventDefault()
-    if (next < 0) searchInput.current?.focus()
-    else links[next].focus()
+    const next = event.key === 'ArrowDown' ? (active + 1) % results.length : (active <= 0 ? results.length - 1 : active - 1)
+    setActive(next)
+    document.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest' })
   }
 
   return <Dialog title="Search workspace" onClose={onClose}>
-    <form onSubmit={submit} onKeyDown={moveResultFocus}>
-      <label className="search-input"><Search size={19} /><input ref={searchInput} data-initial-focus type="search" aria-label="Search destinations" placeholder="Find a page or action…" value={query} onChange={event => setQuery(event.target.value)} /></label>
+    <form onSubmit={submit}>
+      <label className="search-input"><Search size={19} /><input data-initial-focus type="search" role="combobox"
+        aria-label="Search destinations" aria-autocomplete="list" aria-controls={resultsId}
+        aria-expanded={results.length > 0} aria-activedescendant={active >= 0 ? optionId(active) : undefined}
+        placeholder="Find a page or action…" autoComplete="off" value={query}
+        onKeyDown={moveActiveResult} onChange={event => { setQuery(event.target.value); setActive(-1) }} /></label>
       <p className="search-count" aria-live="polite">{words.length ? (results.length ? `${results.length} ${results.length === 1 ? 'matching destination' : 'matching destinations'}` : 'No destinations match.') : 'Suggested destinations'}</p>
-      <ul className="search-list" ref={resultList}>{results.map(result => <li key={result.href}>
-        <WorkspaceLink href={result.href} onClick={onClose}><result.icon size={17} /><span>{result.label}</span><ArrowRight size={15} /></WorkspaceLink>
-      </li>)}</ul>
-      <button hidden type="submit">Go to first result</button>
+      <ul className="search-list" id={resultsId} role="listbox" aria-label="Destinations" hidden={!results.length}>
+        {results.map((result, index) => <li key={result.href} id={optionId(index)} role="option" aria-selected={index === active}
+          onPointerDown={event => { if (event.pointerType === 'mouse') event.preventDefault() }} onClick={() => activate(index)}>
+          <result.icon size={17} aria-hidden="true" /><span>{result.label}</span><ArrowRight size={15} aria-hidden="true" />
+        </li>)}
+      </ul>
+      <button hidden type="submit">Open selected destination</button>
     </form>
   </Dialog>
 }
@@ -277,7 +289,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
   async function exit() {
     setExitError('')
     setExitBusy(true)
-    try { await signOut() }
+    try { await signOut(); clearCourseDraft(session.user.id) }
     catch (error) { setExitError(errorMessage(error)) }
     finally { setExitBusy(false) }
   }
@@ -382,7 +394,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
               loading={directory.state === 'loading'} error={directory.state === 'error' ? directory.message : ''}
               retry={() => setRevision(current => current + 1)} />
               : path === coursesPath || path === coursesPath + '/archived' ? <CourseIndex key={path} archived={path.endsWith('/archived')} revision={revision} />
-              : path === coursesPath + '/new' || courseRoute?.[2] ? <CourseFormPage key={path} courseId={courseRoute?.[1]} csrf={session.csrf_token} onSaved={item => {
+              : path === coursesPath + '/new' || courseRoute?.[2] ? <CourseFormPage key={path} courseId={courseRoute?.[1]} userId={session.user.id} csrf={session.csrf_token} onSaved={item => {
                 if (!courseRoute) selectCourse(item.id)
                 changed(courseRoute ? 'Course changes saved.' : 'Course created.', coursePath(item.id))
                 selectRoute(coursePath(item.id))
