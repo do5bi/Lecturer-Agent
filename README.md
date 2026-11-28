@@ -1,0 +1,60 @@
+# Lecturer Agent
+
+Lecturer Agent is a shared university learning platform for SLAY HACKS 2026. This foundation contains one React frontend, one FastAPI backend, one configurable database, and a labeled development AI adapter.
+
+## Windows setup
+
+Install Node.js 26.13.1 LTS with npm 11.20.0, Git, and uv. Commands below use PowerShell and start from the repository root. uv can install the pinned Python for this project even when the Windows Python launcher has no registered interpreter.
+
+```powershell
+Copy-Item .env.example .env
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.local/python'
+$env:UV_CACHE_DIR = Join-Path $PWD '.local/uv-cache'
+uv python install 3.13.18 --no-bin
+Set-Location backend
+uv sync --locked --managed-python
+uv run --locked --managed-python alembic upgrade head
+uv run --locked --managed-python uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Copy the environment example once. Keep any existing local configuration on subsequent runs.
+
+In a second PowerShell terminal, start from the repository root.
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+| Local service | URL |
+| --- | --- |
+| Frontend | http://127.0.0.1:5173 |
+| Swagger UI | http://127.0.0.1:8000/docs |
+| API health | http://127.0.0.1:8000/api/v1/health |
+| OpenAPI | http://127.0.0.1:8000/api/v1/openapi.json |
+
+Health returns HTTP 200 with `{"status":"ok","database":"reachable"}` when a database query succeeds. Check the frontend for its connected state, then open Swagger and run **GET /api/v1/health**. Swagger loads UI assets from a CDN.
+
+## Checks
+
+In a PowerShell terminal at the repository root, after setup:
+
+```powershell
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.local/python'
+$env:UV_CACHE_DIR = Join-Path $PWD '.local/uv-cache'
+Push-Location backend
+uv run --locked --managed-python pytest -q
+uv run --locked --managed-python alembic current
+Pop-Location
+Push-Location frontend
+npm.cmd ci
+npm.cmd run build
+Pop-Location
+```
+
+Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
+
+Phase 1 exposes a health endpoint and the OpenAPI schema. The migration establishes an Alembic baseline. Authentication, academic records, document handling, and the lecturer dashboard are later milestones.
+
+See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
