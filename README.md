@@ -2,7 +2,7 @@
 
 Lecturer Agent is a shared university learning platform for SLAY HACKS 2026. This foundation contains one React frontend, one FastAPI backend, one configurable database, and a labeled development AI adapter.
 
-## Windows setup
+## One-time Windows setup
 
 Install Node.js 26.13.1 LTS with npm 11.20.0, Git, and uv. Commands below use PowerShell and start from the repository root. uv can install the pinned Python for this project even when the Windows Python launcher has no registered interpreter.
 
@@ -14,18 +14,28 @@ uv python install 3.13.18 --no-bin
 Set-Location backend
 uv sync --locked --managed-python
 uv run --locked --managed-python alembic upgrade head
-uv run --locked --managed-python uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Copy the environment example once. Keep any existing local configuration on subsequent runs.
 
-In a second PowerShell terminal, start from the repository root.
+Install the frontend dependencies from the repository root.
 
 ```powershell
 Set-Location frontend
 npm.cmd ci
-npm.cmd run dev
 ```
+
+## Start both services on Windows
+
+After completing the one-time setup above, run this from the repository root:
+
+```powershell
+.\start-dev.ps1
+```
+
+The script starts Uvicorn and Vite in the background, checks the direct API and database, checks the frontend page and proxied API, and leaves both services running. It writes stdout and stderr under `.local/dev-logs/`. If either port is already occupied, the script reports the conflict. Check the owner with `Get-NetTCPConnection -LocalPort 5173,8000 -State Listen` before stopping an existing server.
+
+## Local URLs
 
 | Local service | URL |
 | --- | --- |
