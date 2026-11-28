@@ -1,12 +1,12 @@
 # Shared integration contracts
 
-This document proposes team conventions. Phase 1 implements `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. The academic routes and events below are proposed interfaces.
+This document proposes team conventions. The shared foundation exposes `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. Phase 3.1 implements the lecturer course and authentication endpoints documented below. Other academic routes and events are proposed.
 
 ## Application boundaries and ownership
 
 | Owner | Frontend | Backend | Authoritative data |
 | --- | --- | --- | --- |
-| Shared foundation | `src/app` | `app/core`, `app/api`, `app/integrations` | Proposed shared users, role bindings, sessions, and integration identity |
+| Shared foundation | `src/app` | `app/core`, `app/api`, `app/integrations` | Shared users and sessions; proposed integration identity |
 | 1 · Lecturer Management | `src/features/lecturer` | `app/modules/lecturer` | Courses, enrollments, objectives, topics, material permissions, missions and assignments, assistance policies, recommendation decisions, lecturer activity |
 | 2 · Student Learning | `src/features/student` | `app/modules/student` | Student learning activity, submissions, and student-facing workflow |
 | 3 · AI Agent & Intelligence | `src/features/ai-agent` | `app/modules/ai_agent` | Student-agent conversations, learning memory, original AI evidence and generated proposals |
@@ -43,6 +43,33 @@ The `LecturerAgentProvider` protocol is the model-provider boundary for the lect
 - Keep student-agent conversations and private learning memory with Module 3. Expose only scoped evidence references and approved summaries. Require an agreed cohort threshold before displaying live aggregate counts.
 - Store uploads outside the web root under generated keys. Validate type and size and authorize every read against current permissions. Start with PDF and TXT previews and authorized DOCX and PPTX downloads. Agent access requires explicit permission.
 - Label demo and live estimates with provenance. Development uses fictional student data only.
+
+## Implemented lecturer course API
+
+Phase 3.1 uses the shared authentication endpoints and lecturer-owned course endpoints below. See Swagger at `/docs` (OpenAPI at `/api/v1/openapi.json`). Keep the browser and API on one origin.
+
+| Method and path under `/api/v1` | Contract |
+| --- | --- |
+| `POST /auth/login` | Send JSON `{email, password}` and `X-Lecturer-Request: 1`. The browser receives an opaque HttpOnly cookie and `{user, csrf_token}`. |
+| `GET /auth/session` | Returns the signed-in user and request-verification token. |
+| `POST /auth/logout` | Requires the session cookie and CSRF token. Revokes the current session and returns HTTP 204. |
+| `GET /courses` | Returns courses owned by the lecturer. Optional `q` matches name, code, and description. Filter with `semester` and `status`. |
+| `POST /courses`, `PUT /courses/{id}` | Create or replace editable course fields using `CourseInput` (name, code, description, semester, academic year). Course codes are normalized to uppercase and unique per owner and term. |
+| `GET /courses/{id}` | Returns `CourseDetailView`, including ordered weekly topics and learning objectives with their archive timestamps. |
+| `POST /courses/{id}/archive`, `POST /courses/{id}/restore` | Reversible, idempotent status changes. An archived course is readable and its plan is read-only until restored. |
+| `POST /courses/{id}/topics`, `PUT /courses/{id}/topics/{topic_id}` | Create and edit a title, week (1–53), and optional weekly content. |
+| `POST /courses/{id}/objectives`, `PUT /courses/{id}/objectives/{objective_id}` | Create and edit the objective text. |
+| `POST /courses/{id}/topics/{topic_id}/{archive or restore}`, `POST /courses/{id}/objectives/{objective_id}/{archive or restore}` | Soft-archive or restore a course item. Its parent course must be active. |
+
+The cookie is SameSite=Lax, expires after eight hours, and is Secure on HTTPS. Set `LECTURER_AGENT_SESSION_COOKIE_SECURE=true` on HTTPS deployments. The server stores an Argon2id password hash and a SHA-256 digest of each randomly generated session token. Send `X-CSRF-Token` from the current session on every mutation after login. The frontend keeps this CSRF token in memory. Set deployment-level login rate limits before exposing the endpoint publicly.
+
+Course routes require an active lecturer role. Client-supplied lecturer IDs are rejected. A missing session returns 401. Role or CSRF rejection returns 403. Unknown and out-of-scope records return 404. Archived edits and duplicate offerings return 409. Constraints return 422 with `detail` entries containing `loc`, `msg`, and `type`. Other HTTP errors use `{"detail":"message"}`. The current list returns all matching owned records. Pagination is a future integration decision.
+
+### Schema and ownership
+
+Revision `0002_courses` extends `0001_baseline` with shared `users` and `user_sessions`, and Module 1-owned `courses`, `course_topics`, and `learning_objectives`. The course owner and child parent IDs are foreign keys. Courses use checked archive state and per-owner offering uniqueness. Topics and objectives retain their records and timestamps on archive. All API timestamps are UTC. Downgrading this revision drops these tables. Apply revisions forward to working databases.
+
+Other modules should use the shared user IDs and session contract. A student-facing course view must enforce active enrollment through its own scoped projection. The lecturer course API is reserved for owners. AI and analytics integrations should consume authorized course and objective metadata by ID when their scoped interfaces are implemented. The workspace uses the seeded NET302 ID to scope its fictional analytics.
 
 ## Team decisions pending
 

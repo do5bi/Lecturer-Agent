@@ -1,11 +1,15 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
+from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.core.config import Settings
 from app.core.database import build_engine
+from app.modules.lecturer.course_routes import router as course_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -22,12 +26,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(
         title="Lecturer Agent API",
-        summary="Shared API foundation for Lecturer Agent",
-        version="0.1.0",
+        summary="Shared identity and Lecturer Course Management",
+        version="0.3.1",
         openapi_url="/api/v1/openapi.json",
         redoc_url=None,
         lifespan=lifespan,
     )
+    application.state.settings = settings
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Validation errors should never echo passwords, session data, or request bodies.
+        errors = [
+            {"loc": item["loc"], "msg": item["msg"], "type": item["type"]}
+            for item in exc.errors()
+        ]
+        return JSONResponse({"detail": errors}, status_code=422)
+
+    @application.middleware("http")
+    async def private_responses(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/courses")):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    application.include_router(auth_router, prefix="/api/v1")
+    application.include_router(course_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     return application
 
