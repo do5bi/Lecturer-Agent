@@ -15,3 +15,4 @@ class Settings(BaseSettings):
     )
 
     database_url: str = "sqlite:///./.local/data/lecturer-agent.sqlite3"
+    session_cookie_secure: bool = False

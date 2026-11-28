@@ -14,7 +14,7 @@ export const overviewPath = '/lecturer'
 export const navigation: { label: string, items: Destination[] }[] = [
   { label: 'Workspace', items: [
     { label: 'Overview', href: overviewPath, icon: LayoutGrid },
-    { label: 'My Courses', href: '/lecturer/courses', icon: BookOpen, phase: 3, description: 'Manage course details, topics, and learning objectives.' },
+    { label: 'My Courses', href: '/lecturer/courses', icon: BookOpen, description: 'Manage course details, topics, and learning objectives.' },
     { label: 'Learning Materials', href: '/lecturer/materials', icon: FileText, phase: 3, description: 'Organize and share teaching materials with your course.' },
     { label: 'Students', href: '/lecturer/students', icon: Users, phase: 3, description: 'Manage enrollment and review individual learning support.' },
   ] },
@@ -33,7 +33,7 @@ export const navigation: { label: string, items: Destination[] }[] = [
 ]
 
 export const quickActions: Destination[] = [
-  { label: 'Create a course', href: '/lecturer/courses/new', icon: Plus, phase: 3, description: 'Create a course and set its learning objectives.' },
+  { label: 'Create a course', href: '/lecturer/courses/new', icon: Plus, description: 'Create a course and set its learning objectives.' },
   { label: 'Upload materials', href: '/lecturer/materials/upload', icon: Upload, phase: 3, description: 'Add and organize learning materials for the current course.' },
   { label: 'Create a mission', href: '/lecturer/missions/new', icon: ClipboardList, phase: 4, description: 'Prepare a learning mission for lecturer review and publication.' },
   { label: 'View students', href: '/lecturer/students', icon: Users },

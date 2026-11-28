@@ -1,10 +1,8 @@
 // Fictional Phase 2 fixture. The live API health probe is independent of these records.
-export const course = {
-  title: 'Network Design and Management',
-  code: 'NET302',
+export const demoSnapshot = {
+  courseId: 'e754415e-a437-4a88-bb25-11b7347643f5',
   week: 6,
   topic: 'IPv4 Subnetting',
-  term: 'Semester 1 · 2026/27',
   dateLabel: '28 November 2026',
   date: '2026-11-28',
 }

@@ -25,6 +25,18 @@ Set-Location frontend
 npm.cmd ci
 ```
 
+## Development sign-in
+
+After migrating, seed the fictional account and NET302 from the `backend` directory:
+
+```powershell
+uv run --locked --managed-python python -m app.seed_development
+```
+
+Choose a local password of 12–128 characters when prompted and sign in as `lecturer@example.test` at the frontend URL. For noninteractive setup, pass the password through the process-only `LECTURER_AGENT_DEV_PASSWORD` environment variable. Keep that value out of Git. Rerunning the seed preserves the existing password, course edits, and archive states.
+
+Course Management persists courses, weekly topics, and learning objectives in SQLite. The demo login is for local development. Keep the application on loopback until deployment access controls and rate limits are configured.
+
 ## Start both services on Windows
 
 After completing the one-time setup above, run this from the repository root:
@@ -65,6 +77,6 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. Authentication, academic records, document handling, and live AI and analytics integrations are later milestones.
+The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Document handling, student management, missions, and live AI and analytics integrations are later milestones.
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).

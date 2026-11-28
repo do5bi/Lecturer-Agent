@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
-  ArrowLeft, ArrowRight, Bell, Check, ChevronDown, ChevronsUpDown, CircleHelp, Command,
-  Menu, Monitor, Moon, Network, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun,
+  ArrowLeft, ArrowRight, Bell, BookOpen, Check, ChevronDown, ChevronsUpDown, CircleHelp, Command,
+  LogOut, Menu, Monitor, Moon, Network, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, X,
 } from 'lucide-react'
+import { useSession, type BrowserSession } from '../../app/session'
+import { errorMessage } from '../../app/api'
 import { activityIcons, Dashboard } from './Dashboard'
-import { activity, course } from './demo'
+import { CourseIndex, CoursePage } from './Courses'
+import { CourseFormPage, coursePath, coursesPath } from './CourseForms'
+import { useResource, type Course, type CourseDetail } from './courseApi'
+import { LecturerSignIn } from './LecturerSignIn'
+import { activity, demoSnapshot } from './demo'
 import { destinations, navigation, overviewPath, selectRoute, useWorkspacePath, WorkspaceLink } from './routes'
 import { Dialog, Pill } from './ui'
 
@@ -139,10 +145,49 @@ function Upcoming({ path }: { path: string }) {
   </section>
 }
 
+type WorkspaceSession = BrowserSession & { user: BrowserSession['user'] & { role: 'lecturer' } }
+
 export function LecturerWorkspace() {
+  const auth = useSession()
+  const [appearance, setAppearance] = useAppearance()
+  const [authError, setAuthError] = useState('')
+  if (!auth.session || auth.loading) {
+    return <LecturerSignIn signIn={auth.signIn} loading={auth.loading} notice={auth.sessionError} retry={auth.retry} />
+  }
+  if (auth.session.user.role !== 'lecturer') {
+    return <main className="sign-in"><div className="panel sign-in-card">
+      <h1>A lecturer account is required</h1>
+      <p>Sign out to use a lecturer account in this workspace.</p>
+      {authError && <p className="course-error" role="alert">{authError}</p>}
+      <button className="button primary-button" onClick={() => void auth.signOut().catch(error => setAuthError(errorMessage(error)))}>Sign out</button>
+    </div></main>
+  }
+  return <AuthenticatedWorkspace key={auth.session.user.id} session={auth.session as WorkspaceSession}
+    appearance={appearance} setAppearance={setAppearance} signOut={auth.signOut} />
+}
+
+function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }: {
+  session: WorkspaceSession
+  appearance: Appearance
+  setAppearance: (appearance: Appearance) => void
+  signOut: () => Promise<void>
+}) {
   const path = useWorkspacePath()
   const activePage = destinations.find(destination => destination.href === path)
-  const [appearance, setAppearance] = useAppearance()
+  const [revision, setRevision] = useState(0)
+  const [notice, setNotice] = useState<{ path: string; message: string } | null>(null)
+  const [exitBusy, setExitBusy] = useState(false)
+  const [exitError, setExitError] = useState('')
+  const coursePreference = 'lecturer-agent-course-' + session.user.id
+  const [selectedId, setSelectedId] = useState(() => readLocal(coursePreference))
+  const directory = useResource<Course[]>('/courses', revision)
+  const activeCourses = directory.state === 'ready' ? directory.data.filter(item => item.status === 'active') : []
+  const selectedCourse = activeCourses.find(item => item.id === selectedId)
+    ?? activeCourses.find(item => item.id === demoSnapshot.courseId) ?? activeCourses[0]
+  const courseDetail = useResource<CourseDetail>(path === overviewPath && selectedCourse ? '/courses/' + selectedCourse.id : null, revision)
+  const courseRoute = /^\/lecturer\/courses\/([\da-f-]{36})(\/edit)?$/.exec(path)
+  const profile = session.user.display_name
+  const initials = profile.trim().split(/\s+/).slice(-2).map(name => name[0]).join('').toUpperCase()
   const connection = useConnection()
   const [collapsed, setCollapsed] = useState(() => readLocal('lecturer-agent-collapsed') === 'true')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -162,6 +207,7 @@ export function LecturerWorkspace() {
   useEffect(() => {
     if (path === previousPath.current) return
     previousPath.current = path
+    setNotice(current => current?.path === path ? current : null)
     scrollArea.current?.scrollTo(0, 0)
     const focus = requestAnimationFrame(() => document.getElementById('workspace-title')?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(focus)
@@ -218,6 +264,24 @@ export function LecturerWorkspace() {
     }
   }
 
+  function selectCourse(id: string) {
+    setSelectedId(id)
+    saveLocal(coursePreference, id)
+  }
+
+  function changed(message: string, targetPath = path) {
+    setNotice({ path: targetPath, message })
+    setRevision(current => current + 1)
+  }
+
+  async function exit() {
+    setExitError('')
+    setExitBusy(true)
+    try { await signOut() }
+    catch (error) { setExitError(errorMessage(error)) }
+    finally { setExitBusy(false) }
+  }
+
   function closePanel() { setPanel(null) }
   function openSearch() { closePanel(); setSearchOpen(true) }
 
@@ -231,7 +295,7 @@ export function LecturerWorkspace() {
         </WorkspaceLink>
         <Navigation path={path} />
         <div className="sidebar-bottom">
-          <span className="sidebar-demo"><span /> Demo workspace</span>
+          <span className="sidebar-demo"><span /> Lecturer workspace</span>
           <button type="button" className="collapse-button" onClick={toggleSidebar} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>Collapse sidebar</span>
           </button>
@@ -242,11 +306,21 @@ export function LecturerWorkspace() {
           <button type="button" className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => { closePanel(); setMobileOpen(true) }}><Menu /></button>
           <div className="topbar-course">
             <button type="button" className="course-button" {...trigger('course')} aria-label="Switch course">
-              <span className="course-icon"><Network size={16} /></span><span>{course.title}</span><ChevronsUpDown size={15} />
+              <span className="course-icon"><Network size={16} /></span><span>{selectedCourse?.name ?? (directory.state === 'loading' ? 'Loading courses…' : 'Select a course')}</span><ChevronsUpDown size={15} />
             </button>
             {panel === 'course' && <section className="topbar-popover course-popover" id="popover-course" aria-label="Available courses">
-              <div className="popover-heading"><strong>Current course</strong></div>
-              <WorkspaceLink className="popover-row" href={overviewPath} onClick={closePanel}><Network size={17} /><span><strong>{course.title}</strong><small>{course.code} · Demo course</small></span><Check size={16} /></WorkspaceLink>
+              <div className="popover-heading"><strong>Switch course</strong></div>
+              <div className="course-picker-list">
+                {directory.state === 'loading' && <p role="status">Loading your courses…</p>}
+                {directory.state === 'error' && <p role="alert">{directory.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
+                {directory.state === 'ready' && !activeCourses.length && <p>No active courses.</p>}
+                {activeCourses.map(item => <WorkspaceLink key={item.id} className="popover-row" href={overviewPath}
+                  aria-current={item.id === selectedCourse?.id ? 'true' : undefined}
+                  onClick={() => { selectCourse(item.id); closePanel() }}>
+                  <BookOpen size={17} /><span><strong>{item.name}</strong><small>{item.code} · {item.semester} · {item.academic_year}</small></span>
+                  {item.id === selectedCourse?.id && <Check size={16} />}
+                </WorkspaceLink>)}
+              </div>
               <WorkspaceLink className="popover-footer" href="/lecturer/courses" onClick={closePanel}>My Courses <ArrowRight size={15} /></WorkspaceLink>
             </section>}
           </div>
@@ -280,10 +354,10 @@ export function LecturerWorkspace() {
             </div>
             <div className="topbar-control">
               <button type="button" className="profile-button" {...trigger('profile')} aria-label="Lecturer profile">
-                <span className="profile-avatar">LH</span><span className="profile-name">Dr. Lina Hassan</span><ChevronDown size={14} />
+                <span className="profile-avatar">{initials}</span><span className="profile-name">{profile}</span><ChevronDown size={14} />
               </button>
               {panel === 'profile' && <section className="topbar-popover profile-popover" id="popover-profile" aria-label="Lecturer profile and appearance">
-                <div className="popover-heading"><div><strong>Dr. Lina Hassan</strong><small>Fictional lecturer</small></div></div>
+                <div className="popover-heading"><div><strong>{profile}</strong><small>Lecturer · {session.user.email}</small></div></div>
                 <fieldset className="appearance"><legend>Appearance</legend>
                   <div className="segmented">{appearanceOptions.map(option => (
                     <button key={option.value} type="button" aria-pressed={appearance === option.value} onClick={() => setAppearance(option.value)}>
@@ -292,6 +366,8 @@ export function LecturerWorkspace() {
                   ))}</div>
                 </fieldset>
                 <WorkspaceLink className="popover-footer" href="/lecturer/settings" onClick={closePanel}><Settings size={15} /> Settings <ArrowRight size={15} /></WorkspaceLink>
+                <button type="button" className="popover-footer sign-out" disabled={exitBusy} onClick={() => void exit()}><LogOut size={15} /> {exitBusy ? 'Signing out…' : 'Sign out'}</button>
+                {exitError && <p className="course-error profile-error" role="alert">{exitError}</p>}
               </section>}
             </div>
           </div>
@@ -299,11 +375,22 @@ export function LecturerWorkspace() {
         <main className="workspace-scroll" id="workspace-main" tabIndex={0} ref={scrollArea}>
           <div className="workspace-main">
             {path !== overviewPath && <nav className="breadcrumbs" aria-label="Breadcrumb">
-              <WorkspaceLink href={overviewPath}>Lecturer workspace</WorkspaceLink><span aria-hidden="true">/</span><span aria-current="page">{activePage?.label ?? 'Page unavailable'}</span>
+              <WorkspaceLink href={overviewPath}>Lecturer workspace</WorkspaceLink><span aria-hidden="true">/</span><span aria-current="page">{activePage?.label ?? (courseRoute ? 'Course details' : path === coursesPath + '/archived' ? 'Archived courses' : 'Page unavailable')}</span>
             </nav>}
-            {path === overviewPath ? <Dashboard /> : <Upcoming path={path} />}
+            {notice?.path === path && <div role="status" className="course-notice course-flash"><span>{notice.message}</span><button type="button" className="icon-button" aria-label="Dismiss message" onClick={() => setNotice(null)}><X size={16} /></button></div>}
+            {path === overviewPath ? <Dashboard course={selectedCourse} detail={courseDetail.state === 'ready' ? courseDetail.data : undefined}
+              loading={directory.state === 'loading'} error={directory.state === 'error' ? directory.message : ''}
+              retry={() => setRevision(current => current + 1)} />
+              : path === coursesPath || path === coursesPath + '/archived' ? <CourseIndex key={path} archived={path.endsWith('/archived')} revision={revision} />
+              : path === coursesPath + '/new' || courseRoute?.[2] ? <CourseFormPage key={path} courseId={courseRoute?.[1]} csrf={session.csrf_token} onSaved={item => {
+                if (!courseRoute) selectCourse(item.id)
+                changed(courseRoute ? 'Course changes saved.' : 'Course created.', coursePath(item.id))
+                selectRoute(coursePath(item.id))
+              }} />
+              : courseRoute ? <CoursePage key={courseRoute[1]} courseId={courseRoute[1]} csrf={session.csrf_token} revision={revision} onChange={changed} onSelect={selectCourse} />
+              : <Upcoming path={path} />}
             <footer className="workspace-footer">
-              <span>Demo course data · Fictional learner records</span>
+              <span>Learning analytics and AI recommendations are demo data.</span>
               <span role="status" className={`connection connection-${connection}`}><span />{connectionText}</span>
             </footer>
           </div>

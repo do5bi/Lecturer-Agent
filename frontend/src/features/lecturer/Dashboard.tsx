@@ -1,8 +1,10 @@
 import { useId, useState } from 'react'
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, CircleHelp, ClipboardList, FileText, Network, Sparkles, Target, Users, WandSparkles } from 'lucide-react'
-import { activity, concepts, course, evidence, missions, recommendations, students, type Student } from './demo'
+import { activity, concepts, demoSnapshot, evidence, missions, recommendations, students, type Student } from './demo'
 import { quickActions, WorkspaceLink } from './routes'
 import { Dialog, Meter, Pill } from './ui'
+import { coursePath, coursesPath } from './CourseForms'
+import { planCount, type Course, type CourseDetail } from './courseApi'
 
 const activeMissions = missions.filter(mission => mission.active)
 const completedAssignments = activeMissions.reduce((sum, mission) => sum + mission.done, 0)
@@ -134,19 +136,54 @@ function Missions() {
   )
 }
 
-export function Dashboard() {
+export function Dashboard({ course, detail, loading, error, retry }: {
+  course?: Course
+  detail?: CourseDetail
+  loading: boolean
+  error: string
+  retry: () => void
+}) {
+  if (!course) return <section className="course-page">
+    <div className="course-page-head"><div><div className="section-kicker">Lecturer workspace</div>
+      <h1 id="workspace-title" tabIndex={-1}>Teaching overview</h1><p>Choose an active course to view its teaching context.</p></div></div>
+    <div className="panel course-panel course-summary">
+      {loading ? <p role="status">Loading your courses…</p> : error
+        ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
+        : <><h2>No active course</h2><p>Create a course or restore one from the archive.</p>
+          <WorkspaceLink className="button primary-button" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} /></WorkspaceLink></>}
+    </div>
+  </section>
+  const term = `${course.semester} · ${course.academic_year}`
+  if (course.id !== demoSnapshot.courseId) return <section className="course-page">
+    <header className="page-intro">
+      <div><p className="course-context"><Network size={15} /> {course.code} <span aria-hidden="true">/</span> {course.name}</p>
+        <h1 id="workspace-title" tabIndex={-1}>Teaching overview</h1><p className="page-summary">{term}</p></div>
+      <WorkspaceLink className="button primary-button" href={coursePath(course.id)}>Open course details <ArrowUpRight size={15} /></WorkspaceLink>
+    </header>
+    <div className="panel course-panel course-summary dashboard-course-panel">
+      <h2>Course plan</h2>
+      <p>{course.description || 'No course description has been added.'}</p>
+      {detail && <p>{planCount(detail.topics, 'weekly topic')} · {planCount(detail.objectives, 'learning objective')}</p>}
+      <WorkspaceLink className="text-link" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} /></WorkspaceLink>
+    </div>
+    <div className="panel course-panel course-summary"><h2>Learning signals</h2><p>Learning analytics, mission activity, and AI recommendations are planned for later integrations.</p></div>
+  </section>
+  return <DemoDashboard course={course} term={term} />
+}
+
+function DemoDashboard({ course, term }: { course: Course; term: string }) {
   const [showEvidence, setShowEvidence] = useState(false)
   const [student, setStudent] = useState<Student | null>(null)
   return (
     <>
       <header className="page-intro">
         <div>
-          <p className="course-context"><Network size={15} /> {course.code} <span aria-hidden="true">/</span> {course.title}</p>
+          <p className="course-context"><Network size={15} /> {course.code} <span aria-hidden="true">/</span> {course.name}</p>
           <h1 id="workspace-title" tabIndex={-1}>Teaching overview</h1>
-          <p className="page-summary">Week {course.week} <span aria-hidden="true">·</span> {course.topic} <span aria-hidden="true">·</span> {course.term} <span className="data-source">Demo data</span></p>
+          <p className="page-summary">{term} <span className="data-source">Demo snapshot · Week {demoSnapshot.week} · {demoSnapshot.topic}</span></p>
         </div>
         <div className="intro-actions">
-          <span className="date"><CalendarDays size={16} /> <time dateTime={course.date}>{course.dateLabel}</time></span>
+          <span className="date"><CalendarDays size={16} /> <time dateTime={demoSnapshot.date}>{demoSnapshot.dateLabel}</time></span>
           <WorkspaceLink className="button primary-button" href="/lecturer/missions/new">Create a mission <ArrowUpRight size={15} /></WorkspaceLink>
         </div>
       </header>
