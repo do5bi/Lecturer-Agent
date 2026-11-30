@@ -77,7 +77,7 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing access, missions, and live AI and analytics integrations are later milestones.
+The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing access and live AI and analytics integrations are later milestones.
 
 ## Learning Materials
 
@@ -89,6 +89,12 @@ Set `LECTURER_AGENT_MATERIAL_MAX_UPLOAD_BYTES` to change the size limit and `LEC
 
 Open **Students** in the lecturer sidebar or use the **Students** tab on a course. Enroll an existing student by exact email. An enrollment can be removed and restored, with its history retained. Archived courses allow roster and profile reads. Restore the course to make changes.
 
-The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts and labels fictional practice and mission data separately.
+The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts and labels fictional practice data separately.
+
+## Learning Missions
+
+Open **Learning Missions** in the sidebar or from a course. Save a draft, then publish it explicitly once instructions and a deadline are set. The editor uses your browser’s time zone and stores deadlines in UTC. Archiving retains the mission. Restoring returns it to draft.
+
+The dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Student assignments, submissions, and grades are outside this release.
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).

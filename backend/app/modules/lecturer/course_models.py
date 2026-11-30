@@ -53,6 +53,7 @@ class CourseTopic(RecordTimes, Base):
 
 class LearningObjective(RecordTimes, Base):
     __tablename__ = "learning_objectives"
+    __table_args__ = (Index("ux_learning_objectives_id_course", "id", "course_id", unique=True),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     course_id: Mapped[str] = mapped_column(ForeignKey("courses.id", ondelete="RESTRICT"), index=True)

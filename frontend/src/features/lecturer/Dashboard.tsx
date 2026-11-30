@@ -1,14 +1,15 @@
 import { useId, useState } from 'react'
-import { ArrowUpRight, ChevronDown, ChevronRight, ClipboardList, FileText, Network, Sparkles } from 'lucide-react'
-import { activity, concepts, demoSnapshot, missions, students } from './demo'
+import { ArrowUpRight, ChevronDown, ChevronRight, FileText, Network, Sparkles } from 'lucide-react'
+import { activity, concepts, demoSnapshot } from './demo'
 import { quickActions, updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Meter } from './ui'
 import { coursePath, coursesPath } from './CourseForms'
 import { planCount, useResource, type Course, type CourseDetail } from './courseApi'
 import { TeachingDesk } from './TeachingDesk'
+import { DashboardMissions } from './Missions'
 import { profilePath, studentsFor, type Enrollment } from './enrollmentApi'
 
-export const activityIcons = { agent: Sparkles, mission: ClipboardList, material: FileText }
+export const activityIcons = { agent: Sparkles, material: FileText }
 
 const conceptSignals = { good: 'Strength', watch: 'Developing', urgent: 'Needs reinforcement' }
 const orderedConcepts = [...concepts].sort((left, right) => left.value - right.value)
@@ -82,23 +83,7 @@ function Support({ course }: { course: Course }) {
   </section>
 }
 
-function Missions() {
-  return (
-    <section className="section-panel" id="learning-missions" aria-labelledby="missions-title">
-      <div className="section-heading">
-        <h2 id="missions-title">Learning missions</h2>
-        <WorkspaceLink className="text-link" href="/lecturer/missions">Missions preview <ArrowUpRight size={15} /></WorkspaceLink>
-      </div>
-      <p className="progress-note">Fictional mission activity</p>
-      <ul className="mission-list">
-        {missions.map(mission => <li key={mission.title} className="mission-row">
-          <span className="row-copy"><strong>{mission.title}</strong><span><time dateTime={mission.date}>{mission.active ? 'Due ' : 'Closed '}{mission.deadline}</time></span></span>
-          <span className="mission-completion">{mission.done}/{students.length} complete</span>
-        </li>)}
-      </ul>
-    </section>
-  )
-}
+
 
 export function Dashboard({ course, detail, loading, error, retry }: {
   course?: Course
@@ -131,7 +116,8 @@ export function Dashboard({ course, detail, loading, error, retry }: {
       <WorkspaceLink className="text-link" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} /></WorkspaceLink>
     </div>
     <Support course={course} />
-    <div className="panel course-panel course-summary"><h2>Learning signals</h2><p>Learning analytics, mission activity, and AI recommendations are planned for later integrations.</p></div>
+    <DashboardMissions course={course} />
+    <div className="panel course-panel course-summary"><h2>Learning signals</h2><p>Authorized learning analytics and AI recommendations are still unavailable for this course.</p></div>
   </section>
   return <DemoDashboard course={course} />
 }
@@ -149,7 +135,7 @@ function DemoDashboard({ course }: { course: Course }) {
         <ProgressPanel />
         <div className="desk-followups">
           <Support course={course} />
-          <Missions />
+          <DashboardMissions course={course} />
         </div>
       </div>
       <details className="desk-extras">

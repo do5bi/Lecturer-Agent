@@ -19,7 +19,7 @@ export const navigation: { label: string, items: Destination[] }[] = [
     { label: 'Students', href: '/lecturer/students', icon: Users, description: 'Manage course enrollments and open student profiles.' },
   ] },
   { label: 'Learning management', items: [
-    { label: 'Learning Missions', href: '/lecturer/missions', icon: ClipboardList, phase: 4, description: 'Draft, publish, and monitor learning missions.' },
+    { label: 'Learning Missions', href: '/lecturer/missions', icon: ClipboardList, description: 'Draft, publish, and archive learning missions.' },
     { label: 'Academic Policies', href: '/lecturer/policies', icon: ShieldCheck, phase: 4, description: 'Set course rules for AI assistance and academic integrity.' },
   ] },
   { label: 'Intelligence', items: [
@@ -35,7 +35,7 @@ export const navigation: { label: string, items: Destination[] }[] = [
 export const quickActions: Destination[] = [
   { label: 'Create a course', href: '/lecturer/courses/new', icon: Plus, description: 'Create a course and set its learning objectives.' },
   { label: 'Upload materials', href: '/lecturer/materials/upload', icon: Upload, description: 'Add a file to the course materials library.' },
-  { label: 'Create a mission', href: '/lecturer/missions/new', icon: ClipboardList, phase: 4, description: 'Prepare a learning mission for lecturer review and publication.' },
+  { label: 'Create a mission', href: '/lecturer/missions/new', icon: ClipboardList, description: 'Prepare a learning mission for lecturer review and publication.' },
   { label: 'View students', href: '/lecturer/students', icon: Users },
   { label: 'Open Lecturer Agent', href: '/lecturer/agent', icon: Sparkles },
 ]
