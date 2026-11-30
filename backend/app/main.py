@@ -10,6 +10,8 @@ from app.api.health import router as health_router
 from app.core.config import Settings
 from app.core.database import build_engine
 from app.modules.lecturer.course_routes import router as course_router
+from app.modules.lecturer.material_routes import router as material_router
+from app.modules.lecturer.material_storage import LocalMaterialStorage
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -33,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = settings
+    application.state.material_storage = LocalMaterialStorage.from_setting(settings.material_storage_dir)
 
     @application.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -46,12 +49,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.middleware("http")
     async def private_responses(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/courses")):
+        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/courses", "/api/v1/materials")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
     application.include_router(auth_router, prefix="/api/v1")
     application.include_router(course_router, prefix="/api/v1")
+    application.include_router(material_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     return application
 

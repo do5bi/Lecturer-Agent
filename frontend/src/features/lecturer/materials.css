@@ -1,0 +1,48 @@
+.materials-page { max-width: 1220px; margin-inline: auto; }
+.materials-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+.materials-head h1 { font: 520 clamp(34px, 4vw, 51px)/1.05 var(--serif); letter-spacing: -.03em; text-wrap: balance; }
+.materials-head p { margin-top: 5px; color: var(--muted); font-size: 14px; }
+.materials-head .button { min-height: 44px; }
+.material-filters { display: grid; grid-template-columns: 1.35fr 1.15fr 1fr .72fr; align-items: end; gap: 12px; }
+.material-filters .course-field { min-width: 0; }
+.material-filters select { text-overflow: ellipsis; }
+.material-results { margin-top: 14px; }
+.material-results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 43px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 750; }
+.material-row { display: grid; grid-template-columns: minmax(170px, 1.2fr) minmax(130px, .92fr) minmax(100px, .35fr) minmax(244px, .85fr); align-items: center; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.material-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.material-kind { flex: none; display: grid; place-items: center; min-width: 43px; min-height: 39px; padding-inline: 4px; border-radius: 7px; background: var(--soft); color: var(--accent); font-size: 11px; font-weight: 850; }
+.material-name { min-width: 0; }
+.material-name h2 { overflow-wrap: anywhere; font-size: 15px; font-weight: 820; line-height: 1.35; }
+.material-name p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.material-placement, .material-file-meta { display: grid; gap: 3px; min-width: 0; font-size: 13px; font-weight: 710; overflow-wrap: anywhere; }
+.material-placement small, .material-file-meta small { font-size: 12px; color: var(--muted); font-weight: 650; }
+.material-file-meta { font-variant-numeric: tabular-nums; }
+.material-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 6px; }
+.material-action { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding-inline: 5px; border-radius: 5px; color: var(--accent); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.material-action:hover { background: var(--hover); text-decoration: underline; text-underline-offset: 3px; }
+.material-delete { color: var(--urgent-ink); }
+.material-empty { display: grid; justify-items: start; gap: 7px; padding: 28px 0; }
+.material-empty svg { color: var(--accent); }
+.material-empty h2 { font: 540 28px/1.1 var(--serif); }
+.material-empty p, .material-current-file { font-size: 14px; color: var(--muted); }
+.material-current-file { overflow-wrap: anywhere; }
+.material-editor .materials-head { margin: 10px 0 17px; }
+.material-form { max-width: 760px; padding: clamp(16px, 3vw, 29px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.material-form input[type="file"] { width: 100%; padding: 7px; min-height: 44px; }
+.material-form input::file-selector-button { min-height: 28px; margin-inline-end: 8px; padding: 3px 9px; border-radius: 4px; background: var(--soft); color: var(--ink); font: inherit; cursor: pointer; }
+.material-preview.dialog { width: min(860px, calc(100% - 26px)); }
+.material-preview iframe { width: 100%; height: min(65dvh, 640px); margin-top: 10px; border: 1px solid var(--line); background: var(--canvas); }
+@media (max-width: 1270px) {
+  .material-row { grid-template-columns: minmax(170px, 1.05fr) minmax(130px, .9fr) minmax(92px, .45fr); gap: 8px 16px; }
+  .material-actions { grid-column: 1 / -1; justify-content: flex-start; margin-inline-start: 50px; }
+}
+@media (max-width: 700px) {
+  .materials-head { align-items: start; margin-bottom: 18px; }
+  .material-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .material-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 10px; padding-block: 14px 8px; }
+  .material-identity { grid-column: 1 / -1; }
+  .material-placement { padding-inline-start: 1px; }
+  .material-file-meta { text-align: end; max-width: 95px; }
+  .material-actions { margin-inline-start: 0; }
+  .material-action { min-height: 44px; padding-inline: 5px; }
+}

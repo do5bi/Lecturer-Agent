@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,3 +17,5 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./.local/data/lecturer-agent.sqlite3"
     session_cookie_secure: bool = False
+    material_storage_dir: Path = Path(".local/materials")
+    material_max_upload_bytes: int = Field(default=20 * 1024 * 1024, gt=0, le=100 * 1024 * 1024)

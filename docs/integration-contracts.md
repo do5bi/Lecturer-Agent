@@ -1,6 +1,6 @@
 # Shared integration contracts
 
-This document proposes team conventions. The shared foundation exposes `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. Phase 3.1 implements the lecturer course and authentication endpoints documented below. Other academic routes and events are proposed.
+This document proposes team conventions. The shared foundation exposes `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. Phases 3.1 and 3.2 implement the lecturer course, authentication, and materials endpoints documented below. Other academic routes and events are proposed.
 
 ## Application boundaries and ownership
 
@@ -41,7 +41,7 @@ The `LecturerAgentProvider` protocol is the model-provider boundary for the lect
 - Mission publication and policy changes require explicit lecturer authorization. A recommendation decision may inform a draft. Publishing the draft requires separate approval.
 - Effective assistance is capped by the course policy. Official quizzes, midterms, and finals always resolve to Disabled in the MVP. Use a server-side policy decision in any integrated agent request.
 - Keep student-agent conversations and private learning memory with Module 3. Expose only scoped evidence references and approved summaries. Require an agreed cohort threshold before displaying live aggregate counts.
-- Store uploads outside the web root under generated keys. Validate type and size and authorize every read against current permissions. Start with PDF and TXT previews and authorized DOCX and PPTX downloads. Agent access requires explicit permission.
+- Store uploads outside the web root under generated keys. Validate type and size and authorize every read against current permissions. Phase 3.2 provides authorized PDF preview and PDF/Office downloads. TXT preview remains proposed. Agent access requires explicit permission.
 - Label demo and live estimates with provenance. Development uses fictional student data only.
 
 ## Implemented lecturer course API
@@ -70,6 +70,23 @@ Course routes require an active lecturer role. Client-supplied lecturer IDs are 
 Revision `0002_courses` extends `0001_baseline` with shared `users` and `user_sessions`, and Module 1-owned `courses`, `course_topics`, and `learning_objectives`. The course owner and child parent IDs are foreign keys. Courses use checked archive state and per-owner offering uniqueness. Topics and objectives retain their records and timestamps on archive. All API timestamps are UTC. Downgrading this revision drops these tables. Apply revisions forward to working databases.
 
 Other modules should use the shared user IDs and session contract. A student-facing course view must enforce active enrollment through its own scoped projection. The lecturer course API is reserved for owners. AI and analytics integrations should consume authorized course and objective metadata by ID when their scoped interfaces are implemented. The workspace uses the seeded NET302 ID to scope its fictional analytics.
+
+## Implemented lecturer materials API
+
+Phase 3.2 adds a private materials library for the course owner. Use the existing lecturer cookie and send `X-CSRF-Token` on writes. Topic filters and associations use existing weekly topic IDs. An archived course stays readable. Upload and reassignment destinations must be active, and archived topics cannot receive new materials. Owners can delete their materials, including those in archived courses.
+
+| Method and path under `/api/v1` | Contract |
+| --- | --- |
+| `GET /materials` | List owned metadata. Optional `q` matches title. Filters are `course_id`, `topic_id`, and `file_type`. |
+| `GET /materials/limits` | Return `max_upload_bytes` for the authenticated lecturer. |
+| `POST /materials`, `PUT /materials/{id}` | Multipart fields `title`, `description`, `course_id`, `topic_id`, and `file`. File is required on create and optional on edit. An omitted or empty topic ID clears the topic. A file replacement updates the upload timestamp. |
+| `GET /materials/{id}` | Return metadata for one owned material. |
+| `GET /materials/{id}/file` | Download the file as an attachment. Send `preview=true` for PDF inline display. Office formats are download-only in this phase. |
+| `DELETE /materials/{id}` | Delete the record and retire the file. A locked file is retried on subsequent material writes. Returns 204. |
+
+A missing session returns 401. Invalid role or CSRF returns 403. Unknown or out-of-scope records return 404. Archived destinations and concurrent write conflicts return 409. Size or type rejection returns 413 or 415, respectively. Field errors use the existing 422 envelope. Storage keys stay server-side, private responses use `Cache-Control: no-store`, and every file request is scoped independently.
+
+Revision `0003_materials` adds metadata and a file cleanup queue. Composite foreign keys enforce the course owner and the course-topic pair. A storage root serves one database. Back up the database and private storage together. Downgrading the migration removes metadata, so retain that backup before downgrading.
 
 ## Team decisions pending
 

@@ -77,6 +77,12 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Document handling, student management, missions, and live AI and analytics integrations are later milestones.
+The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing materials, student management, missions, and live AI and analytics integrations are later milestones.
+
+## Learning Materials
+
+Use **Learning Materials** in the lecturer sidebar or open it from a course or weekly topic. Upload PDF, PPT, PPTX, DOC, or DOCX files up to 20 MB by default. PDFs preview in browsers with an inline PDF viewer. Each supported format has a download action.
+
+Set `LECTURER_AGENT_MATERIAL_MAX_UPLOAD_BYTES` to change the size limit and `LECTURER_AGENT_MATERIAL_STORAGE_DIR` to choose a private storage directory. Keep local uploads in the ignored `.local/materials` directory by default. Associate one storage directory with each database and back up the two together. File validation checks metadata and format structure. Office files are never rendered by the app. Production deployments should configure access and upload rate limits and add malware scanning for untrusted documents.
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
