@@ -20,7 +20,7 @@ export const navigation: { label: string, items: Destination[] }[] = [
   ] },
   { label: 'Learning management', items: [
     { label: 'Learning Missions', href: '/lecturer/missions', icon: ClipboardList, description: 'Draft, publish, and archive learning missions.' },
-    { label: 'Academic Policies', href: '/lecturer/policies', icon: ShieldCheck, phase: 4, description: 'Set course rules for AI assistance and academic integrity.' },
+    { label: 'Academic Policies', href: '/lecturer/policies', icon: ShieldCheck, description: 'Set course rules for AI assistance and academic integrity.' },
   ] },
   { label: 'Intelligence', items: [
     { label: 'Lecturer Agent', href: '/lecturer/agent', icon: Sparkles, phase: 5, description: 'Review evidence and discuss teaching interventions with the central lecturer agent.' },

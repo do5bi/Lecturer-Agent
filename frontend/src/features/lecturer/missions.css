@@ -27,6 +27,7 @@
 .mission-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 16px; gap: 12px; border-block: 1px solid var(--line); }
 .mission-meta dt { color: var(--muted); font-size: 12px; font-weight: 750; }
 .mission-meta dd { margin-top: 4px; font-size: 14px; font-weight: 730; overflow-wrap: anywhere; }
+.mission-policy-link { margin-top: 12px; }
 .mission-detail-copy { margin-top: 21px; max-width: 72ch; overflow-wrap: anywhere; }
 .mission-detail-copy h2 { font: 530 26px/1.1 var(--serif); margin-bottom: 7px; }
 .mission-detail-copy p { white-space: pre-wrap; font-size: 14px; line-height: 1.55; }

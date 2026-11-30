@@ -7,6 +7,7 @@ import { changeMission, missionCreatePath, missionLabels, missionPath, missionSt
   type MissionAction, type MissionDetail, type MissionStatus, type MissionSummary } from './missionApi'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
+import { policiesFor } from './policyApi'
 import './missions.css'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -124,6 +125,7 @@ export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
         <div><dt>Weekly topic</dt><dd>{mission.topic_title ?? 'No weekly topic'}</dd></div>
         <div><dt>Updated</dt><dd><MissionTime value={mission.updated_at} /></dd></div>
       </dl>
+      <p className="mission-policy-link"><WorkspaceLink className="text-link" href={policiesFor(mission.course_id)}>Course academic policies</WorkspaceLink></p>
       {mission.description && <section className="mission-detail-copy"><h2>Description</h2><p>{mission.description}</p></section>}
       <section className="mission-detail-copy"><h2>Instructions</h2><p>{mission.instructions || 'No instructions yet.'}</p></section>
       <section className="mission-detail-copy"><h2>Learning objectives</h2>

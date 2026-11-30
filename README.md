@@ -97,4 +97,10 @@ Open **Learning Missions** in the sidebar or from a course. Save a draft, then p
 
 The dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Student assignments, submissions, and grades are outside this release.
 
+## Academic Policies
+
+Open **Academic Policies** or follow the link from a course, mission, or the Teaching Decision Desk. Select a course to view its eight activities. Save an activity’s assistance level and optional explanation and instructions after reviewing the change. Restoring defaults clears that course’s custom settings and records the restore time for affected activities.
+
+Official quizzes, midterms, and finals default to Disabled. A lecturer can confirm a custom configuration, and the MVP’s effective level stays Disabled for those assessments. Activities that need a course selection also resolve to Disabled until configured. The workspace stores and resolves policies for future integrations. Live AI enforcement is pending.
+
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).

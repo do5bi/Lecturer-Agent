@@ -66,6 +66,7 @@
   font-size: 15px;
   line-height: 1.55;
 }
+.decision-policy-link { display: flex; width: fit-content; margin-top: 10px; }
 .decision-intervention {
   margin-top: 21px;
   padding-top: 17px;
@@ -179,7 +180,8 @@
   .decision-priority-line { margin-bottom: 8px; }
   .decision-detail h2 { font-size: clamp(31px, 8.7vw, 37px); margin-bottom: 7px; }
   .decision-impact { font-size: 14px; }
-  .decision-intervention { margin-top: 13px; padding-top: 11px; }
+  .decision-policy-link { display: flex; width: fit-content; margin-top: 10px; }
+.decision-intervention { margin-top: 13px; padding-top: 11px; }
   .decision-intervention p { font-size: 14px; }
   .decision-intervention .button { margin-top: 10px; width: 100%; justify-content: space-between; }
   .decision-context { padding-inline: 2px; margin-top: 7px; }

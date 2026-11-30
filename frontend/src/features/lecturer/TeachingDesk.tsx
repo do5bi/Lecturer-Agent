@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, ClipboardList } from 'lucide-react'
 import { evidence, recommendations } from './demo'
 import { WorkspaceLink } from './routes'
+import { policiesFor } from './policyApi'
 import { Dialog } from './ui'
 import './decision-desk.css'
 
@@ -35,7 +36,7 @@ const reviewActions = [
 type RecommendationId = typeof entries[number]['id']
 type ReviewStatus = typeof reviewActions[number]['status']
 
-export function TeachingDesk() {
+export function TeachingDesk({ courseId }: { courseId: string }) {
   const [activeId, setActiveId] = useState<RecommendationId>(entries[0].id)
   const [reviews, setReviews] = useState<Partial<Record<RecommendationId, ReviewStatus>>>({})
   const [dialog, setDialog] = useState<'review' | 'draft' | null>(null)
@@ -63,6 +64,7 @@ export function TeachingDesk() {
           <h3>Suggested teaching action</h3>
           <p>{entry.action}</p>
           <button className="button primary-button" type="button" onClick={() => setDialog('review')}>Review recommendation <ArrowRight size={16} aria-hidden="true" /></button>
+          <WorkspaceLink className="text-link decision-policy-link" href={policiesFor(courseId)}>Course academic policies</WorkspaceLink>
         </div>
       </section>
 

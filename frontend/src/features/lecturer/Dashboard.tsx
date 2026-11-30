@@ -130,7 +130,7 @@ function DemoDashboard({ course }: { course: Course }) {
         <p className="desk-meta"><strong>{course.code} · Week {demoSnapshot.week}</strong><span>· Fictional demo</span></p>
         <WorkspaceLink className="text-link" href={coursePath(course.id)}>Course plan <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
       </header>
-      <TeachingDesk />
+      <TeachingDesk courseId={course.id} />
       <div className="desk-secondary">
         <ProgressPanel />
         <div className="desk-followups">
