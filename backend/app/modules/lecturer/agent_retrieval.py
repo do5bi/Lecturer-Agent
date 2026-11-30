@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.identity import User
+from app.core.identity import User, utc_now
 from app.modules.lecturer.agent_models import MaterialTextIndex
 from app.modules.lecturer.agent_schemas import Evidence
 from app.modules.lecturer.course_models import Course, CourseTopic, LearningObjective
@@ -78,7 +78,7 @@ def get_documents(db: Session, course: Course, storage: MaterialStorage, words: 
                     file_type=material.file_type, href=f"/api/v1/materials/{material.id}/file",
                 )
                 evidence.append((score, item, material.storage_key))
-    for material, status, passages in pending_writes:
+    for material, status, passages in sorted(pending_writes, key=lambda work: work[0].id):
         write_current_index(db, material, status, passages)
     chosen = sorted(evidence, key=lambda candidate: candidate[0], reverse=True)[:5]
     limits = [msg for status, msg in STATUS_MESSAGES.items() if status in statuses]
@@ -94,6 +94,11 @@ def course_evidence(db: Session, course: Course, question: str, previous_questio
     if len(words) <= 4 and re.search(r"\b(?:those|that|it|them|more|also)\b", question, re.I):
         words |= terms(previous_question)
     categories = {kind for kind, vocabulary in GROUPS.items() if words & vocabulary}
+    past_due = bool(words & {"overdue", "pastdue"} or re.search(r"\bpast[\s-]+due\b", question, re.I)
+                    or ("late" in words and "mission" in categories))
+    deadlines = past_due or bool(words & {"due", "deadline", "deadlines"}
+                                 or (words & {"upcoming", "next", "soon"} and "mission" in categories))
+    deadline_evidence = []
     candidates: list[tuple[int, Evidence]] = []
     limits = []
     course_page = f"/lecturer/courses/{course.id}"
@@ -121,19 +126,32 @@ def course_evidence(db: Session, course: Course, question: str, previous_questio
         mission_query = mission_query.where(LearningMission.status == "archived")
     else:
         mission_query = mission_query.where(LearningMission.status == "published")
-    missions = db.scalars(mission_query.order_by(LearningMission.updated_at.desc(), LearningMission.id).limit(100)).all()
-    ranked_missions = sorted(missions, key=lambda m: rank(words, m.title, m.instructions), reverse=True)
-    for item in ranked_missions[:8]:
-        if "mission" not in categories and not rank(words, item.title, item.instructions):
+    if deadlines:
+        now = utc_now()
+        window = LearningMission.due_at < now if past_due else LearningMission.due_at >= now
+        missions = db.scalars(mission_query.where(window).order_by(LearningMission.due_at, LearningMission.id).limit(8)).all()
+        if not missions:
+            timing = "overdue" if past_due else "upcoming"
+            limits.append(f"No {timing} missions match the requested status in this course.")
+    else:
+        missions = db.scalars(mission_query.order_by(LearningMission.updated_at.desc(), LearningMission.id).limit(100)).all()
+        missions = sorted(missions, key=lambda m: rank(words, m.title, m.instructions), reverse=True)[:8]
+        if "mission" in categories and not missions:
+            limits.append("No missions matching the requested status are available for this course.")
+
+    for item in missions:
+        if not deadlines and "mission" not in categories and not rank(words, item.title, item.instructions):
             continue
         objectives = " ".join(o.text for o in mission_objectives(db, item))
         topic = db.get(CourseTopic, item.topic_id) if item.topic_id else None
         info = [item.status.title(), f"Due {item.due_at:%Y-%m-%d %H:%M} UTC" if item.due_at else "No due date",
                 f"Week {topic.week}: {topic.title}" if topic else "", item.instructions, objectives]
-        offer("mission", item.id, item.title, "\n".join(value for value in info if value), f"/lecturer/missions/{item.id}",
-              8 if "mission" in categories else 0)
-    if "mission" in categories and not missions:
-        limits.append("No missions matching the requested status are available for this course.")
+        excerpt = "\n".join(value for value in info if value)
+        href = f"/lecturer/missions/{item.id}"
+        if deadlines:
+            deadline_evidence.append(Evidence(id=f"mission:{item.id}", kind="mission", title=item.title, excerpt=excerpt[:1800], href=href))
+        else:
+            offer("mission", item.id, item.title, excerpt, href, 8 if "mission" in categories else 0)
     if "policy" in categories:
         policies = list_policies(db, course).policies
         policy_terms = words - {"policy", "policies", "assistance", "ai", "allowed", "restriction", "hints"}
@@ -165,7 +183,8 @@ def course_evidence(db: Session, course: Course, question: str, previous_questio
                     .order_by(User.display_name, CourseEnrollment.id).limit(10)):
                 offer("student", enrollment.id, user.display_name, "Active enrollment in this course.",
                       f"/lecturer/students/{enrollment.id}", 8)
-    ordered = [item for _, item in sorted(candidates, key=lambda entry: entry[0], reverse=True)[:8]]
+    # Relevance fills remaining slots without changing the ordered deadline results.
+    ordered = deadline_evidence + [item for _, item in sorted(candidates, key=lambda entry: entry[0], reverse=True)[:8 - len(deadline_evidence)]]
     if all(item.kind == "course" for item in ordered):
         limits.append("No matching course record beyond the course summary was found.")
     return ordered, limits, words

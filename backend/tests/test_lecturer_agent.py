@@ -1,5 +1,8 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 import json
+from threading import Barrier
 from zipfile import ZipFile
 
 import pytest
@@ -11,7 +14,10 @@ from sqlalchemy.orm import Session
 
 from app.integrations.lecturer_agent import LecturerAgentReply
 from app.main import create_app
+from app.modules.lecturer import agent_retrieval
 from app.modules.lecturer.agent_models import AgentTurn, MaterialTextIndex
+from app.modules.lecturer.material_index import write_current_index
+from app.modules.lecturer.material_models import LearningMaterial
 from app.modules.lecturer.document_worker import extract
 from app.modules.lecturer.material_validation import CONTENT_TYPES, MIME_TYPES, OOXML
 from test_courses import create_course, login, store, test_hash
@@ -174,6 +180,103 @@ def test_model_boundary_and_safe_fallback(store, tmp_path, provider_case):
         expected = {"valid": "model", "mock": "demo"}.get(provider_case, "provider_unavailable")
         assert answer["mode"] == expected and "Private internal detail" not in answer["message"]
         assert ("forged" not in answer["cited_ids"]) and bool(answer["cited_ids"]) == (provider_case == "valid")
+
+
+def scheduled_mission(client, csrf, course, title, due, status):
+    response = client.post("/api/v1/missions", headers=csrf, json={
+        "course_id": course["id"], "title": title, "instructions": "Read the fictional exercise.",
+        "due_at": due.isoformat() if due else None,
+    })
+    assert response.status_code == 201, response.text
+    if status != "draft":
+        path = "/api/v1/missions/" + response.json()["id"]
+        transition = client.post(path + ("/publish" if status == "published" else "/archive"), headers=csrf)
+        assert transition.status_code == 200, transition.text
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("Which missions are due next?", ["Review one", "Upcoming missions review"]),
+    ("What are the upcoming missions?", ["Review one", "Upcoming missions review"]),
+    ("What deadlines should I prepare for?", ["Review one", "Upcoming missions review"]),
+    ("Which missions are overdue?", ["Past old", "Past recent"]),
+    ("Which missions are past-due?", ["Past old", "Past recent"]),
+    ("Which draft missions are due next?", ["Draft deadline"]),
+    ("Which archived missions are overdue?", ["Archived deadline"]),
+    ("Tell me about the Indigo draft mission", ["Indigo draft", "Draft deadline"]),
+])
+def test_deadline_order_scope_and_general_mission_relevance(agent, monkeypatch, question, expected):
+    client, csrf, course, _ = agent
+    now = datetime(2026, 12, 1, 9, tzinfo=UTC)
+    monkeypatch.setattr(agent_retrieval, "utc_now", lambda: now.replace(tzinfo=None))
+    for title, hours, status in (
+        ("Review one", 2, "published"),
+        ("Upcoming missions review", 8, "published"),
+        ("Past old", -48, "published"),
+        ("Past recent", -1, "published"),
+        ("Indigo draft", None, "draft"),
+        ("Draft deadline", 1, "draft"),
+        ("Archived deadline", -6, "archived"),
+        ("Archived no date", None, "archived"),
+    ):
+        scheduled_mission(client, csrf, course, title, now + timedelta(hours=hours) if hours is not None else None, status)
+    foreign = create_course(client, csrf, code="NET411")
+    scheduled_mission(client, csrf, foreign, "Other course", now + timedelta(minutes=1), "published")
+    answer = send(client, csrf, create_thread(client, csrf, course), question)
+    assert [item["title"] for item in answer["evidence"] if item["kind"] == "mission"] == expected
+
+
+def test_no_matching_deadlines_reports_unavailable(agent):
+    client, csrf, course, _ = agent
+    scheduled_mission(client, csrf, course, "Unscheduled mission", None, "draft")
+    answer = send(client, csrf, create_thread(client, csrf, course), "Which draft missions are overdue?")
+    assert all(item["kind"] != "mission" for item in answer["evidence"])
+    assert any("No overdue missions" in reason for reason in answer["limitations"])
+
+
+def test_concurrent_agent_requests_index_one_material_without_losing_either_turn(agent, monkeypatch):
+    client, csrf, course, engine = agent
+    file = ("race.docx", docx("Fictional simultaneous routing exercise."), MIME_TYPES["docx"])
+    posted = upload(client, csrf, course, title="Parallel routing", file=file)
+    assert posted.status_code == 201, posted.text
+    urls = [create_thread(client, csrf, course), create_thread(client, csrf, course)]
+    both_extracting = Barrier(2)
+
+    def synchronized_extract(storage, material):
+        both_extracting.wait(timeout=8)  # Both requests have read the material and seen an empty index.
+        return "ready", [{"location": "Paragraph 1", "text": "Fictional simultaneous routing exercise."}]
+
+    monkeypatch.setattr(agent_retrieval, "extract_text", synchronized_extract)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda url: send(client, csrf, url, "Find simultaneous routing", True), urls))
+    assert all(item["mode"] == "evidence" and any(e["kind"] == "document" for e in item["evidence"]) for item in results)
+    assert all(len(client.get(url).json()["turns"]) == 1 for url in urls)
+    with Session(engine) as db:
+        rows = db.scalars(select(MaterialTextIndex)).all()
+        assert len(rows) == 1 and rows[0].material_id == posted.json()["id"]
+
+
+@pytest.mark.parametrize("mutation", ["replace", "delete"])
+def test_in_flight_extraction_cannot_recreate_retired_index(agent, mutation):
+    client, csrf, course, engine = agent
+    posted = upload(client, csrf, course, file=("old.docx", docx("Old fictional text."), MIME_TYPES["docx"]))
+    assert posted.status_code == 201, posted.text
+    material_id = posted.json()["id"]
+    with Session(engine) as read_db:
+        stale = read_db.get(LearningMaterial, material_id)
+        read_db.expunge(stale)
+
+    url = f"/api/v1/materials/{material_id}"
+    if mutation == "replace":
+        replaced = client.put(url, headers=csrf, data={"title": "Replacement", "course_id": course["id"]},
+            files={"file": ("new.docx", docx("Fresh fictional text."), MIME_TYPES["docx"])})
+        assert replaced.status_code == 200, replaced.text
+    else:
+        assert client.delete(url, headers=csrf).status_code == 204
+
+    with Session(engine) as write_db:
+        write_current_index(write_db, stale, "ready", [{"location": "Paragraph 1", "text": "Old fictional text."}])
+        write_db.commit()
+        assert write_db.get(MaterialTextIndex, material_id) is None
 
 
 def test_pdf_physical_page_and_pptx_slide_order():
