@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
 import { ArrowUpRight, ChevronDown, ChevronRight, ClipboardList, FileText, Network, Sparkles } from 'lucide-react'
-import { activity, concepts, demoSnapshot, missions, students, type Student } from './demo'
+import { activity, concepts, demoSnapshot, missions, students } from './demo'
 import { quickActions, updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
-import { Dialog, Meter, Pill } from './ui'
+import { Meter } from './ui'
 import { coursePath, coursesPath } from './CourseForms'
-import { planCount, type Course, type CourseDetail } from './courseApi'
+import { planCount, useResource, type Course, type CourseDetail } from './courseApi'
 import { TeachingDesk } from './TeachingDesk'
+import { profilePath, studentsFor, type Enrollment } from './enrollmentApi'
 
 export const activityIcons = { agent: Sparkles, mission: ClipboardList, material: FileText }
 
@@ -23,22 +24,20 @@ function ProgressPanel() {
           <button type="button" aria-pressed={view === 'students'} onClick={() => updateWorkspaceQuery({ progress: 'students' })}>Students</button>
         </div>
       </div>
-      <ProgressRows key={view} view={view} />
+      {view === 'concepts' ? <ProgressRows /> : <p className="progress-note">No authorized student progress data is available for this course.</p>}
     </section>
   )
 }
 
-function ProgressRows({ view }: { view: 'concepts' | 'students' }) {
+function ProgressRows() {
   const [selected, setSelected] = useState<string | null>(null)
   const detailId = useId()
-  const data = view === 'concepts'
-    ? orderedConcepts.map(concept => ({ label: concept.name, value: concept.value, tone: concept.tone, signal: conceptSignals[concept.tone], detail: concept.detail }))
-    : students.map(student => ({ label: student.name, value: student.progress, tone: student.tone, signal: student.state, detail: student.next }))
+  const data = orderedConcepts.map(concept => ({ label: concept.name, value: concept.value, tone: concept.tone, signal: conceptSignals[concept.tone], detail: concept.detail }))
 
   return <>
-    <p className="progress-lead">{view === 'concepts' ? 'Reinforce subnet masks first.' : 'Start with learners who need support.'}</p>
+    <p className="progress-lead">Reinforce subnet masks first.</p>
     <p className="progress-note">Fictional practice estimates</p>
-    <ul className="chart" aria-label={view === 'concepts' ? 'Estimated concept mastery' : 'Estimated student progress'}>
+    <ul className="chart" aria-label="Estimated concept mastery">
       {data.map(item => (
         <li key={item.label}>
           <button className="chart-row" type="button" aria-expanded={selected === item.label}
@@ -58,24 +57,29 @@ function ProgressRows({ view }: { view: 'concepts' | 'students' }) {
 }
 
 
-function Support({ onStudent }: { onStudent: (student: Student) => void }) {
-  return (
-    <section className="section-panel" id="student-support" aria-labelledby="support-title">
-      <div className="section-heading">
-        <h2 id="support-title">Student support</h2>
-        <WorkspaceLink className="text-link" href="/lecturer/students">Students preview <ArrowUpRight size={15} /></WorkspaceLink>
-      </div>
-      <ul className="support-list">
-        {students.map(student => <li key={student.id}>
-          <button type="button" className="student-row" onClick={() => onStudent(student)} aria-label={`Review support for ${student.name}, ${student.state}`}>
-            <span className="row-copy"><strong>{student.name}</strong><span>{student.concept}</span></span>
-            <span className="student-state">{student.state}</span>
-            <ChevronRight className="row-arrow" size={15} />
-          </button>
-        </li>)}
-      </ul>
-    </section>
-  )
+function Support({ course }: { course: Course }) {
+  const [retry, setRetry] = useState(0)
+  const query = new URLSearchParams({ course_id: course.id, status: 'active' })
+  const roster = useResource<Enrollment[]>('/enrollments?' + query, retry)
+  return <section className="section-panel dashboard-roster" id="student-support" aria-labelledby="support-title">
+    <div className="section-heading">
+      <h2 id="support-title">Student support</h2>
+      <WorkspaceLink className="text-link" href={studentsFor(course.id)}>View roster <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
+    </div>
+    {roster.state === 'loading' ? <p role="status">Loading enrollment count…</p>
+      : roster.state === 'error' ? <p role="alert">{roster.message} <button className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>
+      : <>
+        <p className="dashboard-enrolled" role="status">{roster.data.length} {roster.data.length === 1 ? 'student' : 'students'} enrolled</p>
+        <p className="progress-note">{roster.data.length ? 'Learning support has not been assessed.' : 'There are no active enrollments in this course.'}</p>
+        <ul className="support-list">
+          {roster.data.slice(0, 3).map(item => <li key={item.id}>
+            <WorkspaceLink href={profilePath(item.id)} className="student-row">
+              <strong>{item.student.display_name}</strong><ChevronRight className="row-arrow" size={15} aria-hidden="true" />
+            </WorkspaceLink>
+          </li>)}
+        </ul>
+      </>}
+  </section>
 }
 
 function Missions() {
@@ -85,6 +89,7 @@ function Missions() {
         <h2 id="missions-title">Learning missions</h2>
         <WorkspaceLink className="text-link" href="/lecturer/missions">Missions preview <ArrowUpRight size={15} /></WorkspaceLink>
       </div>
+      <p className="progress-note">Fictional mission activity</p>
       <ul className="mission-list">
         {missions.map(mission => <li key={mission.title} className="mission-row">
           <span className="row-copy"><strong>{mission.title}</strong><span><time dateTime={mission.date}>{mission.active ? 'Due ' : 'Closed '}{mission.deadline}</time></span></span>
@@ -125,13 +130,13 @@ export function Dashboard({ course, detail, loading, error, retry }: {
       {detail && <p>{planCount(detail.topics, 'weekly topic')} · {planCount(detail.objectives, 'learning objective')}</p>}
       <WorkspaceLink className="text-link" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} /></WorkspaceLink>
     </div>
+    <Support course={course} />
     <div className="panel course-panel course-summary"><h2>Learning signals</h2><p>Learning analytics, mission activity, and AI recommendations are planned for later integrations.</p></div>
   </section>
   return <DemoDashboard course={course} />
 }
 
 function DemoDashboard({ course }: { course: Course }) {
-  const [student, setStudent] = useState<Student | null>(null)
   return (
     <div className="desk-page">
       <header className="desk-intro">
@@ -143,7 +148,7 @@ function DemoDashboard({ course }: { course: Course }) {
       <div className="desk-secondary">
         <ProgressPanel />
         <div className="desk-followups">
-          <Support onStudent={setStudent} />
+          <Support course={course} />
           <Missions />
         </div>
       </div>
@@ -168,15 +173,7 @@ function DemoDashboard({ course }: { course: Course }) {
           </section>
         </div>
       </details>
-      {student && <Dialog title={student.name} onClose={() => setStudent(null)}>
-        <p className="dialog-description">Fictional student · Demonstration estimate</p>
-        <Pill tone={student.tone}>{student.state}</Pill>
-        <dl className="details-list">
-          <div><dt>Current concept</dt><dd>{student.concept}</dd></div>
-          <div><dt>Estimated progress</dt><dd>{student.progress}%</dd></div>
-          <div><dt>Suggested support</dt><dd>{student.next}</dd></div>
-        </dl>
-      </Dialog>}
+
     </div>
   )
 }

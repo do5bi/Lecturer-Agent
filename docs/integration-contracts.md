@@ -1,6 +1,6 @@
 # Shared integration contracts
 
-This document proposes team conventions. The shared foundation exposes `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. Phases 3.1 and 3.2 implement the lecturer course, authentication, and materials endpoints documented below. Other academic routes and events are proposed.
+This document proposes team conventions. The shared foundation exposes `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. Phases 3.1–3.3 implement lecturer course, authentication, materials, and enrollment endpoints documented below. Other academic routes and events are proposed.
 
 ## Application boundaries and ownership
 
@@ -87,6 +87,24 @@ Phase 3.2 adds a private materials library for the course owner. Use the existin
 A missing session returns 401. Invalid role or CSRF returns 403. Unknown or out-of-scope records return 404. Archived destinations and concurrent write conflicts return 409. Size or type rejection returns 413 or 415, respectively. Field errors use the existing 422 envelope. Storage keys stay server-side, private responses use `Cache-Control: no-store`, and every file request is scoped independently.
 
 Revision `0003_materials` adds metadata and a file cleanup queue. Composite foreign keys enforce the course owner and the course-topic pair. A storage root serves one database. Back up the database and private storage together. Downgrading the migration removes metadata, so retain that backup before downgrading.
+
+## Implemented lecturer enrollment API
+
+Phase 3.3 uses the shared student user ID. There is no institutional student ID in the shared identity schema. Module 1 owns enrollments and their history. Account provisioning and the student-facing experience remain with the shared identity and Module 2 integration.
+
+| Method and path under `/api/v1` | Contract |
+| --- | --- |
+| `GET /enrollments` | List enrollments scoped to owned courses. Filter by `course_id` and `status` (`active` or `removed`). Optional `q` searches enrolled students by display name or email. |
+| `POST /enrollments/lookup` | Send `{course_id, email}` for an exact match against an existing active student account. The course must be active and owned. Returns basic identity and any existing enrollment for that course. |
+| `POST /enrollments` | Enroll an eligible student using `{course_id, student_id}`. A duplicate, including a previously removed enrollment, returns 409. |
+| `GET /enrollments/{id}` | Read an enrollment-specific profile with basic identity, active course objectives, and enrollment history. |
+| `POST /enrollments/{id}/remove`, `POST /enrollments/{id}/restore` | Switch status without deleting the student or original enrollment. An unchanged status adds no history entry. Archived courses are read-only. |
+
+Lookup and writes require `X-CSRF-Token` from the lecturer session. Unknown and unrelated courses and enrollments return 404. Ineligible enrollment targets return 422. Archived writes and ineligible restorations return 409. Responses are private and uncached.
+
+Revision `0004_enrollments` follows `0003_materials`. It adds `course_enrollments` with restrictive foreign keys to courses and users, a unique course and student pair, and a status and removal-date check. `enrollment_events` records enrollment, removal, and restoration in the same transaction. Deploy forward to preserve enrollment history.
+
+Module 2 should require active enrollment for its future course access projection. Module 3 retains ownership of agent memory and conversations. Module 4 may later supply authorized aggregates or course-specific learning evidence. The lecturer enrollment API provides no conversation, AI memory, or analytics data.
 
 ## Team decisions pending
 
