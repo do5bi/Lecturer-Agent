@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Archive, ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, ChevronRight, ListChecks, Pencil, Plus, RotateCcw, Search } from 'lucide-react'
+import { Archive, ClipboardList, ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, ChevronRight, ListChecks, Pencil, Plus, RotateCcw, Search } from 'lucide-react'
 import { courseMutation, planCount, semesters, useResource, type Course, type CourseDetail, type CourseStatus } from './courseApi'
 import { ConfirmCourseAction, CourseItemEditor, coursePath, coursesPath, type ItemEditor } from './CourseForms'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
 import { materialsFor } from './materialApi'
+import { missionsFor } from './missionApi'
 import { CourseRoster } from './Students'
 import './courses.css'
 
@@ -134,6 +135,7 @@ export function CoursePage({ courseId, csrf, revision, onChange, onSelect }: {
         <div className="panel course-panel course-summary"><h2>Course plan</h2>
           <button className="plan-link" type="button" onClick={() => changeView('topics')}><CalendarDays size={18} /> {planCount(course.topics, 'weekly topic')} <ChevronRight size={16} /></button>
           <button className="plan-link" type="button" onClick={() => changeView('objectives')}><ListChecks size={18} /> {planCount(course.objectives, 'learning objective')} <ChevronRight size={16} /></button>
+          <WorkspaceLink className="plan-link" href={missionsFor(course.id)}><ClipboardList size={18} aria-hidden="true" /> Learning missions <ChevronRight size={16} aria-hidden="true" /></WorkspaceLink>
         </div>
       </div> : view === 'students' ? <CourseRoster course={course} csrf={csrf} /> : <section className="panel course-panel">
         <div className="course-plan-head"><h2>{view === 'topics' ? 'Weekly topics' : 'Learning objectives'}</h2>

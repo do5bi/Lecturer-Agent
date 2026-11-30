@@ -8,6 +8,9 @@ import { errorMessage } from '../../app/api'
 import { activityIcons, Dashboard } from './Dashboard'
 import { CourseIndex, CoursePage } from './Courses'
 import { Materials } from './Materials'
+import { MissionEditor } from './MissionEditor'
+import { MissionLibrary, MissionPage } from './Missions'
+import { missionPath, missionsFor, missionsPath } from './missionApi'
 import { StudentDirectory, StudentEnrollment, StudentProfile } from './Students'
 import { enrollPath, profilePath, studentsFor, studentsPath } from './enrollmentApi'
 import { MaterialEditor } from './MaterialEditor'
@@ -204,6 +207,8 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
   const courseDetail = useResource<CourseDetail>(path === overviewPath && selectedCourse ? '/courses/' + selectedCourse.id : null, revision)
   const materialEdit = /^\/lecturer\/materials\/([\da-f-]{36})\/edit$/.exec(path)
   const materialUpload = path === materialsPath + '/upload'
+  const missionRoute = /^\/lecturer\/missions\/([\da-f-]{36})(\/edit)?$/.exec(path)
+  const missionNew = path === missionsPath + '/new'
   const studentProfile = /^\/lecturer\/students\/([\da-f-]{36})$/.exec(path)
   const courseProps = {
     courses: directory.state === 'ready' ? directory.data : [],
@@ -341,7 +346,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
                 {directory.state === 'loading' && <p role="status">Loading your courses…</p>}
                 {directory.state === 'error' && <p role="alert">{directory.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
                 {directory.state === 'ready' && !activeCourses.length && <p>No active courses.</p>}
-                {activeCourses.map(item => <WorkspaceLink key={item.id} className="popover-row" href={path === materialsPath ? materialsFor(item.id) : path === studentsPath ? studentsFor(item.id) : overviewPath}
+                {activeCourses.map(item => <WorkspaceLink key={item.id} className="popover-row" href={path === materialsPath ? materialsFor(item.id) : path === studentsPath ? studentsFor(item.id) : path === missionsPath ? missionsFor(item.id) : overviewPath}
                   aria-current={item.id === selectedCourse?.id ? 'true' : undefined}
                   onClick={() => { selectCourse(item.id); closePanel() }}>
                   <BookOpen size={17} /><span><strong>{item.name}</strong><small>{item.code} · {item.semester} · {item.academic_year}</small></span>
@@ -402,7 +407,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
         <main className="workspace-scroll" id="workspace-main" tabIndex={0} ref={scrollArea}>
           <div className="workspace-main">
             {path !== overviewPath && <nav className="breadcrumbs" aria-label="Breadcrumb">
-              <WorkspaceLink href={overviewPath}>Lecturer workspace</WorkspaceLink><span aria-hidden="true">/</span><span aria-current="page">{activePage?.label ?? (studentProfile || path === enrollPath ? 'Students' : materialEdit || materialUpload ? 'Learning materials' : courseRoute ? 'Course details' : path === coursesPath + '/archived' ? 'Archived courses' : 'Page unavailable')}</span>
+              <WorkspaceLink href={overviewPath}>Lecturer workspace</WorkspaceLink><span aria-hidden="true">/</span><span aria-current="page">{activePage?.label ?? (missionRoute || missionNew ? 'Learning missions' : studentProfile || path === enrollPath ? 'Students' : materialEdit || materialUpload ? 'Learning materials' : courseRoute ? 'Course details' : path === coursesPath + '/archived' ? 'Archived courses' : 'Page unavailable')}</span>
             </nav>}
             {notice?.path === path && <div role="status" className="course-notice course-flash"><span>{notice.message}</span><button type="button" className="icon-button" aria-label="Dismiss message" onClick={() => setNotice(null)}><X size={16} /></button></div>}
             {path === overviewPath ? <Dashboard course={selectedCourse} detail={courseDetail.state === 'ready' ? courseDetail.data : undefined}
@@ -421,6 +426,13 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
                 selectRoute(target)
               }} />
               : studentProfile ? <StudentProfile key={studentProfile[1]} id={studentProfile[1]} csrf={session.csrf_token} />
+              : path === missionsPath ? <MissionLibrary {...courseProps} />
+              : missionNew || missionRoute?.[2] ? <MissionEditor key={path} {...courseProps} id={missionRoute?.[1]} onSaved={item => {
+                const target = missionPath(item.id)
+                changed(item.status === 'draft' ? 'Draft saved.' : 'Mission updated.', target)
+                selectRoute(target)
+              }} />
+              : missionRoute ? <MissionPage key={missionRoute[1]} id={missionRoute[1]} csrf={session.csrf_token} />
               : path === materialsPath ? <Materials
                 courses={directory.state === 'ready' ? directory.data : []} coursesLoading={directory.state === 'loading'}
                 coursesError={directory.state === 'error' ? directory.message : ''} retryCourses={() => setRevision(value => value + 1)} csrf={session.csrf_token} />

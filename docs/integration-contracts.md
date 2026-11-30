@@ -106,6 +106,20 @@ Revision `0004_enrollments` follows `0003_materials`. It adds `course_enrollment
 
 Module 2 should require active enrollment for its future course access projection. Module 3 retains ownership of agent memory and conversations. Module 4 may later supply authorized aggregates or course-specific learning evidence. The lecturer enrollment API provides no conversation, AI memory, or analytics data.
 
+## Implemented lecturer missions API
+
+| Method and path under `/api/v1` | Contract |
+| --- | --- |
+| `GET /missions` | Lists mission summaries for owned courses. Optional `course_id`, `status`, and title search `q`. |
+| `POST /missions`, `PUT /missions/{id}` | Save title, description, instructions, course, optional topic, objective IDs, and a timezone-aware due date. Creation always saves a draft. Published missions can be edited in their current course. |
+| `GET /missions/{id}` | Returns the owned mission, its linked objectives, and dates in UTC. |
+| `POST /missions/{id}/publish` | Publish a saved draft with instructions, a deadline, and active linked plan items. |
+| `POST /missions/{id}/archive`, `POST /missions/{id}/restore` | Archive a mission with its content intact and restore it to draft. Publishing requires a separate action. |
+
+Missions require the lecturer session. Writes require `X-CSRF-Token`, course ownership, and an active course, including when moving a draft. Archived courses and missions remain readable. New topic and objective selections must belong to the same course. These endpoints do not create individual student assignments, submissions, grades, or cross-module publication events.
+
+Revision `0005_missions` follows `0004_enrollments` and adds `learning_missions` and `mission_objectives`. Composite foreign keys enforce topic and objective course consistency. Upgrade the existing database forward.
+
 ## Team decisions pending
 
 Agree on shared identity and service credentials, course and student identifier ownership, the exact error and event envelopes, pagination, migration stewardship, frontend route ownership, and evidence disclosure thresholds. Confirm the first deployment environment and decide when to introduce a live provider.

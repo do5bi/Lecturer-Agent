@@ -1,0 +1,47 @@
+.missions-page { max-width: 1160px; margin-inline: auto; }
+.missions-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 18px; margin-bottom: 22px; }
+.missions-head h1 { font: 520 clamp(34px, 3.8vw, 48px)/1.06 var(--serif); letter-spacing: -.028em; overflow-wrap: anywhere; }
+.missions-head > div { min-width: 0; }
+.missions-head .button { min-height: 44px; }
+.missions-head p { margin-top: 5px; }
+.missions-page > .course-back + .missions-head { margin-top: 12px; }
+.missions-filters { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, .8fr); gap: 12px; }
+.missions-filters select { min-width: 0; text-overflow: ellipsis; }
+.missions-results { margin-top: 14px; }
+.missions-results-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 760; }
+.mission-library-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(80px, .45fr) minmax(145px, 1fr); align-items: center; gap: 8px 18px; min-height: 68px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.mission-library-row > .pill { justify-self: start; }
+.mission-library-identity { min-width: 0; }
+.mission-title-link { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+.mission-title-link:hover, .dashboard-mission-group a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.mission-library-identity p, .mission-library-times small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.mission-library-times { display: grid; gap: 3px; font-size: 13px; font-weight: 730; font-variant-numeric: tabular-nums; }
+.mission-empty { color: var(--muted); padding-block: 24px; font-size: 14px; }
+.mission-form { max-width: 760px; }
+.mission-objectives { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.mission-objectives legend { color: var(--ink); font-size: 14px; font-weight: 810; padding-inline-end: 8px; }
+.mission-objectives p { color: var(--muted); font-size: 13px; }
+.mission-objectives label { display: flex; align-items: center; gap: 9px; min-height: 40px; font-size: 14px; }
+.mission-objectives input { flex: none; accent-color: var(--accent); }
+.mission-detail-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.mission-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 16px; gap: 12px; border-block: 1px solid var(--line); }
+.mission-meta dt { color: var(--muted); font-size: 12px; font-weight: 750; }
+.mission-meta dd { margin-top: 4px; font-size: 14px; font-weight: 730; overflow-wrap: anywhere; }
+.mission-detail-copy { margin-top: 21px; max-width: 72ch; overflow-wrap: anywhere; }
+.mission-detail-copy h2 { font: 530 26px/1.1 var(--serif); margin-bottom: 7px; }
+.mission-detail-copy p { white-space: pre-wrap; font-size: 14px; line-height: 1.55; }
+.mission-detail-copy ul { list-style: disc; padding-inline-start: 18px; font-size: 14px; }
+.mission-detail-copy li + li { margin-top: 5px; }
+.dashboard-published { font-weight: 790; font-size: 14px; }
+.dashboard-mission-group h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 780; color: var(--muted); }
+.dashboard-mission-group li { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 36px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.dashboard-mission-group li a { overflow-wrap: anywhere; font-weight: 750; }
+.dashboard-mission-group li time { color: var(--muted); text-align: end; }
+.dashboard-mission-create { min-height: 42px; }
+@media (max-width: 700px) {
+  .missions-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .missions-filters > :first-child { grid-column: 1 / -1; }
+  .mission-library-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+  .mission-library-times { grid-column: 1 / -1; }
+  .mission-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
