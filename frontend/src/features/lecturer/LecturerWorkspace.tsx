@@ -8,6 +8,8 @@ import { errorMessage } from '../../app/api'
 import { activityIcons, Dashboard } from './Dashboard'
 import { CourseIndex, CoursePage } from './Courses'
 import { AcademicPolicies } from './AcademicPolicies'
+import { CentralAgent } from './CentralAgent'
+import { agentFor, agentPath } from './agentApi'
 import { policiesFor, policiesPath } from './policyApi'
 import { Materials } from './Materials'
 import { MissionEditor } from './MissionEditor'
@@ -348,7 +350,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
                 {directory.state === 'loading' && <p role="status">Loading your courses…</p>}
                 {directory.state === 'error' && <p role="alert">{directory.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
                 {directory.state === 'ready' && !activeCourses.length && <p>No active courses.</p>}
-                {activeCourses.map(item => <WorkspaceLink key={item.id} className="popover-row" href={path === materialsPath ? materialsFor(item.id) : path === studentsPath ? studentsFor(item.id) : path === missionsPath ? missionsFor(item.id) : path === policiesPath ? policiesFor(item.id) : overviewPath}
+                {activeCourses.map(item => <WorkspaceLink key={item.id} className="popover-row" href={path === materialsPath ? materialsFor(item.id) : path === studentsPath ? studentsFor(item.id) : path === missionsPath ? missionsFor(item.id) : path === policiesPath ? policiesFor(item.id) : path === agentPath ? agentFor(item.id) : overviewPath}
                   aria-current={item.id === selectedCourse?.id ? 'true' : undefined}
                   onClick={() => { selectCourse(item.id); closePanel() }}>
                   <BookOpen size={17} /><span><strong>{item.name}</strong><small>{item.code} · {item.semester} · {item.academic_year}</small></span>
@@ -428,6 +430,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
                 selectRoute(target)
               }} />
               : studentProfile ? <StudentProfile key={studentProfile[1]} id={studentProfile[1]} csrf={session.csrf_token} />
+              : path === agentPath ? <CentralAgent {...courseProps} selectedCourseId={selectedCourse?.id} />
               : path === policiesPath ? <AcademicPolicies {...courseProps} selectedCourseId={selectedCourse?.id} />
               : path === missionsPath ? <MissionLibrary {...courseProps} />
               : missionNew || missionRoute?.[2] ? <MissionEditor key={path} {...courseProps} id={missionRoute?.[1]} onSaved={item => {

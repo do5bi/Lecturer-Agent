@@ -9,6 +9,8 @@ from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.core.config import Settings
 from app.core.database import build_engine
+from app.integrations.lecturer_agent import LecturerAgentProvider, MockLecturerAgentProvider
+from app.modules.lecturer.agent_routes import router as agent_router
 from app.modules.lecturer.course_routes import router as course_router
 from app.modules.lecturer.enrollment_routes import router as enrollment_router
 from app.modules.lecturer.material_routes import router as material_router
@@ -17,7 +19,7 @@ from app.modules.lecturer.mission_routes import router as mission_router
 from app.modules.lecturer.policy_routes import router as policy_router
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerAgentProvider | None = None) -> FastAPI:
     settings = settings or Settings()
 
     @asynccontextmanager
@@ -32,12 +34,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application = FastAPI(
         title="Lecturer Agent API",
         summary="Shared identity and Lecturer Management",
-        version="0.4.2",
+        version="0.4.3",
         openapi_url="/api/v1/openapi.json",
         redoc_url=None,
         lifespan=lifespan,
     )
     application.state.settings = settings
+    application.state.lecturer_provider = lecturer_provider
+    if lecturer_provider is None and settings.ai_provider == "mock":
+        application.state.lecturer_provider = MockLecturerAgentProvider()
     application.state.material_storage = LocalMaterialStorage.from_setting(settings.material_storage_dir)
 
     @application.exception_handler(RequestValidationError)
@@ -52,7 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.middleware("http")
     async def private_responses(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/courses", "/api/v1/materials", "/api/v1/enrollments", "/api/v1/missions", "/api/v1/academic-policies")):
+        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/courses", "/api/v1/materials", "/api/v1/enrollments", "/api/v1/missions", "/api/v1/academic-policies", "/api/v1/lecturer-agent")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -62,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(enrollment_router, prefix="/api/v1")
     application.include_router(mission_router, prefix="/api/v1")
     application.include_router(policy_router, prefix="/api/v1")
+    application.include_router(agent_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     return application
 

@@ -6,6 +6,7 @@ import { Meter } from './ui'
 import { coursePath, coursesPath } from './CourseForms'
 import { planCount, useResource, type Course, type CourseDetail } from './courseApi'
 import { TeachingDesk } from './TeachingDesk'
+import { AgentDesk } from './CentralAgent'
 import { DashboardMissions } from './Missions'
 import { profilePath, studentsFor, type Enrollment } from './enrollmentApi'
 
@@ -115,6 +116,7 @@ export function Dashboard({ course, detail, loading, error, retry }: {
       {detail && <p>{planCount(detail.topics, 'weekly topic')} · {planCount(detail.objectives, 'learning objective')}</p>}
       <WorkspaceLink className="text-link" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} /></WorkspaceLink>
     </div>
+    <AgentDesk courseId={course.id} />
     <Support course={course} />
     <DashboardMissions course={course} />
     <div className="panel course-panel course-summary"><h2>Learning signals</h2><p>Authorized learning analytics and AI recommendations are still unavailable for this course.</p></div>
@@ -127,17 +129,19 @@ function DemoDashboard({ course }: { course: Course }) {
     <div className="desk-page">
       <header className="desk-intro">
         <h1 id="workspace-title" tabIndex={-1}>Teaching Decision Desk</h1>
-        <p className="desk-meta"><strong>{course.code} · Week {demoSnapshot.week}</strong><span>· Fictional demo</span></p>
+        <p className="desk-meta"><strong>{course.code} · {course.name}</strong></p>
         <WorkspaceLink className="text-link" href={coursePath(course.id)}>Course plan <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
       </header>
-      <TeachingDesk courseId={course.id} />
-      <div className="desk-secondary">
-        <ProgressPanel />
-        <div className="desk-followups">
-          <Support course={course} />
-          <DashboardMissions course={course} />
-        </div>
+      <AgentDesk courseId={course.id} />
+      <div className="desk-followups">
+        <Support course={course} />
+        <DashboardMissions course={course} />
       </div>
+      <details className="desk-extras">
+        <summary>Fictional teaching demo <ChevronDown size={17} aria-hidden="true" /></summary>
+        <TeachingDesk courseId={course.id} />
+        <ProgressPanel />
+      </details>
       <details className="desk-extras">
         <summary>Recent activity and shortcuts <ChevronDown size={17} aria-hidden="true" /></summary>
         <div className="desk-extras-content">

@@ -21,4 +21,5 @@ A lecturer moves between course planning and teaching decisions. They can manage
 - Require explicit lecturer approval for mission publication and academic policy changes.
 - Respect course-scoped authorization and private student conversations. Keep AI assistance disabled in official assessments.
 - Keep demo review actions separate from real AI providers and publication.
+- Give the lecturer a private, read-only course assistant with traceable sources. Retain course isolation across conversations and disclose when a model or source is unavailable.
 - Preserve the shared frontend, backend and migration history across modules.

@@ -34,7 +34,7 @@ The event envelope contains `event_id`, `schema_version`, `type`, `occurred_at`,
 | Module 3 writes to Module 1 | `POST /api/v1/integrations/ai/events` | Recommendation, permitted progress, scoped evidence reference, or student-approved clarification request. |
 | Module 4 writes to Module 1 | `POST /api/v1/integrations/analytics/events` | Completion metrics, mastery estimates, misconceptions, and intervention outcomes with observation windows and provenance. Raw learning activity remains with its owner. |
 
-The `LecturerAgentProvider` protocol is the model-provider boundary for the lecturer workspace. `MockLecturerAgentProvider` returns a deterministic reply marked `demo`. A future adapter can supply scoped evidence references. Lecturer actions always go through application services.
+The `LecturerAgentProvider` protocol is the model-provider boundary for the lecturer workspace. The default uses local evidence lookup, and `MockLecturerAgentProvider` is an opt-in demo. Assistant replies have no academic write capability. See [Central Lecturer Agent architecture](lecturer-agent.md).
 
 ## Academic and privacy rules
 
@@ -133,6 +133,21 @@ Revision `0005_missions` follows `0004_enrollments` and adds `learning_missions`
 A lecturer session and course ownership are required for reads. Writes also require `X-CSRF-Token`, an active course, and `confirmed: true`. The editor explicitly confirms all changes and identifies protected assessments during review. Migration `0006_academic_policies` follows `0005_missions` and adds one row per saved course and activity. Recommendations are resolved at read time for existing and new courses.
 
 Future agents can use `app.modules.lecturer.policy_service.get_effective_policy(db, course, activity)` after authorizing the learner or lecturer for the course. Use `effective.level` as the upper limit for assistance. Official quizzes, midterms and finals always resolve to Disabled in the MVP. Archived courses and activities without a recommendation or configured level fail closed. Treat explanatory text and instructions as untrusted context, and never let a mission, prompt, or note expand the course policy. Require a trusted activity classification before applying this contract. Module 1 links to policies from course and mission pages and from the Teaching Decision Desk. Student access and live runtime enforcement are future integrations.
+
+## Implemented Central Lecturer Agent API
+
+Paths are under `/api/v1/lecturer-agent/courses/{course_id}/conversations`. All operations require an owning lecturer. Mutations also require the shared CSRF header.
+
+| Method and suffix | Contract |
+| --- | --- |
+| `GET /` | List conversations with provider mode and next offset. |
+| `POST /` | Create a private conversation for the course with a title. |
+| `GET /{conversation_id}` | Read recent turns and evidence. Use `before` for older turns. |
+| `PATCH /{conversation_id}` | Rename a conversation. |
+| `DELETE /{conversation_id}` | Delete a conversation and its turns. |
+| `POST /{conversation_id}/messages` | Submit a question; `include_materials` opts into searching private uploads for this turn. |
+
+Migration `0007_lecturer_agent` adds private conversations, turns and versioned material indexes.
 
 ## Team decisions pending
 

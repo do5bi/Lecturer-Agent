@@ -87,7 +87,8 @@ export function CoursePage({ courseId, csrf, revision, onChange, onSelect }: {
   onChange: (message: string) => void
   onSelect: (id: string) => void
 }) {
-  const [view, setView] = useState<PlanView>('overview')
+  const requested = useWorkspaceQuery().get('view')
+  const view: PlanView = requested === 'topics' || requested === 'objectives' || requested === 'students' ? requested : 'overview'
   const [includeArchived, setIncludeArchived] = useState(false)
   const [editor, setEditor] = useState<ItemEditor | null>(null)
   const [confirmation, setConfirmation] = useState<ArchiveTarget | null>(null)
@@ -103,7 +104,7 @@ export function CoursePage({ courseId, csrf, revision, onChange, onSelect }: {
   }
 
   function changeView(next: PlanView) {
-    setView(next)
+    updateWorkspaceQuery({ view: next === 'overview' ? '' : next })
     setIncludeArchived(false)
   }
 
