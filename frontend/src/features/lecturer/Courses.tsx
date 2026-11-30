@@ -4,6 +4,7 @@ import { courseMutation, planCount, semesters, useResource, type Course, type Co
 import { ConfirmCourseAction, CourseItemEditor, coursePath, coursesPath, type ItemEditor } from './CourseForms'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
+import { materialsFor } from './materialApi'
 import './courses.css'
 
 export function CourseStatusPill({ status }: { status: CourseStatus }) {
@@ -111,6 +112,7 @@ export function CoursePage({ courseId, csrf, revision, onChange, onSelect }: {
         {course && <div className="course-meta"><span><CalendarDays size={15} /> {course.semester} · {course.academic_year}</span><CourseStatusPill status={course.status} /></div>}
       </div>
       {course && <div className="course-actions">
+        <WorkspaceLink className="button secondary-button" href={materialsFor(course.id)}>Learning materials <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
         {active && <WorkspaceLink className="button secondary-button" href={coursePath(course.id) + '/edit'}><Pencil size={15} /> Edit course</WorkspaceLink>}
         <button type="button" className="button secondary-button" onClick={() => setConfirmation({ name: course.name, url: '/' + course.id, archived: !active, type: 'course' })}>
           {active ? <><Archive size={16} /> Archive course</> : <><RotateCcw size={16} /> Restore course</>}
@@ -143,6 +145,7 @@ export function CoursePage({ courseId, csrf, revision, onChange, onSelect }: {
           {view === 'topics' ? course.topics.filter(item => includeArchived || !item.archived_at).map(item => <li key={item.id}>
             <div><span className="section-kicker">Week {item.week}</span><h3>{item.title}</h3>{item.content && <p>{item.content}</p>}</div>
             <div className="item-actions">{item.archived_at && <Pill>Archived</Pill>}
+              <WorkspaceLink className="button secondary-button" href={materialsFor(course.id, item.id)} aria-label={`Materials for ${item.title}`}>Materials <ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink>
               {active && !item.archived_at && <button className="button secondary-button" type="button" onClick={() => setEditor({ type: 'topic', item })} aria-label={`Edit topic ${item.title}`}>Edit</button>}
               {active && <button className="button secondary-button" type="button" aria-label={`${item.archived_at ? 'Restore' : 'Archive'} topic ${item.title}`}
                 onClick={() => setConfirmation({ type: 'topic', name: item.title, url: `/${course.id}/topics/${item.id}`, archived: !!item.archived_at })}>{item.archived_at ? 'Restore' : 'Archive'}</button>}

@@ -23,6 +23,7 @@ class Course(RecordTimes, Base):
             name="ck_courses_archive_status",
         ),
         Index("ix_courses_lecturer_status", "lecturer_id", "status"),
+        Index("ux_courses_id_lecturer", "id", "lecturer_id", unique=True),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -40,6 +41,7 @@ class CourseTopic(RecordTimes, Base):
     __table_args__ = (
         CheckConstraint("week BETWEEN 1 AND 53", name="ck_course_topics_week"),
         Index("ix_course_topics_course_week", "course_id", "week"),
+        Index("ux_course_topics_id_course", "id", "course_id", unique=True),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)

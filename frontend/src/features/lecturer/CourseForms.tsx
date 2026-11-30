@@ -13,7 +13,7 @@ export function coursePath(id: string) {
 
 type Issues = Record<string, string>
 
-function Field({ label, issue, children, hint, wide }: {
+export function Field({ label, issue, children, hint, wide }: {
   label: string
   issue?: string
   children: ReactElement<{ id?: string; 'aria-describedby'?: string }>
@@ -29,7 +29,7 @@ function Field({ label, issue, children, hint, wide }: {
   </div>
 }
 
-function useSubmission() {
+export function useSubmission() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [issues, setIssues] = useState<Issues>({})
