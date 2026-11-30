@@ -1,15 +1,17 @@
 from typing import Annotated
 from uuid import UUID
 
+from anyio import from_thread
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from sqlalchemy import delete, select, update
 
 from app.api.auth import Lecturer, LecturerWrite
 from app.core.database import DbSession
 from app.core.identity import utc_now
+from app.integrations.lecturer_agent import ProviderStatus
 from app.modules.lecturer.agent_models import AgentConversation
 from app.modules.lecturer.agent_schemas import AgentWorkspace, AskAgent, ConversationDetail, ConversationTitle, ConversationView, TurnView
-from app.modules.lecturer.agent_service import history, provider_mode, send_turn
+from app.modules.lecturer.agent_service import history, provider_mode, provider_status, send_turn
 from app.modules.lecturer.course_routes import owned_course
 
 
@@ -30,6 +32,12 @@ def get_conversation(db, course, conversation_id):
     if thread is None:
         raise HTTPException(404, "Conversation not found.")
     return thread
+
+
+@router.get("/courses/{course_id}/status", response_model=ProviderStatus)
+def readiness(course_id: UUID, db: DbSession, lecturer: Lecturer, request: Request):
+    owned_course(db, course_id, lecturer.user.id)
+    return from_thread.run(provider_status, request.app.state.lecturer_provider)
 
 
 @router.get(THREADS, response_model=AgentWorkspace)
@@ -82,4 +90,5 @@ def delete_conversation(course_id: UUID, conversation_id: UUID, db: DbSession, l
 def post_message(course_id: UUID, conversation_id: UUID, body: AskAgent, db: DbSession, lecturer: LecturerWrite, request: Request):
     course = owned_course(db, course_id, lecturer.user.id)
     thread = get_conversation(db, course, conversation_id)
-    return send_turn(db, course, thread, body, request.app.state.material_storage, request.app.state.lecturer_provider)
+    return send_turn(db, course, thread, body, request.app.state.material_storage,
+                     request.app.state.lecturer_provider, request.is_disconnected)

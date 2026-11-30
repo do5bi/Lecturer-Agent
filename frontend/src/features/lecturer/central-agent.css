@@ -5,7 +5,12 @@
 .agent-page-heading p { margin-top: 7px; }
 .agent-page-heading .course-field { width: min(100%, 320px); }
 .agent-page-heading select { min-width: 0; text-overflow: ellipsis; background: var(--surface); color: var(--ink); }
-.agent-provider { padding: 10px 0; }
+.agent-provider, .agent-generating { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
+.agent-provider { padding: 10px 0; min-height: 44px; }
+.agent-provider strong { color: var(--ink); }
+.agent-response-note { color: var(--muted); font-size: 13px; }
+.agent-question, .agent-response, .agent-sources p, .agent-compose textarea { text-align: start; unicode-bidi: plaintext; }
+.agent-generating button, .agent-provider button { min-height: 34px; }
 .agent-workspace-grid { display: grid; grid-template-columns: minmax(210px, .7fr) minmax(0, 2fr); gap: 24px; border-top: 1px solid var(--line); }
 .agent-history { min-width: 0; border-right: 1px solid var(--line); padding: 14px 18px 12px 0; }
 .agent-history-head, .agent-thread-head, .agent-compose-actions, .agent-desk { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }

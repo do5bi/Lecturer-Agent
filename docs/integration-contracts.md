@@ -34,7 +34,7 @@ The event envelope contains `event_id`, `schema_version`, `type`, `occurred_at`,
 | Module 3 writes to Module 1 | `POST /api/v1/integrations/ai/events` | Recommendation, permitted progress, scoped evidence reference, or student-approved clarification request. |
 | Module 4 writes to Module 1 | `POST /api/v1/integrations/analytics/events` | Completion metrics, mastery estimates, misconceptions, and intervention outcomes with observation windows and provenance. Raw learning activity remains with its owner. |
 
-The `LecturerAgentProvider` protocol is the model-provider boundary for the lecturer workspace. The default uses local evidence lookup, and `MockLecturerAgentProvider` is an opt-in demo. Assistant replies have no academic write capability. See [Central Lecturer Agent architecture](lecturer-agent.md).
+The `LecturerAgentProvider` protocol is the model-provider boundary for the lecturer workspace. The default uses Ollama on loopback with the locally installed `qwen3:4b`. Evidence lookup and the labeled mock adapter are separate provider choices. Assistant replies have no academic write capability. See [Central Lecturer Agent architecture](lecturer-agent.md).
 
 ## Academic and privacy rules
 
@@ -145,9 +145,11 @@ Paths are under `/api/v1/lecturer-agent/courses/{course_id}/conversations`. All 
 | `GET /{conversation_id}` | Read recent turns and evidence. Use `before` for older turns. |
 | `PATCH /{conversation_id}` | Rename a conversation. |
 | `DELETE /{conversation_id}` | Delete a conversation and its turns. |
-| `POST /{conversation_id}/messages` | Submit a question; `include_materials` opts into searching private uploads for this turn. |
+| `POST /{conversation_id}/messages` | Submit a question; `include_materials` opts into searching private uploads for this turn. Returns validated final text and verified `cited_ids`, or an explicit provider failure with available evidence. A limit of one Ollama inference per API process yields HTTP 429 for overlapping generation requests. |
 
-Migration `0007_lecturer_agent` adds private conversations, turns and versioned material indexes.
+`GET /api/v1/lecturer-agent/courses/{course_id}/status` requires course ownership and reports the provider, model and readiness. Only the backend connects to Ollama. Student-facing assistance rules remain authoritative without restricting the lecturer workspace.
+
+Migration `0007_lecturer_agent` adds private conversations, turns and versioned material indexes. Local AI reuses these tables.
 
 ## Team decisions pending
 

@@ -9,6 +9,7 @@ export type Evidence = {
 export type AgentAnswer = {
   mode: 'evidence' | 'demo' | 'model' | 'provider_unavailable'
   message: string; evidence: Evidence[]; cited_ids: string[]; limitations: string[]
+  insufficient_evidence?: boolean; failure_code?: string | null
 }
 export type Turn = { id: string; question: string; created_at: string; answer: AgentAnswer }
 export type AgentThread = Conversation & { turns: Turn[]; before: number | null }
@@ -20,8 +21,11 @@ export function agentFor(courseId: string, conversation?: string) {
   return agentPath + '?' + params
 }
 
+export type ProviderStatus = { provider: 'evidence' | 'mock' | 'ollama' | 'model'; state: string; model: string | null; detail: string | null }
+export const providerEndpoint = (courseId: string) => '/lecturer-agent/courses/' + courseId + '/status'
+
 export const conversationsEndpoint = (courseId: string) => '/lecturer-agent/courses/' + courseId + '/conversations'
 
-export function agentMutation<T>(path: string, csrf: string, method: 'POST' | 'PATCH' | 'DELETE', body?: object) {
-  return apiJson<T>(path, { method, headers: { 'X-CSRF-Token': csrf }, body: body ? JSON.stringify(body) : undefined })
+export function agentMutation<T>(path: string, csrf: string, method: 'POST' | 'PATCH' | 'DELETE', body?: object, signal?: AbortSignal) {
+  return apiJson<T>(path, { method, signal, headers: { 'X-CSRF-Token': csrf }, body: body ? JSON.stringify(body) : undefined })
 }

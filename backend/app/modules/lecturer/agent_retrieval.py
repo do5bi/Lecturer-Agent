@@ -37,8 +37,23 @@ STATUS_MESSAGES = {
 }
 
 
+ARABIC_ALIASES = {
+    "اسبوع": "week", "اسبوعية": "weekly", "اسابيع": "weeks", "موضوع": "topic", "موضوعات": "topics", "مواضيع": "topics",
+    "اهداف": "objectives", "هدف": "objective", "تعلم": "learning", "مهمة": "mission", "مهام": "missions",
+    "موعد": "deadline", "مواعيد": "deadlines", "قادمة": "upcoming", "متاخرة": "overdue", "مسودات": "drafts",
+    "ارشيف": "archived", "منشورة": "published", "سياسة": "policy", "سياسات": "policies", "مساعدة": "assistance",
+    "اختبار": "exam", "اختبارات": "exams", "طلاب": "students", "طالب": "student", "درجات": "grades",
+    "تقدم": "progress", "توجيه": "routing", "شبكات": "networks", "شبكة": "network", "سادس": "6", "سادسة": "6",
+    "تسجيل": "enrollment", "فصل": "class", "نهائي": "final", "نصفي": "midterm",
+}
+ARABIC_NORMALIZATION = str.maketrans("أإآى٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "اااي01234567890123456789")
+
+
 def terms(text: str) -> set[str]:
-    return set(re.findall(r"[^\W_]+", text.casefold())) - STOP
+    normalized = re.sub(r"[\u0640\u064b-\u065f]", "", text.casefold().translate(ARABIC_NORMALIZATION))
+    words = set(re.findall(r"[^\W_]+", normalized)) - STOP
+    aliases = {ARABIC_ALIASES.get(word, ARABIC_ALIASES.get(word.removeprefix("ال"))) for word in words}
+    return words | (aliases - {None})
 
 
 def rank(words: set[str], title: str, text: str = "") -> int:
@@ -91,7 +106,9 @@ def get_documents(db: Session, course: Course, storage: MaterialStorage, words: 
 
 def course_evidence(db: Session, course: Course, question: str, previous_question: str):
     words = terms(question)
-    if len(words) <= 4 and re.search(r"\b(?:those|that|it|them|more|also)\b", question, re.I):
+    follow_up = re.search(r"\b(?:that|those|same)\s+(?:topic|week|mission|policy|objective)s?\b", question, re.I)
+    short_follow_up = len(words) <= 4 and re.search(r"\b(?:those|that|it|them|more|also)\b", question, re.I)
+    if follow_up or short_follow_up:
         words |= terms(previous_question)
     categories = {kind for kind, vocabulary in GROUPS.items() if words & vocabulary}
     past_due = bool(words & {"overdue", "pastdue"} or re.search(r"\bpast[\s-]+due\b", question, re.I)
