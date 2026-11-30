@@ -1,0 +1,49 @@
+.student-page { max-width: 1160px; margin-inline: auto; }
+.student-page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.student-page-head h1 { font: 520 clamp(34px, 3.6vw, 48px)/1.07 var(--serif); letter-spacing: -.027em; overflow-wrap: anywhere; }
+.student-page-head p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.student-page-head > .button { min-height: 44px; }
+.student-profile .student-page-head, .student-enroll .student-page-head { margin-top: 12px; }
+.roster-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, .8fr); gap: 12px; align-items: end; }
+.roster-filters select { min-width: 0; text-overflow: ellipsis; }
+.roster-clear { margin-top: 10px; min-height: 30px; }
+.roster { margin-top: 16px; }
+.roster-result { padding-block: 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 760; }
+.roster-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(120px, .85fr) minmax(126px, .65fr); gap: 12px; align-items: center; min-height: 68px; padding-block: 11px; border-bottom: 1px solid var(--line); }
+.roster-row-course { grid-template-columns: minmax(0, 1.4fr) minmax(118px, 1fr) minmax(126px, .75fr); }
+.roster-identity, .roster-course, .roster-enrollment { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.roster-name { display: inline-flex; gap: 4px; align-items: center; min-height: 27px; overflow-wrap: anywhere; font-size: 15px; font-weight: 820; }
+.roster-name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.roster-identity > span, .roster-course > span, .roster-enrollment time { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.roster-course strong { font-size: 13px; }
+.roster-action { color: var(--accent); text-align: start; min-height: 44px; width: fit-content; font-size: 13px; font-weight: 790; }
+.roster-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+.roster-remove { color: var(--urgent-ink); }
+.roster-empty { color: var(--muted); padding: 20px 0; }
+.profile-enrollment, .profile-sections { display: grid; gap: 22px 36px; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); padding: 18px 0; }
+.profile-enrollment dt, .profile-availability dt { color: var(--muted); font-size: 12px; font-weight: 790; }
+.profile-enrollment dd { margin-top: 4px; font-size: 14px; font-weight: 740; overflow-wrap: anywhere; }
+.profile-sections h2, .enrollment-review h2 { font: 520 28px/1.1 var(--serif); margin-bottom: 8px; }
+.profile-sections p, .profile-availability dd { color: var(--muted); font-size: 14px; }
+.profile-objectives li, .profile-history li, .profile-availability > div { padding-block: 8px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.profile-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.profile-history time { color: var(--muted); font-size: 12px; }
+.enroll-form { max-width: 560px; }
+.enroll-form fieldset { display: grid; gap: 12px; }
+.enroll-form button { min-height: 44px; justify-self: start; }
+.enrollment-review { margin-top: 20px; padding-top: 16px; max-width: 560px; border-top: 1px solid var(--line); }
+.enrollment-review p { margin-bottom: 9px; font-size: 14px; color: var(--muted); }
+.enrollment-review .button { min-height: 44px; }
+@media (max-width: 760px) {
+  .roster-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .roster-filters > :first-child { grid-column: 1 / -1; }
+  .roster-row, .roster-row-course { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+  .roster-identity { grid-column: 1 / -1; }
+  .roster-row:not(.roster-row-course) > .roster-action { grid-column: 1 / -1; }
+  .roster-enrollment { justify-items: start; }
+}
+@media (max-width: 580px) {
+  .profile-sections { grid-template-columns: minmax(0, 1fr); }
+}
+.dashboard-roster .dashboard-enrolled { font-size: 14px; font-weight: 800; }
+.dashboard-roster .student-row { min-height: 42px; justify-content: space-between; font-size: 14px; }

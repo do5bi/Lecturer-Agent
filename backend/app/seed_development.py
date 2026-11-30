@@ -1,5 +1,6 @@
 from getpass import getpass
 from os import getenv
+from secrets import token_urlsafe
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,6 +10,7 @@ from app.core.config import Settings
 from app.core.database import build_engine
 from app.core.identity import User
 from app.modules.lecturer.course_models import Course, CourseTopic, LearningObjective
+from app.modules.lecturer.enrollment_models import CourseEnrollment, new_enrollment
 
 
 DEV_EMAIL = "lecturer@example.test"
@@ -27,6 +29,32 @@ OBJECTIVES = (
     "Select a prefix length that supports a given number of hosts.",
     "Explain how subnetting supports design and routing decisions.",
 )
+
+
+DEMO_STUDENTS = (
+    ("maya.chen@example.test", "Maya Chen"),
+    ("idris.rahman@example.test", "Idris Rahman"),
+    ("sofia.reyes@example.test", "Sofia Reyes"),
+)
+
+
+def seed_students(db: Session, course: Course) -> None:
+    for email, display_name in DEMO_STUDENTS:
+        student = db.scalar(select(User).where(User.email == email))
+        if student is None:
+            student = User(email=email, display_name=display_name, role="student", password_hash=passwords.hash(token_urlsafe(45)))
+            db.add(student)
+            db.flush()
+        if student.role != "student" or not student.is_active or course.status != "active":
+            continue
+        existing = db.scalar(select(CourseEnrollment.id).where(
+            CourseEnrollment.course_id == course.id, CourseEnrollment.student_id == student.id,
+        ))
+        if existing is None:
+            enrollment, event = new_enrollment(course.id, student.id)
+            db.add(enrollment)
+            db.flush()
+            db.add(event)
 
 
 def seed(db: Session) -> None:
@@ -53,15 +81,17 @@ def seed(db: Session) -> None:
         ))
         if conflict is not None:
             raise SystemExit("The example NET302 offering already exists with another ID.")
-        db.add(Course(
+        course = Course(
             id=DEMO_COURSE_ID, lecturer_id=lecturer.id, name="Network Design and Management",
             code="NET302", semester="Semester 1", academic_year="2026/2027",
             description="Design, address, and manage small IPv4 networks using practical scenarios.",
-        ))
+        )
+        db.add(course)
         db.flush()
         db.add_all(CourseTopic(course_id=DEMO_COURSE_ID, title=title, week=week, content=content)
                    for week, (title, content) in enumerate(TOPICS, 1))
         db.add_all(LearningObjective(course_id=DEMO_COURSE_ID, text=text) for text in OBJECTIVES)
+    seed_students(db, course)
     db.commit()
 
 

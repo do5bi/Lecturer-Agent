@@ -5,6 +5,7 @@ import { ConfirmCourseAction, CourseItemEditor, coursePath, coursesPath, type It
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
 import { materialsFor } from './materialApi'
+import { CourseRoster } from './Students'
 import './courses.css'
 
 export function CourseStatusPill({ status }: { status: CourseStatus }) {
@@ -73,9 +74,9 @@ export function CourseIndex({ archived, revision }: { archived: boolean, revisio
   </section>
 }
 
-type PlanView = 'overview' | 'topics' | 'objectives'
+type PlanView = 'overview' | 'topics' | 'objectives' | 'students'
 type ArchiveTarget = { name: string; url: string; archived: boolean; type: 'course' | 'topic' | 'learning objective' }
-const planViews = [{ key: 'overview', label: 'Overview' }, { key: 'topics', label: 'Weekly topics' }, { key: 'objectives', label: 'Learning objectives' }] as const
+const planViews = [{ key: 'overview', label: 'Overview' }, { key: 'topics', label: 'Weekly topics' }, { key: 'objectives', label: 'Learning objectives' }, { key: 'students', label: 'Students' }] as const
 
 export function CoursePage({ courseId, csrf, revision, onChange, onSelect }: {
   courseId: string
@@ -134,7 +135,7 @@ export function CoursePage({ courseId, csrf, revision, onChange, onSelect }: {
           <button className="plan-link" type="button" onClick={() => changeView('topics')}><CalendarDays size={18} /> {planCount(course.topics, 'weekly topic')} <ChevronRight size={16} /></button>
           <button className="plan-link" type="button" onClick={() => changeView('objectives')}><ListChecks size={18} /> {planCount(course.objectives, 'learning objective')} <ChevronRight size={16} /></button>
         </div>
-      </div> : <section className="panel course-panel">
+      </div> : view === 'students' ? <CourseRoster course={course} csrf={csrf} /> : <section className="panel course-panel">
         <div className="course-plan-head"><h2>{view === 'topics' ? 'Weekly topics' : 'Learning objectives'}</h2>
           {active && <button className="button primary-button" type="button" onClick={() => setEditor({ type: view === 'topics' ? 'topic' : 'objective' })}>
             <Plus size={16} /> {view === 'topics' ? 'Add weekly topic' : 'Add learning objective'}

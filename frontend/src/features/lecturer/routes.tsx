@@ -16,7 +16,7 @@ export const navigation: { label: string, items: Destination[] }[] = [
     { label: 'Overview', href: overviewPath, icon: LayoutGrid },
     { label: 'My Courses', href: '/lecturer/courses', icon: BookOpen, description: 'Manage course details, topics, and learning objectives.' },
     { label: 'Learning Materials', href: '/lecturer/materials', icon: FileText, description: 'Find and organize files for your courses.' },
-    { label: 'Students', href: '/lecturer/students', icon: Users, phase: 3, description: 'Manage enrollment and review individual learning support.' },
+    { label: 'Students', href: '/lecturer/students', icon: Users, description: 'Manage course enrollments and open student profiles.' },
   ] },
   { label: 'Learning management', items: [
     { label: 'Learning Missions', href: '/lecturer/missions', icon: ClipboardList, phase: 4, description: 'Draft, publish, and monitor learning missions.' },
