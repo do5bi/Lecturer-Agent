@@ -23,6 +23,7 @@ from app.core.database import DbSession
 from app.core.identity import utc_now
 from app.modules.lecturer.course_models import Course, CourseTopic
 from app.modules.lecturer.course_routes import editable_course, owned_course
+from app.modules.lecturer.agent_models import MaterialTextIndex
 from app.modules.lecturer.material_models import LearningMaterial, RetiredMaterialFile
 from app.modules.lecturer.material_storage import MaterialStorage
 from app.modules.lecturer.material_validation import validate_upload
@@ -222,6 +223,7 @@ def save_material(
         if form.file is not None and details is not None:
             new_key = storage.put(form.file.file)
             if material.storage_key:
+                db.execute(delete(MaterialTextIndex).where(MaterialTextIndex.material_id == material.id))
                 db.add(RetiredMaterialFile(storage_key=material.storage_key))
             material.storage_key = new_key
             for field, value in asdict(details).items():

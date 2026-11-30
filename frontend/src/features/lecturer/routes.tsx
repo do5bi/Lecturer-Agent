@@ -23,7 +23,7 @@ export const navigation: { label: string, items: Destination[] }[] = [
     { label: 'Academic Policies', href: '/lecturer/policies', icon: ShieldCheck, description: 'Set course rules for AI assistance and academic integrity.' },
   ] },
   { label: 'Intelligence', items: [
-    { label: 'Lecturer Agent', href: '/lecturer/agent', icon: Sparkles, phase: 5, description: 'Review evidence and discuss teaching interventions with the central lecturer agent.' },
+    { label: 'Lecturer Agent', href: '/lecturer/agent', icon: Sparkles, description: 'Ask course questions and trace answers to their sources.' },
     { label: 'AI Recommendations', href: '/lecturer/recommendations', icon: WandSparkles, phase: 5, description: 'Review proposed interventions and their supporting evidence.' },
   ] },
   { label: 'Preferences', items: [

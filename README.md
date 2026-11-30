@@ -1,6 +1,6 @@
 # Lecturer Agent
 
-Lecturer Agent is a shared university learning platform for SLAY HACKS 2026. This foundation contains one React frontend, one FastAPI backend, one configurable database, and a labeled development AI adapter.
+Lecturer Agent is a shared university learning platform for SLAY HACKS 2026. The platform uses one React frontend, one FastAPI backend, and one configurable database. The lecturer workspace includes a labeled development AI adapter.
 
 ## One-time Windows setup
 
@@ -77,7 +77,7 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses fictional course data and demo agent insights. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing access and live AI and analytics integrations are later milestones.
+The lecturer overview uses course records and offers a separate, labeled teaching demo. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing access and live AI and analytics integrations are later milestones.
 
 ## Learning Materials
 
@@ -102,5 +102,9 @@ The dashboard shows published missions, upcoming deadlines, and recent mission u
 Open **Academic Policies** or follow the link from a course, mission, or the Teaching Decision Desk. Select a course to view its eight activities. Save an activity’s assistance level and optional explanation and instructions after reviewing the change. Restoring defaults clears that course’s custom settings and records the restore time for affected activities.
 
 Official quizzes, midterms, and finals default to Disabled. A lecturer can confirm a custom configuration, and the MVP’s effective level stays Disabled for those assessments. Activities that need a course selection also resolve to Disabled until configured. The workspace stores and resolves policies for future integrations. Live AI enforcement is pending.
+
+## Central Lecturer Agent
+
+Open **Lecturer Agent** and choose a course. Start a private conversation and ask about course records. Select **Search uploaded materials** to include document excerpts. Evidence lookup works without model credentials. A real AI model is not configured by default. See [Agent architecture and verification](docs/lecturer-agent.md) for provider setup, extraction limits, and testing.
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
