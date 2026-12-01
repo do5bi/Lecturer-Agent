@@ -6,7 +6,7 @@ export function LecturerSignIn({ signIn, loading, notice, retry }: {
   signIn: (email: string, password: string) => Promise<void>
   loading: boolean
   notice: string
-  retry: () => void
+  retry?: () => void
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,7 +31,7 @@ export function LecturerSignIn({ signIn, loading, notice, retry }: {
       <div className="section-kicker"><LockKeyhole size={14} /> Lecturer access</div>
       <h1>Sign in to your workspace</h1>
       {loading ? <p role="status">Checking your session…</p> : <>
-        {notice && <div className="course-notice" role="status">{notice} <button className="plain-button" type="button" onClick={retry}>Check again</button></div>}
+        {notice && <div className="course-notice" role="status"><span>{notice}</span>{retry && <button className="plain-button" type="button" onClick={retry}>Check again</button>}</div>}
         <form className="course-form" onSubmit={submit}>
           <label className="course-field"><span>Email address</span><input type="email" name="email" autoComplete="username" required maxLength={254} /></label>
           <label className="course-field"><span>Password</span><input type="password" name="password" autoComplete="current-password" required maxLength={128} /></label>

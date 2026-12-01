@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Check, ChevronDown, ChevronsUpDown, CircleHelp, Command,
-  LogOut, Menu, Monitor, Moon, Network, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, X,
+  LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, Search, Settings, X,
 } from 'lucide-react'
 import { useSession, type BrowserSession } from '../../app/session'
 import { errorMessage } from '../../app/api'
@@ -26,17 +26,14 @@ import { useResource, type Course } from './courseApi'
 import { LecturerSignIn } from './LecturerSignIn'
 import { courseLocation, destinations, isCoursePath, navigation, overviewPath, selectRoute, updateWorkspaceQuery, useWorkspacePath, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Dialog, Pill } from './ui'
+import { AppearanceOptions, LecturerSettings, SaveFeedback } from './LecturerSettings'
+import { NotificationHistory, NotificationPopover, useNotifications } from './Notifications'
+import { useAppearance, useLecturerSettings } from './useLecturerSettings'
+import { notificationsPath, settingsPath } from './workspaceApi'
+import './lecturer-account.css'
 
-const appearanceOptions = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
-] as const
-
-type Appearance = typeof appearanceOptions[number]['value']
 type Panel = 'course' | 'notifications' | 'profile'
 
-type Connection = 'checking' | 'connected' | 'unavailable'
 
 function readLocal(key: string) {
   try { return localStorage.getItem(key) } catch { return null }
@@ -44,46 +41,6 @@ function readLocal(key: string) {
 
 function saveLocal(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* The current session remains usable. */ }
-}
-
-function useAppearance() {
-  const [appearance, setAppearance] = useState<Appearance>(() => {
-    const saved = readLocal('lecturer-agent-appearance')
-    return saved === 'light' || saved === 'dark' ? saved : 'system'
-  })
-  useEffect(() => {
-    const system = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      document.documentElement.dataset.theme = appearance === 'system' ? (system.matches ? 'dark' : 'light') : appearance
-    }
-    apply()
-    saveLocal('lecturer-agent-appearance', appearance)
-    if (appearance !== 'system') return
-    system.addEventListener('change', apply)
-    return () => system.removeEventListener('change', apply)
-  }, [appearance])
-  return [appearance, setAppearance] as const
-}
-
-function useConnection() {
-  const [connection, setConnection] = useState<Connection>('checking')
-  useEffect(() => {
-    const lifetime = new AbortController()
-    async function refresh() {
-      try {
-        const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(5000)])
-        const response = await fetch('/api/v1/health', { signal, cache: 'no-store' })
-        const body = response.ok ? await response.json() : null
-        if (!lifetime.signal.aborted) setConnection(body?.status === 'ok' && body?.database === 'reachable' ? 'connected' : 'unavailable')
-      } catch {
-        if (!lifetime.signal.aborted) setConnection('unavailable')
-      }
-    }
-    void refresh()
-    const interval = window.setInterval(refresh, 30_000)
-    return () => { lifetime.abort(); window.clearInterval(interval) }
-  }, [])
-  return connection
 }
 
 function Navigation({ path, courseId, onNavigate }: { path: string; courseId?: string; onNavigate?: () => void }) {
@@ -173,10 +130,10 @@ type WorkspaceSession = BrowserSession & { user: BrowserSession['user'] & { role
 
 export function LecturerWorkspace() {
   const auth = useSession()
-  const [appearance, setAppearance] = useAppearance()
+  useAppearance('system', auth.session?.user.role !== 'lecturer')
   const [authError, setAuthError] = useState('')
   if (!auth.session || auth.loading) {
-    return <LecturerSignIn signIn={auth.signIn} loading={auth.loading} notice={auth.sessionError} retry={auth.retry} />
+    return <LecturerSignIn signIn={auth.signIn} loading={auth.loading} notice={auth.sessionNotice || auth.sessionError} retry={auth.sessionNotice ? undefined : auth.retry} />
   }
   if (auth.session.user.role !== 'lecturer') {
     return <main className="sign-in"><div className="panel sign-in-card">
@@ -187,18 +144,21 @@ export function LecturerWorkspace() {
     </div></main>
   }
   return <AuthenticatedWorkspace key={auth.session.user.id} session={auth.session as WorkspaceSession}
-    appearance={appearance} setAppearance={setAppearance} signOut={auth.signOut} />
+    signOut={auth.signOut} onProfile={auth.updateProfile} onPasswordChanged={auth.passwordChanged} />
 }
 
-function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }: {
+function AuthenticatedWorkspace({ session, signOut, onProfile, onPasswordChanged }: {
   session: WorkspaceSession
-  appearance: Appearance
-  setAppearance: (appearance: Appearance) => void
   signOut: () => Promise<void>
+  onProfile: (user: BrowserSession['user']) => void
+  onPasswordChanged: () => void
 }) {
+  const settings = useLecturerSettings(session.csrf_token)
+  useAppearance(settings.preferences?.appearance ?? 'system')
   const path = useWorkspacePath()
   const activePage = destinations.find(destination => destination.href === path)
   const [revision, setRevision] = useState(0)
+  const inbox = useNotifications(session.csrf_token, settings.savedSounds, revision)
   const [notice, setNotice] = useState<{ path: string; message: string } | null>(null)
   const [exitBusy, setExitBusy] = useState(false)
   const [exitError, setExitError] = useState('')
@@ -237,7 +197,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
   const courseRoute = /^\/lecturer\/courses\/([\da-f-]{36})(\/edit)?$/.exec(path)
   const profile = session.user.display_name
   const initials = profile.trim().split(/\s+/).slice(-2).map(name => name[0]).join('').toUpperCase()
-  const connection = useConnection()
+
   const [collapsed, setCollapsed] = useState(() => readLocal('lecturer-agent-collapsed') === 'true')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -245,11 +205,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
   const header = useRef<HTMLElement>(null)
   const scrollArea = useRef<HTMLElement>(null)
   const previousPath = useRef(path)
-  const connectionText = {
-    checking: 'Checking API and database',
-    connected: 'API and database connected',
-    unavailable: 'API or database unavailable',
-  }[connection]
+
 
   useEffect(() => {
     if (path === previousPath.current) return
@@ -307,7 +263,10 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
       'aria-expanded': panel === name,
       'aria-controls': panel === name ? `popover-${name}` : undefined,
       'data-popover-trigger': name,
-      onClick: () => setPanel(panel === name ? null : name),
+      onClick: () => {
+        if (name === 'notifications' && panel !== name) void inbox.refresh()
+        setPanel(panel === name ? null : name)
+      },
     }
   }
 
@@ -382,14 +341,12 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
               <Search size={18} /><span>Search workspace</span><kbd><Command size={12} /> / Ctrl K</kbd>
             </button>
             <div className="topbar-control">
-              <button type="button" className="icon-button bell-button" {...trigger('notifications')} aria-label="Notifications">
+              <button type="button" className="icon-button bell-button" {...trigger('notifications')} aria-label="Notifications"
+                aria-description={inbox.recent ? inbox.recent.unread + ' unread' : undefined}>
                 <Bell aria-hidden="true" />
+                {!!inbox.recent?.unread && <span className="inbox-badge" aria-hidden="true">{inbox.recent.unread > 99 ? '99+' : inbox.recent.unread}</span>}
               </button>
-              {panel === 'notifications' && <section className="topbar-popover notification-popover" id="popover-notifications" aria-label="Notification center">
-                <div className="popover-heading"><strong>Notifications</strong></div>
-                <p className="popover-heading">No notifications to show.</p>
-                <WorkspaceLink className="popover-footer" href="/lecturer/notifications" onClick={closePanel}>Notification history <ArrowRight size={15} /></WorkspaceLink>
-              </section>}
+              {panel === 'notifications' && <NotificationPopover inbox={inbox} close={closePanel} />}
             </div>
             <div className="topbar-control">
               <button type="button" className="profile-button" {...trigger('profile')} aria-label="Lecturer profile">
@@ -398,11 +355,10 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
               {panel === 'profile' && <section className="topbar-popover profile-popover" id="popover-profile" aria-label="Lecturer profile and appearance">
                 <div className="popover-heading"><div><strong>{profile}</strong><small>Lecturer · {session.user.email}</small></div></div>
                 <fieldset className="appearance"><legend>Appearance</legend>
-                  <div className="segmented">{appearanceOptions.map(option => (
-                    <button key={option.value} type="button" aria-pressed={appearance === option.value} onClick={() => setAppearance(option.value)}>
-                      <option.icon size={15} />{option.label}
-                    </button>
-                  ))}</div>
+                  <AppearanceOptions value={settings.preferences?.appearance} disabled={!settings.preferences || settings.busy}
+                    onChange={appearance => void settings.save({ appearance })} />
+                  <SaveFeedback message={settings.savedSection === 'appearance' ? 'Appearance saved.' : undefined} />
+                  {settings.error && <p className="course-error" role="alert">{settings.error} <button className="plain-button" onClick={settings.retry}>Try again</button></p>}
                 </fieldset>
                 <WorkspaceLink className="popover-footer" href="/lecturer/settings" onClick={closePanel}><Settings size={15} /> Settings <ArrowRight size={15} /></WorkspaceLink>
                 <button type="button" className="popover-footer sign-out" disabled={exitBusy} onClick={() => void exit()}><LogOut size={15} /> {exitBusy ? 'Signing out…' : 'Sign out'}</button>
@@ -433,6 +389,8 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
                 selectRoute(target)
               }} />
               : studentProfile ? <StudentProfile key={studentProfile[1]} id={studentProfile[1]} csrf={session.csrf_token} />
+              : path === notificationsPath ? <NotificationHistory inbox={inbox} courses={courses} />
+              : path === settingsPath ? <LecturerSettings session={session} settings={settings} onProfile={onProfile} onPasswordChanged={onPasswordChanged} />
               : path === recommendationsPath ? <RecommendationPage {...courseProps} course={selectedCourse} />
               : path === agentPath ? <CentralAgent {...courseProps} selectedCourseId={selectedCourse?.id} />
               : path === policiesPath ? <AcademicPolicies {...courseProps} selectedCourseId={selectedCourse?.id} />
@@ -455,9 +413,6 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
                 }} />
               : courseRoute ? <CoursePage key={courseRoute[1]} courseId={courseRoute[1]} csrf={session.csrf_token} revision={revision} onChange={changed} onSelect={selectCourse} />
               : <Upcoming path={path} />}
-            <footer className="workspace-footer">
-              <span role="status" className={`connection connection-${connection}`}><span />{connectionText}</span>
-            </footer>
           </div>
         </main>
       </div>

@@ -9,6 +9,7 @@ import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { verifyRecommendations } from './recommendation-browser.mjs'
+import { captureBefore, verifyNotifications } from './notifications-browser.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const backend = resolve(root, 'backend')
@@ -190,11 +191,15 @@ try {
   async function run(scenario, input) {
     const result = await mcp.send('tools/call', { name: 'browser_run_code_unsafe',
       arguments: { code: 'async page => (' + scenario.toString() + ')(page,' + JSON.stringify(input ?? null) + ')' } })
-    if (result.isError) throw new Error(result.content.map(item => item.text).join('\n'))
+    if (result.isError) throw new Error(result.content.map(item => input?.password ? item.text.replaceAll(input.password, '[redacted]') : item.text).join('\n'))
     return result
   }
 
-  if (recommendationSuite) {
+  if (process.argv.includes('--notifications-before')) {
+    await captureBefore({ web, run, mcp })
+  } else if (process.argv.includes('--notifications')) {
+    await verifyNotifications({ api, web, course, alternate, headers, password: settings.LECTURER_AGENT_DEV_PASSWORD, run, mcp })
+  } else if (recommendationSuite) {
     await verifyRecommendations({ api, web, course, alternate, headers, run, mcp, fixtureServer, fixturePort })
   } else {
   await run(async (page, input) => {

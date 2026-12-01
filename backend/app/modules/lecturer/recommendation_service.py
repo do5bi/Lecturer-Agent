@@ -56,8 +56,8 @@ class Evaluation:
     evaluation_ms: float
 
 
-def inspect(db: Session, course: Course) -> Evaluation:
-    now = utc_now()
+def inspect(db: Session, course: Course, *, now=None) -> Evaluation:
+    now = now if now is not None else utc_now()
     records = collect_records(db, course)
     start = perf_counter()
     candidates = {item.id: item for item in evaluate(records, now)}

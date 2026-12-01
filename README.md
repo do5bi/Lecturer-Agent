@@ -114,3 +114,7 @@ Open **Lecturer Agent** and choose a course. Start a private conversation and as
 From the repository root in PowerShell, verify the local runtime with `ollama list` and `Invoke-RestMethod -NoProxy http://127.0.0.1:11434/api/version`. Start the Windows Ollama app or run `ollama serve` with `$env:OLLAMA_HOST = '127.0.0.1:11434'` if nothing is listening. Run `.\start-dev.ps1` after setting your provider. See [Windows setup and troubleshooting](docs/lecturer-agent.md#ollama-on-windows).
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
+
+## Lecturer notifications and settings
+
+The topbar opens the private in-app notification history, appearance controls, and lecturer settings. See the [event catalog, API, delivery limits, and settings](docs/lecturer-workspace.md).

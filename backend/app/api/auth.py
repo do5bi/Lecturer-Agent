@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.security import APIKeyCookie
 from pwdlib import PasswordHash
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.core.database import DbSession
 from app.core.identity import User, UserSession, utc_now
@@ -123,8 +123,15 @@ def login(
     if not valid or user is None or not user.is_active:
         raise HTTPException(401, "Email or password is incorrect.")
 
-    if refresh_hash:
-        user.password_hash = refresh_hash
+    # Serialize session creation with password changes and verify the hash is still current.
+    previous_hash = user.password_hash
+    user_id = user.id
+    db.rollback()
+    matched = db.execute(update(User).where(
+        User.id == user_id, User.is_active, User.password_hash == previous_hash,
+    ).values(password_hash=refresh_hash or previous_hash)).rowcount
+    if matched != 1:
+        raise HTTPException(401, "Email or password is incorrect.")
     old_token = request.cookies.get(COOKIE_NAME)
     if old_token and len(old_token) == 43 and old_token.isascii():
         db.execute(delete(UserSession).where(UserSession.token_hash == token_digest(old_token)))

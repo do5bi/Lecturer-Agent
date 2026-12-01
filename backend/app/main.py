@@ -19,6 +19,7 @@ from app.modules.lecturer.material_storage import LocalMaterialStorage
 from app.modules.lecturer.mission_routes import router as mission_router
 from app.modules.lecturer.policy_routes import router as policy_router
 from app.modules.lecturer.recommendation_routes import router as recommendation_router
+from app.modules.lecturer.workspace_routes import router as workspace_router
 
 
 def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerAgentProvider | None = None) -> FastAPI:
@@ -62,7 +63,7 @@ def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerA
     @application.middleware("http")
     async def private_responses(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/courses", "/api/v1/materials", "/api/v1/enrollments", "/api/v1/missions", "/api/v1/academic-policies", "/api/v1/lecturer-agent")):
+        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/courses", "/api/v1/materials", "/api/v1/enrollments", "/api/v1/missions", "/api/v1/academic-policies", "/api/v1/lecturer-agent", "/api/v1/lecturer-workspace")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerA
     application.include_router(policy_router, prefix="/api/v1")
     application.include_router(recommendation_router, prefix="/api/v1")
     application.include_router(agent_router, prefix="/api/v1")
+    application.include_router(workspace_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     return application
 

@@ -29,8 +29,8 @@ export const navigation: { label: string, items: Destination[] }[] = [
 ]
 
 const topbarDestinations: Destination[] = [
-  { label: 'Notifications', href: '/lecturer/notifications', icon: Bell, phase: 6, description: 'Notification history for the lecturer workspace.' },
-  { label: 'Settings', href: '/lecturer/settings', icon: Settings, description: 'Account and workspace settings will open in a future phase. Appearance is available in the profile menu.' },
+  { label: 'Notifications', href: '/lecturer/notifications', icon: Bell, description: 'Notification history for the lecturer workspace.' },
+  { label: 'Settings', href: '/lecturer/settings', icon: Settings, description: 'Manage your profile, appearance, notification preferences, and password.' },
 ]
 
 const coursePaths = new Set([overviewPath, '/lecturer/recommendations', '/lecturer/agent',

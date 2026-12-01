@@ -276,7 +276,7 @@ export async function verifyRecommendations({ api, web, course, alternate, heade
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 })
       await page.getByRole('button', { name: 'Notifications', exact: true }).click()
-      await page.getByRole('region', { name: 'Notification center' }).getByRole('link', { name: 'Notification history' }).click()
+      await page.getByRole('region', { name: 'Notification center' }).getByRole('link', { name: 'View all notifications' }).click()
       await page.getByRole('heading', { name: 'Notifications', exact: true }).waitFor()
       await page.getByRole('button', { name: 'Lecturer profile' }).click()
       const profile = page.getByRole('region', { name: 'Lecturer profile and appearance' })

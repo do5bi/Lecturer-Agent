@@ -157,6 +157,10 @@ Migration `0007_lecturer_agent` adds private conversations, turns and versioned 
 
 Module 1 owns lecturer recommendation identities, review transitions, and their optional validated analysis cache. The /api/v1/courses/{course_id}/recommendations routes require course ownership and CSRF on mutations. They do not accept analytics from unverified sources. The deterministic desk reports analytics availability separately and never infers individual progress from enrollment. Future analytics-dependent rules should use an authorized projection from the owning module and apply agreed cohort and privacy safeguards. See [Teaching recommendations](teaching-recommendations.md) for the implemented rule catalog, API, and migration.
 
+## Implemented lecturer notifications and settings
+
+The private lecturer workspace API provides an account-scoped inbox and workspace preferences, using existing identity and course ownership. It evaluates deterministic course events independently of AI. See the [event catalog, settings, and endpoints](lecturer-workspace.md).
+
 ## Team decisions pending
 
 Agree on shared identity and service credentials, course and student identifier ownership, the exact error and event envelopes, pagination, migration stewardship, frontend route ownership, and evidence disclosure thresholds. Confirm the first deployment environment and decide when to introduce a live provider.
