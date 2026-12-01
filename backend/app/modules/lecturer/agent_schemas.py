@@ -45,6 +45,8 @@ class AgentAnswer(BaseModel):
     evidence: list[Evidence]
     cited_ids: list[str] = Field(default_factory=list)
     limitations: list[str]
+    insufficient_evidence: bool = False
+    failure_code: str | None = None
 
 
 class TurnView(BaseModel):

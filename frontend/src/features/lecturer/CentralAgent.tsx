@@ -4,8 +4,8 @@ import { apiJson } from '../../app/api'
 import { ConfirmCourseAction, Field, useSubmission } from './CourseForms'
 import { useResource } from './courseApi'
 import type { MissionCourseProps } from './MissionEditor'
-import { agentFor, agentMutation, conversationsEndpoint,
-  type AgentAnswer, type AgentDirectory, type AgentThread, type Conversation, type Evidence, type Turn } from './agentApi'
+import { agentFor, agentMutation, conversationsEndpoint, providerEndpoint,
+  type AgentAnswer, type AgentDirectory, type AgentThread, type Conversation, type Evidence, type ProviderStatus, type Turn } from './agentApi'
 import { selectRoute, useWorkspaceQuery, WorkspaceLink } from './routes'
 import './central-agent.css'
 
@@ -29,15 +29,17 @@ function Source({ item, cited }: { item: Evidence; cited: boolean }) {
           </a>
         : <WorkspaceLink className="text-link" href={item.href}>{item.title} <ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink>}
     </div>
-    {item.excerpt && <p>{item.excerpt}</p>}
+    {item.excerpt && <p dir="auto">{item.excerpt}</p>}
   </li>
 }
 
-function TurnDisplay({ turn }: { turn: Turn }) {
+function TurnDisplay({ turn, onRetry, busy }: { turn: Turn; onRetry: (question: string) => void; busy: boolean }) {
   return <li className="agent-turn">
-    <p className="agent-question">{turn.question}</p>
+    <p className="agent-question" dir="auto">{turn.question}</p>
     <h3>{labels[turn.answer.mode]}</h3>
-    <p className="agent-response">{turn.answer.message}</p>
+    <p className="agent-response" dir="auto">{turn.answer.message}</p>
+    {turn.answer.mode === 'model' && turn.answer.insufficient_evidence && <p className="agent-response-note">Course evidence is limited. General guidance is AI-generated.</p>}
+    {turn.answer.failure_code && <button type="button" className="plain-button" disabled={busy} onClick={() => onRetry(turn.question)}>Retry question</button>}
     {!!turn.answer.evidence.length && <details className="agent-sources" open={turn.answer.mode !== 'model'}>
       <summary><FileText size={16} aria-hidden="true" /> {turn.answer.evidence.length} sources</summary>
       <ul>{turn.answer.evidence.map(item => <Source key={item.id} item={item} cited={turn.answer.cited_ids.includes(item.id)} />)}</ul>
@@ -49,8 +51,8 @@ function TurnDisplay({ turn }: { turn: Turn }) {
   </li>
 }
 
-function ThreadView({ thread, csrf, onChange, onDelete }: {
-  thread: AgentThread; csrf: string; onChange: () => void; onDelete: () => void
+function ThreadView({ thread, csrf, onChange, onDelete, onStatusCheck, modelMode }: {
+  thread: AgentThread; csrf: string; onChange: () => void; onDelete: () => void; onStatusCheck: () => void; modelMode: boolean
 }) {
   const endpoint = conversationsEndpoint(thread.course_id) + '/' + thread.id
   const [title, setTitle] = useState(thread.title)
@@ -63,20 +65,42 @@ function ThreadView({ thread, csrf, onChange, onDelete }: {
   const [newTurns, setNewTurns] = useState<Turn[]>([])
   const submission = useSubmission()
   const latest = useRef<HTMLDivElement>(null)
+  const inFlight = useRef<AbortController>(null)
+  const [generating, setGenerating] = useState(false)
+  useEffect(() => () => inFlight.current?.abort(), [])
 
   useEffect(() => {
     if (newTurns.length) latest.current?.scrollIntoView({ block: 'nearest' })
   }, [newTurns.length])
 
+  function sendQuestion(text: string) {
+    if (!text.trim() || inFlight.current || submission.busy) return
+    const controller = new AbortController()
+    inFlight.current = controller
+    setGenerating(true)
+    void submission.run(async () => {
+      try {
+        const turn = await agentMutation<Turn>(endpoint + '/messages', csrf, 'POST',
+          { question: text, include_materials: includeMaterials }, controller.signal)
+        setNewTurns(items => [...items, turn])
+        setQuestion(value => value === text ? '' : value)
+        onChange()
+        if (turn.answer.failure_code) onStatusCheck()
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          onStatusCheck()
+          throw error
+        }
+      } finally {
+        inFlight.current = null
+        setGenerating(false)
+      }
+    })
+  }
+
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!question.trim()) return
-    void submission.run(async () => {
-      const turn = await agentMutation<Turn>(endpoint + '/messages', csrf, 'POST', { question, include_materials: includeMaterials })
-      setNewTurns(items => [...items, turn])
-      setQuestion('')
-      onChange()
-    })
+    sendQuestion(question)
   }
 
   return <section className="agent-thread" aria-label="Selected conversation">
@@ -106,12 +130,12 @@ function ThreadView({ thread, csrf, onChange, onDelete }: {
       setBefore(page.before)
     })}>Load earlier messages</button>}
     {thread.turns.length || older.length || newTurns.length
-      ? <ol className="agent-turns">{[...older, ...thread.turns, ...newTurns].map(turn => <TurnDisplay key={turn.id} turn={turn} />)}</ol>
+      ? <ol className="agent-turns">{[...older, ...thread.turns, ...newTurns].map(turn => <TurnDisplay key={turn.id} turn={turn} onRetry={sendQuestion} busy={submission.busy} />)}</ol>
       : <p className="agent-empty">Ask about course topics, published missions, or academic policies.</p>}
     <div ref={latest} />
     <form className="agent-compose" onSubmit={send} autoComplete="off">
       <Field label="Ask about this course">
-        <textarea name="question" rows={3} maxLength={4000} required value={question} disabled={submission.busy}
+        <textarea name="question" dir="auto" rows={3} maxLength={4000} required value={question} disabled={submission.busy}
           onChange={event => setQuestion(event.target.value)} placeholder="Which missions are due next?" />
       </Field>
       <div className="agent-compose-actions">
@@ -121,7 +145,10 @@ function ThreadView({ thread, csrf, onChange, onDelete }: {
           <Send size={16} aria-hidden="true" /> {submission.busy ? 'Working…' : 'Send question'}
         </button>
       </div>
-      {submission.busy && <p role="status">Looking up course evidence…</p>}
+      {generating && <div className="agent-generating">
+        <p role="status">{modelMode ? 'Preparing course evidence and generating locally…' : 'Looking up course evidence…'}</p>
+        <button type="button" className="plain-button" onClick={() => inFlight.current?.abort()}>Cancel request</button>
+      </div>}
       {submission.error && <p className="course-error" role="alert">{submission.error}</p>}
     </form>
     {deleting && <ConfirmCourseAction title="Delete this conversation?" label="Delete conversation"
@@ -139,6 +166,10 @@ function CourseAgent({ courseId, csrf }: { courseId: string; csrf: string }) {
   const endpoint = conversationsEndpoint(courseId)
   const [revision, setRevision] = useState(0)
   const directory = useResource<AgentDirectory>(endpoint, revision)
+  const [statusRevision, setStatusRevision] = useState(0)
+  const readiness = useResource<ProviderStatus>(providerEndpoint(courseId), statusRevision)
+  const checkStatus = () => setStatusRevision(value => value + 1)
+  const status = readiness.state === 'ready' ? readiness.data : null
   const thread = useResource<AgentThread>(conversation ? endpoint + '/' + encodeURIComponent(conversation) : null)
   const [older, setOlder] = useState<Conversation[]>([])
   const [offset, setOffset] = useState<number | null>()
@@ -152,10 +183,19 @@ function CourseAgent({ courseId, csrf }: { courseId: string; csrf: string }) {
   const more = offset === undefined ? data?.next_offset : offset
 
   return <>
-    {data && <p className="agent-provider" role="status">
-      {data.provider === 'evidence' ? 'Evidence lookup · No model provider connected'
-        : data.provider === 'demo' ? 'Demo adapter · Sample response with real course evidence' : 'Model connected · Read-only course evidence'}
-    </p>}
+    <div className="agent-provider">
+      <p role="status">
+        {status?.provider === 'ollama' ? <>
+          <strong>Ollama · <bdi>{status.model}</bdi></strong>
+          {' · '}{status.state === 'ready' ? 'Ready for local inference' : status.state === 'busy' ? 'Local model busy' : status.detail}
+        </> : status?.provider === 'mock' ? 'Demo adapter · Sample response with real course evidence'
+          : status?.provider === 'evidence' ? 'Evidence lookup · No model provider connected'
+          : readiness.state === 'error' ? 'Unable to check provider availability.'
+          : status?.provider === 'model' ? 'Model connected · Read-only course evidence' : 'Checking local provider…'}
+      </p>
+      {(status?.provider === 'ollama' || readiness.state === 'error') &&
+        <button type="button" className="plain-button" onClick={checkStatus}>Check connection</button>}
+    </div>
     <div className="agent-workspace-grid">
       <section className="agent-history" aria-labelledby="agent-history-title">
         <div className="agent-history-head">
@@ -181,7 +221,8 @@ function CourseAgent({ courseId, csrf }: { courseId: string; csrf: string }) {
         {submission.error && <p className="course-error" role="alert">{submission.error}</p>}
       </section>
       {conversation ? thread.state === 'ready'
-        ? <ThreadView key={conversation} thread={thread.data} csrf={csrf} onChange={refresh} onDelete={() => {
+        ? <ThreadView key={conversation} thread={thread.data} csrf={csrf} onChange={refresh} onStatusCheck={checkStatus}
+          modelMode={data?.provider === 'model' || status?.provider === 'ollama'} onDelete={() => {
           refresh()
           selectRoute(agentFor(courseId))
         }} />

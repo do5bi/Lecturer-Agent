@@ -3,6 +3,8 @@ import { spawn, execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +17,7 @@ const mcpEntry = resolve(root, process.env.PLAYWRIGHT_MCP_CLI || '.local/design-
 const output = resolve(root, '.local/agent-browser')
 const api = 'http://127.0.0.1:8012'
 const web = 'http://127.0.0.1:5182'
+const modelFixture = process.argv.includes('--ollama-fixture')
 const fixtureEmail = 'lecturer@example.test'
 const fixtureTitle = 'Fictional kestrel routing handout'
 
@@ -88,8 +91,39 @@ const settings = {
   LECTURER_AGENT_MATERIAL_STORAGE_DIR: resolve(scratch, 'materials'),
   LECTURER_AGENT_DEV_PASSWORD: randomBytes(24).toString('hex'),
 }
-let apiProcess, frontendProcess, mcp
+let apiProcess, frontendProcess, mcp, fixtureServer, fixturePort
 try {
+  if (modelFixture) {
+    fixtureServer = createServer(async (incoming, response) => {
+      response.setHeader('Content-Type', 'application/json')
+      if (incoming.url === '/api/tags') {
+        response.end(JSON.stringify({ models: [{ name: 'qwen3:4b', size: 2497293931 }] }))
+      } else if (incoming.url === '/api/chat') {
+        const chunks = []
+        for await (const part of incoming) chunks.push(part)
+        const requested = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+        const context = JSON.parse(requested.messages[1].content)
+        const arabic = /[\u0621-\u064a]/.test(context.question)
+        const citation = context.sources.find(source => source.kind === 'document')
+          ?? context.sources.find(source => source.kind === 'topic') ?? context.sources[0]
+        if (context.question === 'What weekly topics cover routing?') await delay(900)
+        const answer = arabic
+          ? 'عنوان الشبكة هو 192.168.1.0 وعنوان البث هو 192.168.1.255.'
+          : 'Use the course record to plan the next discussion.'
+        response.end(JSON.stringify({ done: true, done_reason: 'stop', message: { role: 'assistant', thinking: 'A hidden fixture marker.',
+          content: JSON.stringify({ answer, citation_ids: citation ? [citation.id] : [], insufficient_evidence: !citation, limitations: [] }),
+        } }))
+      } else {
+        response.statusCode = 404
+        response.end('{}')
+      }
+    })
+    fixtureServer.listen(0, '127.0.0.1')
+    await once(fixtureServer, 'listening')
+    fixturePort = fixtureServer.address().port
+    Object.assign(settings, { LECTURER_AGENT_AI_PROVIDER: 'ollama', LECTURER_AGENT_OLLAMA_MODEL: 'qwen3:4b',
+      LECTURER_AGENT_OLLAMA_BASE_URL: 'http://127.0.0.1:' + fixturePort })
+  }
   for (const args of [['alembic', 'upgrade', 'head'], ['app.seed_development']]) {
     execFileSync(python, ['-m', ...args], { cwd: backend, env: settings, windowsHide: true })
   }
@@ -151,6 +185,10 @@ try {
     const nav = page.locator('.sidebar').getByRole('link', { name: 'Lecturer Agent', exact: true })
     await nav.click()
     await page.getByRole('heading', { name: 'Central Lecturer Agent', exact: true }).waitFor()
+    page.__warnings = []
+    page.on('pageerror', error => page.__warnings.push(error.message))
+    page.on('console', msg => { if (['warning', 'error'].includes(msg.type())) page.__warnings.push(msg.text()) })
+    if (input.modelFixture) await page.getByText(/Ready for local inference/).waitFor()
     const courses = page.getByLabel('Course', { exact: true })
     await courses.selectOption(input.alternate)
     await page.getByText('No saved conversations for this course.', { exact: true }).waitFor()
@@ -164,12 +202,15 @@ try {
     const send = async question => {
       await page.getByLabel('Ask about this course').fill(question)
       await page.getByRole('button', { name: 'Send question', exact: true }).click()
+      if (input.modelFixture && question === 'What weekly topics cover routing?') await page.getByText(/generating locally/).waitFor()
       await page.locator('.agent-turn').last().getByText(question, { exact: true }).waitFor()
     }
     await send('What weekly topics cover routing?')
+    if (input.modelFixture) await page.locator('.agent-turn').last().locator('.agent-sources summary').click()
     const topic = page.locator('.agent-turn').last().getByRole('link', { name: /Week 6 · Routing/ })
     await topic.waitFor()
-    await page.getByRole('heading', { name: 'Evidence lookup', exact: true }).waitFor()
+    await page.getByRole('heading', { name: input.modelFixture ? 'AI-generated response' : 'Evidence lookup', exact: true }).waitFor()
+    if (input.modelFixture) await page.locator('.agent-turn').last().getByText(/Weekly topic · Cited/).waitFor()
     const conversation = page.url()
     await topic.click()
     await page.getByRole('heading', { name: 'Weekly topics', exact: true }).waitFor()
@@ -190,7 +231,8 @@ try {
     await include.check()
     await send('Show the Kestrel routing handout')
     const latest = page.locator('.agent-turn').last()
-    await latest.getByText('Document text · Paragraph 1', { exact: true }).waitFor()
+    if (input.modelFixture) await latest.locator('.agent-sources summary').click()
+    await latest.getByText(input.modelFixture ? 'Document text · Paragraph 1 · Cited' : 'Document text · Paragraph 1', { exact: true }).waitFor()
     const source = latest.getByRole('link', { name: input.fixtureTitle, exact: true })
     const actual = await source.getAttribute('href')
     if (actual !== input.filePath) throw Error('Reference does not point to the authorized material route')
@@ -198,11 +240,21 @@ try {
     if (!response.ok() || !response.headers()['content-disposition']?.startsWith('attachment;')) throw Error('Authorized download failed')
     await page.reload()
     await page.getByRole('heading', { name: 'Fictional release notes', exact: true }).waitFor()
+    if (input.modelFixture) await page.locator('.agent-turn').nth(2).locator('.agent-sources summary').click()
     await page.locator('.agent-turn').nth(2).getByRole('link', { name: input.fixtureTitle, exact: true }).waitFor()
-  }, { web, course: course.id, alternate: alternate.id, fixtureTitle, filePath })
+    if (input.modelFixture) {
+      await send('اشرح لي الفرق بين Network Address و Broadcast Address باستخدام مثال 192.168.1.0/24.')
+      const answer = page.locator('.agent-turn').last().locator('.agent-response')
+      if (await answer.evaluate(node => getComputedStyle(node).direction) !== 'rtl') throw Error('Arabic answer did not render right-to-left')
+      if (!(await answer.textContent()).includes('192.168.1.255')) throw Error('Mixed-script technical text was lost')
+      const english = page.locator('.agent-turn').first().locator('.agent-response')
+      if (await english.evaluate(node => getComputedStyle(node).direction) !== 'ltr') throw Error('English answer did not render left-to-right')
+      if (await page.getByText('A hidden fixture marker.', { exact: true }).count()) throw Error('Hidden reasoning was shown')
+    }
+  }, { web, course: course.id, alternate: alternate.id, fixtureTitle, filePath, modelFixture })
   console.log('PASS navigation, course context, conversation history and rename, material opt-in and authorized evidence')
 
-  for (const [width, height] of [[1440, 900], [834, 1112], [390, 844]]) {
+  for (const [width, height] of [[1920, 1080], [1440, 900], [834, 1112], [390, 844]]) {
     for (const theme of ['light', 'dark']) {
       await run(async (page, viewport) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height })
@@ -231,8 +283,40 @@ try {
         })
         if (overflow) throw Error('Horizontal overflow in Agent workspace')
       }, { width, height, theme })
+      if (modelFixture && (width === 1440 || width === 390)) {
+        await run(async page => {
+          await page.locator('.agent-turn').last().locator('.agent-response').scrollIntoViewIfNeeded()
+        })
+        const shot = await mcp.send('tools/call', { name: 'browser_take_screenshot',
+          arguments: { filename: '.local/agent-browser/ollama-fixture-' + width + '-' + theme + '.png', scale: 'css' } })
+        if (shot.isError) throw Error('Could not capture browser verification screenshot')
+      }
       console.log('PASS ' + width + ' × ' + height + ' ' + theme)
     }
+  }
+
+  if (modelFixture) {
+    const closed = once(fixtureServer, 'close')
+    fixtureServer.close()
+    fixtureServer.closeAllConnections()
+    await closed
+    await run(async page => {
+      await page.getByRole('button', { name: 'Check connection' }).click()
+      await page.getByText(/Ollama is offline/).first().waitFor()
+      await page.getByLabel('Ask about this course').fill('Could you help with the routing topics?')
+      await page.getByRole('button', { name: 'Send question' }).click()
+      await page.getByRole('heading', { name: 'Model unavailable', exact: true }).waitFor()
+    })
+    fixtureServer.listen(fixturePort, '127.0.0.1')
+    await once(fixtureServer, 'listening')
+    await run(async page => {
+      await page.getByRole('button', { name: 'Check connection' }).click()
+      await page.getByText(/Ready for local inference/).waitFor()
+      await page.getByRole('button', { name: 'Retry question', exact: true }).click()
+      await page.locator('.agent-turn').last().getByRole('heading', { name: 'AI-generated response' }).waitFor()
+      if (page.__warnings.length) throw Error(page.__warnings.join('\n'))
+    })
+    console.log('PASS mocked Ollama readiness, final-only bilingual rendering, offline and retry')
   }
 
   await run(async page => {
@@ -249,6 +333,7 @@ try {
   console.log('PASS confirmation and persistent conversation deletion')
 } finally {
   mcp?.lines.close()
+  if (fixtureServer?.listening) fixtureServer.close()
   await Promise.all([stop(mcp?.control), stop(frontendProcess), stop(apiProcess)])
   if (dirname(scratch) !== output) throw new Error('Unexpected temporary test directory')
   await rm(scratch, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 })

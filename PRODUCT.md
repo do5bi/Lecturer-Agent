@@ -22,4 +22,5 @@ A lecturer moves between course planning and teaching decisions. They can manage
 - Respect course-scoped authorization and private student conversations. Keep AI assistance disabled in official assessments.
 - Keep demo review actions separate from real AI providers and publication.
 - Give the lecturer a private, read-only course assistant with traceable sources. Retain course isolation across conversations and disclose when a model or source is unavailable.
+- Keep Ollama on loopback. Show only the validated final answer, and distinguish course evidence from general knowledge and teaching suggestions.
 - Preserve the shared frontend, backend and migration history across modules.

@@ -10,6 +10,7 @@ from app.api.health import router as health_router
 from app.core.config import Settings
 from app.core.database import build_engine
 from app.integrations.lecturer_agent import LecturerAgentProvider, MockLecturerAgentProvider
+from app.integrations.ollama import OllamaLecturerAgentProvider
 from app.modules.lecturer.agent_routes import router as agent_router
 from app.modules.lecturer.course_routes import router as course_router
 from app.modules.lecturer.enrollment_routes import router as enrollment_router
@@ -34,7 +35,7 @@ def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerA
     application = FastAPI(
         title="Lecturer Agent API",
         summary="Shared identity and Lecturer Management",
-        version="0.4.3",
+        version="0.4.4",
         openapi_url="/api/v1/openapi.json",
         redoc_url=None,
         lifespan=lifespan,
@@ -43,6 +44,8 @@ def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerA
     application.state.lecturer_provider = lecturer_provider
     if lecturer_provider is None and settings.ai_provider == "mock":
         application.state.lecturer_provider = MockLecturerAgentProvider()
+    elif lecturer_provider is None and settings.ai_provider == "ollama":
+        application.state.lecturer_provider = OllamaLecturerAgentProvider(settings)
     application.state.material_storage = LocalMaterialStorage.from_setting(settings.material_storage_dir)
 
     @application.exception_handler(RequestValidationError)

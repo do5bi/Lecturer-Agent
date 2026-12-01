@@ -452,7 +452,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
               : courseRoute ? <CoursePage key={courseRoute[1]} courseId={courseRoute[1]} csrf={session.csrf_token} revision={revision} onChange={changed} onSelect={selectCourse} />
               : <Upcoming path={path} />}
             <footer className="workspace-footer">
-              <span>Learning analytics and AI recommendations are demo data.</span>
+              <span>{path === agentPath ? 'Student analytics are unavailable in this workspace.' : 'Learning analytics and AI recommendations are demo data.'}</span>
               <span role="status" className={`connection connection-${connection}`}><span />{connectionText}</span>
             </footer>
           </div>

@@ -77,7 +77,7 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses course records and offers a separate, labeled teaching demo. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing access and live AI and analytics integrations are later milestones.
+The lecturer overview uses course records and offers a separate, labeled teaching demo. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing AI enforcement and live analytics remain later milestones.
 
 ## Learning Materials
 
@@ -105,6 +105,8 @@ Official quizzes, midterms, and finals default to Disabled. A lecturer can confi
 
 ## Central Lecturer Agent
 
-Open **Lecturer Agent** and choose a course. Start a private conversation and ask about course records. Select **Search uploaded materials** to include document excerpts. Evidence lookup works without model credentials. A real AI model is not configured by default. See [Agent architecture and verification](docs/lecturer-agent.md) for provider setup, extraction limits, and testing.
+Open **Lecturer Agent** and choose a course. Start a private conversation and ask about course records. Select **Search uploaded materials** to include document excerpts. The default provider uses the already-installed local Ollama model `qwen3:4b` without an API key. Set `LECTURER_AGENT_AI_PROVIDER=disabled` for evidence lookup or `mock` for the labeled demo. See [Agent architecture and verification](docs/lecturer-agent.md) for provider setup, extraction limits, and testing.
+
+From the repository root in PowerShell, verify the local runtime with `ollama list` and `Invoke-RestMethod -NoProxy http://127.0.0.1:11434/api/version`. Start the Windows Ollama app or run `ollama serve` with `$env:OLLAMA_HOST = '127.0.0.1:11434'` if nothing is listening. Run `.\start-dev.ps1` after setting your provider. See [Windows setup and troubleshooting](docs/lecturer-agent.md#ollama-on-windows).
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
