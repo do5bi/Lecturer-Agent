@@ -14,7 +14,7 @@ const backend = resolve(root, 'backend')
 const frontend = resolve(root, 'frontend')
 const python = resolve(backend, process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python')
 const mcpEntry = resolve(root, process.env.PLAYWRIGHT_MCP_CLI || '.local/design-toolkit/node_modules/@playwright/mcp/cli.js')
-const output = resolve(root, '.local/agent-browser')
+const output = resolve(root, process.env.LECTURER_AGENT_BROWSER_OUTPUT ?? '.local/agent-browser')
 const api = 'http://127.0.0.1:8012'
 const web = 'http://127.0.0.1:5182'
 const modelFixture = process.argv.includes('--ollama-fixture')
@@ -107,9 +107,17 @@ try {
         const citation = context.sources.find(source => source.kind === 'document')
           ?? context.sources.find(source => source.kind === 'topic') ?? context.sources[0]
         if (context.question === 'What weekly topics cover routing?') await delay(900)
+        if (context.question.includes('Cancel this fictional question')) await delay(2500)
         const answer = arabic
           ? 'عنوان الشبكة هو 192.168.1.0 وعنوان البث هو 192.168.1.255.'
-          : 'Use the course record to plan the next discussion.'
+          : context.question === 'What weekly topics cover routing?'
+            ? ['## Routing in Week 6', '', '- Compare routing tables', '- Trace a packet',
+              '', '| Concept | Example |', '| --- | --- |', '| Prefix | Match the destination |',
+              '', 'Inspect ' + String.fromCharCode(96) + 'show ip route' + String.fromCharCode(96) + '.',
+              '', String.fromCharCode(96).repeat(3), 'destination -> next hop', String.fromCharCode(96).repeat(3),
+              '', '<b data-fixture-html>Ignored markup</b>', '', '[Untrusted destination](/sample-link)',
+              '', '![Local image alternative](/sample-image)'].join('\n')
+            : 'Use the course record to plan the next discussion.'
         response.end(JSON.stringify({ done: true, done_reason: 'stop', message: { role: 'assistant', thinking: 'A hidden fixture marker.',
           content: JSON.stringify({ answer, citation_ids: citation ? [citation.id] : [], insufficient_evidence: !citation, limitations: [] }),
         } }))
@@ -136,7 +144,7 @@ try {
   await Promise.all([available(api + '/api/v1/health', apiProcess), available(web + '/lecturer', frontendProcess)])
 
   const session = await fetch(api + '/api/v1/auth/login', {
-    method: 'POST', headers: { 'X-Lecturer-Request': '1', 'Content-Type': 'application/json' },
+    method: 'POST', headers: { Connection: 'close', 'X-Lecturer-Request': '1', 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: fixtureEmail, password: settings.LECTURER_AGENT_DEV_PASSWORD }),
   })
   assert.equal(session.status, 200)
@@ -145,7 +153,7 @@ try {
   const split = cookie.indexOf('=')
   await writeFile(state, JSON.stringify({ cookies: [{ name: cookie.slice(0, split), value: cookie.slice(split + 1),
     domain: '127.0.0.1', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] }), { flag: 'wx' })
-  const headers = { Cookie: cookie, 'X-CSRF-Token': csrf_token }
+  const headers = { Connection: 'close', Cookie: cookie, 'X-CSRF-Token': csrf_token }
   const courses = await fetch(api + '/api/v1/courses', { headers })
   assert.equal(courses.status, 200)
   const course = (await courses.json()).find(item => item.code === 'NET302')
@@ -198,7 +206,10 @@ try {
     await page.locator('.sidebar').getByRole('link', { name: 'Overview', exact: true }).click()
     await page.getByRole('link', { name: 'Open Lecturer Agent', exact: true }).click()
     if (!page.url().includes(input.course)) throw Error('Dashboard did not open the selected course')
-    await page.getByRole('button', { name: 'New conversation', exact: true }).click()
+    await page.getByRole('button', { name: 'What are the learning objectives of this course?' }).click()
+    const composer = page.getByLabel('Ask about this course')
+    await composer.waitFor()
+    if (await composer.inputValue() !== 'What are the learning objectives of this course?') throw Error('Welcome suggestion did not fill the composer')
     const send = async question => {
       await page.getByLabel('Ask about this course').fill(question)
       await page.getByRole('button', { name: 'Send question', exact: true }).click()
@@ -206,11 +217,28 @@ try {
       await page.locator('.agent-turn').last().getByText(question, { exact: true }).waitFor()
     }
     await send('What weekly topics cover routing?')
-    if (input.modelFixture) await page.locator('.agent-turn').last().locator('.agent-sources summary').click()
+    await page.getByRole('heading', { name: 'What weekly topics cover routing', exact: true }).waitFor()
+    const automaticTitle = page.getByRole('link', { name: 'What weekly topics cover routing', exact: true })
+    await automaticTitle.waitFor()
+    if (await automaticTitle.getAttribute('aria-current') !== 'page') throw Error('Selected conversation was not highlighted')
+    if (input.modelFixture) {
+      const first = page.locator('.agent-turn').first()
+      await first.getByRole('heading', { name: 'Routing in Week 6' }).waitFor()
+      await first.getByRole('table').waitFor()
+      await first.locator('pre code').getByText('destination -> next hop').waitFor()
+      await first.locator('p code').getByText('show ip route').waitFor()
+      await first.getByText('Trace a packet', { exact: true }).waitFor()
+      if (await first.locator('[data-fixture-html], .agent-response img, .agent-response a').count()) throw Error('Non-source markup was rendered')
+      await first.getByText('Untrusted destination', { exact: true }).waitFor()
+      await first.getByRole('button', { name: 'Copy answer' }).click()
+      await first.getByText('Answer copied.', { exact: true }).waitFor()
+      await first.locator('summary').filter({ hasText: 'Cited sources' }).click()
+      await first.locator('summary').filter({ hasText: 'Additional evidence' }).waitFor()
+    }
     const topic = page.locator('.agent-turn').last().getByRole('link', { name: /Week 6 · Routing/ })
     await topic.waitFor()
     await page.getByRole('heading', { name: input.modelFixture ? 'AI-generated response' : 'Evidence lookup', exact: true }).waitFor()
-    if (input.modelFixture) await page.locator('.agent-turn').last().getByText(/Weekly topic · Cited/).waitFor()
+    if (input.modelFixture) await page.locator('.agent-turn').last().getByText('Weekly topic', { exact: true }).first().waitFor()
     const conversation = page.url()
     await topic.click()
     await page.getByRole('heading', { name: 'Weekly topics', exact: true }).waitFor()
@@ -220,6 +248,13 @@ try {
     await page.getByLabel('Conversation title').fill('Fictional release notes')
     await page.getByRole('button', { name: 'Save title', exact: true }).click()
     await page.getByRole('heading', { name: 'Fictional release notes', exact: true }).waitFor()
+
+    const search = page.getByLabel('Search conversations')
+    await search.fill('no matching title')
+    await page.getByText('No conversations match your search.').waitFor()
+    await search.fill('release notes')
+    await page.getByRole('link', { name: 'Fictional release notes', exact: true }).waitFor()
+    await search.clear()
 
     const include = page.getByRole('checkbox', { name: 'Search uploaded materials' })
     if (await include.isChecked()) throw Error('Material lookup must be opt-in')
@@ -231,8 +266,8 @@ try {
     await include.check()
     await send('Show the Kestrel routing handout')
     const latest = page.locator('.agent-turn').last()
-    if (input.modelFixture) await latest.locator('.agent-sources summary').click()
-    await latest.getByText(input.modelFixture ? 'Document text · Paragraph 1 · Cited' : 'Document text · Paragraph 1', { exact: true }).waitFor()
+    if (input.modelFixture) await latest.locator('summary').filter({ hasText: 'Cited sources' }).click()
+    await latest.getByText('Document text · Paragraph 1', { exact: true }).waitFor()
     const source = latest.getByRole('link', { name: input.fixtureTitle, exact: true })
     const actual = await source.getAttribute('href')
     if (actual !== input.filePath) throw Error('Reference does not point to the authorized material route')
@@ -240,9 +275,23 @@ try {
     if (!response.ok() || !response.headers()['content-disposition']?.startsWith('attachment;')) throw Error('Authorized download failed')
     await page.reload()
     await page.getByRole('heading', { name: 'Fictional release notes', exact: true }).waitFor()
-    if (input.modelFixture) await page.locator('.agent-turn').nth(2).locator('.agent-sources summary').click()
+    if (input.modelFixture) await page.locator('.agent-turn').nth(2).locator('summary').filter({ hasText: 'Cited sources' }).click()
     await page.locator('.agent-turn').nth(2).getByRole('link', { name: input.fixtureTitle, exact: true }).waitFor()
     if (input.modelFixture) {
+      const before = await page.locator('.agent-turn').count()
+      const text = page.getByLabel('Ask about this course')
+      await text.fill('Cancel this fictional question')
+      await text.press('Shift+Enter')
+      await text.press('End')
+      await text.press('Enter')
+      await page.getByRole('button', { name: 'Cancel request' }).click()
+      await page.getByText('Request cancelled.', { exact: true }).waitFor()
+      if (await text.inputValue() !== 'Cancel this fictional question\n') throw Error('Cancelled draft or multiline input was lost')
+      if (await page.locator('.agent-turn').count() !== before) throw Error('A cancelled response appeared')
+      const url = new URL(page.url())
+      const history = await page.request.get(input.web + '/api/v1/lecturer-agent/courses/' + input.course +
+        '/conversations/' + url.searchParams.get('conversation'))
+      if ((await history.json()).turns.length !== before) throw Error('A cancelled request was persisted')
       await send('اشرح لي الفرق بين Network Address و Broadcast Address باستخدام مثال 192.168.1.0/24.')
       const answer = page.locator('.agent-turn').last().locator('.agent-response')
       if (await answer.evaluate(node => getComputedStyle(node).direction) !== 'rtl') throw Error('Arabic answer did not render right-to-left')
@@ -252,7 +301,7 @@ try {
       if (await page.getByText('A hidden fixture marker.', { exact: true }).count()) throw Error('Hidden reasoning was shown')
     }
   }, { web, course: course.id, alternate: alternate.id, fixtureTitle, filePath, modelFixture })
-  console.log('PASS navigation, course context, conversation history and rename, material opt-in and authorized evidence')
+  console.log('PASS navigation, automatic naming, search, rename, material opt-in and authorized evidence')
 
   for (const [width, height] of [[1920, 1080], [1440, 900], [834, 1112], [390, 844]]) {
     for (const theme of ['light', 'dark']) {
@@ -269,6 +318,9 @@ try {
           })
           if (!exposed) throw Error(label + ' is obscured')
         }
+        const historyToggle = page.getByRole('button', { name: 'Conversations', exact: true })
+        if (await historyToggle.isVisible() !== (viewport.width <= 720)) throw Error('Conversation toggle has the wrong breakpoint')
+        if (viewport.width <= 720) await historyToggle.click()
         const history = page.getByRole('link', { name: 'Fictional release notes', exact: true })
         await reachable(history, 'Conversation history link')
         await history.click()
@@ -285,10 +337,15 @@ try {
       }, { width, height, theme })
       if (modelFixture && (width === 1440 || width === 390)) {
         await run(async page => {
-          await page.locator('.agent-turn').last().locator('.agent-response').scrollIntoViewIfNeeded()
+          await page.locator('.agent-transcript').evaluate(element => { element.scrollTop = 0 })
+          await page.locator('.workspace-scroll').evaluate(element => { element.scrollTop = 0 })
+          await page.locator('.agent-compose textarea').blur()
+          const sendButton = page.getByRole('button', { name: 'Send question', exact: true })
+          const rect = await sendButton.boundingBox()
+          if (!rect || rect.y + rect.height > (await page.evaluate(() => innerHeight))) throw Error('Composer actions are below the viewport')
         })
         const shot = await mcp.send('tools/call', { name: 'browser_take_screenshot',
-          arguments: { filename: '.local/agent-browser/ollama-fixture-' + width + '-' + theme + '.png', scale: 'css' } })
+          arguments: { filename: (process.env.LECTURER_AGENT_BROWSER_OUTPUT ?? '.local/agent-browser') + '/ollama-fixture-' + width + '-' + theme + '.png', scale: 'css' } })
         if (shot.isError) throw Error('Could not capture browser verification screenshot')
       }
       console.log('PASS ' + width + ' × ' + height + ' ' + theme)
@@ -312,14 +369,31 @@ try {
     await run(async page => {
       await page.getByRole('button', { name: 'Check connection' }).click()
       await page.getByText(/Ready for local inference/).waitFor()
+      const count = await page.locator('.agent-turn').count()
       await page.getByRole('button', { name: 'Retry question', exact: true }).click()
       await page.locator('.agent-turn').last().getByRole('heading', { name: 'AI-generated response' }).waitFor()
+      if (await page.locator('.agent-turn').count() !== count) throw Error('Retry created a duplicate message')
       if (page.__warnings.length) throw Error(page.__warnings.join('\n'))
     })
-    console.log('PASS mocked Ollama readiness, final-only bilingual rendering, offline and retry')
+    console.log('PASS fixture Markdown and copy, multiline input and cancellation, bilingual output, offline and in-place retry')
   }
 
   await run(async page => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const activeConversation = page.url()
+    for (const [label, href, heading] of [
+      ['My Courses', '/lecturer/courses', 'My courses'],
+      ['Learning Materials', '/lecturer/materials', 'Learning materials'],
+      ['Students', '/lecturer/students', 'Students'],
+      ['Learning Missions', '/lecturer/missions', 'Learning missions'],
+      ['Academic Policies', '/lecturer/policies', 'Academic policies'],
+    ]) {
+      const route = page.locator('.sidebar').getByRole('link', { name: label, exact: true })
+      if (await route.getAttribute('href') !== href) throw Error('Missing lecturer destination: ' + label)
+      await route.click()
+      await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+    }
+    await page.goto(activeConversation)
     await page.getByRole('button', { name: 'Delete', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Delete this conversation?' })
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -330,7 +404,7 @@ try {
     await page.reload()
     await page.getByText('No saved conversations for this course.', { exact: true }).waitFor()
   })
-  console.log('PASS confirmation and persistent conversation deletion')
+  console.log('PASS existing lecturer navigation and persistent conversation deletion')
 } finally {
   mcp?.lines.close()
   if (fixtureServer?.listening) fixtureServer.close()

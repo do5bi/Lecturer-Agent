@@ -11,7 +11,7 @@ export type AgentAnswer = {
   message: string; evidence: Evidence[]; cited_ids: string[]; limitations: string[]
   insufficient_evidence?: boolean; failure_code?: string | null
 }
-export type Turn = { id: string; question: string; created_at: string; answer: AgentAnswer }
+export type Turn = { id: string; question: string; created_at: string; answer: AgentAnswer; include_materials: boolean; conversation_title?: string | null }
 export type AgentThread = Conversation & { turns: Turn[]; before: number | null }
 export type AgentDirectory = { conversations: Conversation[]; provider: 'evidence' | 'demo' | 'model'; next_offset: number | null }
 
