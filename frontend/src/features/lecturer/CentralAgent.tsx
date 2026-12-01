@@ -6,6 +6,7 @@ import { useResource } from './courseApi'
 import type { MissionCourseProps } from './MissionEditor'
 import { agentFor, agentMutation, conversationsEndpoint, providerEndpoint,
   type AgentAnswer, type AgentDirectory, type AgentThread, type Conversation, type Evidence, type ProviderStatus, type Turn } from './agentApi'
+import { recommendationEndpoint, type Recommendation } from './recommendationApi'
 import { selectRoute, useWorkspaceQuery, WorkspaceLink } from './routes'
 import './central-agent.css'
 
@@ -285,6 +286,9 @@ function ThreadView({ thread, csrf, onChange, onDelete, onStatusCheck, modelMode
 function CourseAgent({ courseId, courseCode, csrf }: { courseId: string; courseCode: string; csrf: string }) {
   const params = useWorkspaceQuery()
   const conversation = params.get('conversation')
+  const recommendation = params.get('recommendation')
+  const context = useResource<Recommendation>(!conversation && recommendation
+    ? recommendationEndpoint(courseId) + '/' + encodeURIComponent(recommendation) : null)
   const endpoint = conversationsEndpoint(courseId)
   const [revision, setRevision] = useState(0)
   const directoryVersion = useRef(0)
@@ -383,7 +387,20 @@ function CourseAgent({ courseId, courseCode, csrf }: { courseId: string; courseC
           selectRoute(agentFor(courseId))
         }} />
         : thread.state === 'error' ? <p className="course-error" role="alert">{thread.message}</p> : <p role="status">Loading history…</p>
-        : <AgentWelcome courseCode={courseCode} onQuestion={createConversation} />}
+        : <div className="agent-context">
+          {recommendation && context.state === 'loading' && <p role="status">Loading the recommendation…</p>}
+          {context.state === 'ready' && context.data.current && <section className="course-notice">
+            <h2>Recommendation context</h2>
+            <p dir="auto">{context.data.title}</p>
+            <button className="button secondary-button" type="button" disabled={submission.busy} onClick={() => {
+              const item = context.data
+              createConversation('Suggest a lecturer-led activity for this recommendation: ' + item.title + '. ' + item.description)
+            }}>Start with this recommendation</button>
+          </section>}
+          {recommendation && (context.state === 'error' || context.state === 'ready' && !context.data.current)
+            && <p className="agent-empty" role="status">This recommendation is unavailable for the selected course.</p>}
+          <AgentWelcome courseCode={courseCode} onQuestion={createConversation} />
+        </div>}
     </div>
   </>
 }
@@ -402,19 +419,5 @@ export function CentralAgent({ courses, loading, error, retry, csrf, selectedCou
     {loading ? <p role="status">Loading courses…</p> : error
       ? <p role="alert" className="course-error">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
       : courseId ? <CourseAgent key={courseId} courseId={courseId} courseCode={courses.find(item => item.id === courseId)?.code ?? "this course"} csrf={csrf} /> : <p className="agent-empty">Create a course to start a conversation.</p>}
-  </section>
-}
-
-export function AgentDesk({ courseId }: { courseId: string }) {
-  const resource = useResource<AgentDirectory>(conversationsEndpoint(courseId))
-  const latest = resource.state === 'ready' ? resource.data.conversations[0] : null
-  return <section className="section-panel agent-desk" aria-labelledby="desk-agent-heading">
-    <div><h2 id="desk-agent-heading">Central Lecturer Agent</h2>
-      <p>{resource.state === 'ready' && resource.data.provider === 'model'
-        ? 'Ask for suggestions grounded in your course evidence.'
-        : 'Search course evidence. AI-generated suggestions need a connected model.'}</p>
-      {latest && <WorkspaceLink className="text-link" href={agentFor(courseId, latest.id)}>Continue {latest.title}</WorkspaceLink>}
-    </div>
-    <WorkspaceLink className="button primary-button" href={agentFor(courseId)}>Open Lecturer Agent <ArrowUpRight size={16} aria-hidden="true" /></WorkspaceLink>
   </section>
 }

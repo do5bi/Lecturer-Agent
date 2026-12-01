@@ -12,7 +12,7 @@ React, TypeScript and Vite for the shared frontend. FastAPI, SQLAlchemy and Alem
 
 ## Users and core work
 
-A lecturer moves between course planning and teaching decisions. They can manage courses, weekly topics and learning objectives, and inspect demonstration recommendations before deciding how to follow up.
+A lecturer moves between course planning and teaching decisions. They can manage courses, weekly topics and learning objectives, and inspect evidence-based recommendations before deciding how to follow up.
 
 ## Durable constraints
 
@@ -20,7 +20,7 @@ A lecturer moves between course planning and teaching decisions. They can manage
 - Label fictional learning data, estimates and recommendations at the point of use.
 - Require explicit lecturer approval for mission publication and academic policy changes.
 - Respect course-scoped authorization and private student conversations. Keep AI assistance disabled in official assessments.
-- Keep demo review actions separate from real AI providers and publication.
+- Keep evidence-based review, optional AI interpretation, and academic record changes separate.
 - Give the lecturer a private, read-only course assistant with traceable sources. Retain course isolation across conversations and disclose when a model or source is unavailable.
 - Keep Ollama on loopback. Show only the validated final answer, and distinguish course evidence from general knowledge and teaching suggestions.
 - Preserve the shared frontend, backend and migration history across modules.

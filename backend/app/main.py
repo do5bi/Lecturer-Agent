@@ -18,6 +18,7 @@ from app.modules.lecturer.material_routes import router as material_router
 from app.modules.lecturer.material_storage import LocalMaterialStorage
 from app.modules.lecturer.mission_routes import router as mission_router
 from app.modules.lecturer.policy_routes import router as policy_router
+from app.modules.lecturer.recommendation_routes import router as recommendation_router
 
 
 def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerAgentProvider | None = None) -> FastAPI:
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerA
     application.include_router(enrollment_router, prefix="/api/v1")
     application.include_router(mission_router, prefix="/api/v1")
     application.include_router(policy_router, prefix="/api/v1")
+    application.include_router(recommendation_router, prefix="/api/v1")
     application.include_router(agent_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     return application

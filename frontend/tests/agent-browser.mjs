@@ -8,6 +8,7 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { verifyRecommendations } from './recommendation-browser.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const backend = resolve(root, 'backend')
@@ -18,6 +19,7 @@ const output = resolve(root, process.env.LECTURER_AGENT_BROWSER_OUTPUT ?? '.loca
 const api = 'http://127.0.0.1:8012'
 const web = 'http://127.0.0.1:5182'
 const modelFixture = process.argv.includes('--ollama-fixture')
+const recommendationSuite = process.argv.includes('--recommendations')
 const fixtureEmail = 'lecturer@example.test'
 const fixtureTitle = 'Fictional kestrel routing handout'
 
@@ -104,7 +106,8 @@ try {
         const requested = JSON.parse(Buffer.concat(chunks).toString('utf8'))
         const context = JSON.parse(requested.messages[1].content)
         const arabic = /[\u0621-\u064a]/.test(context.question)
-        const citation = context.sources.find(source => source.kind === 'document')
+        const citation = (context.question.startsWith('What concrete classroom activity')
+          ? context.sources.find(source => source.kind !== 'policy') : null) ?? context.sources.find(source => source.kind === 'document')
           ?? context.sources.find(source => source.kind === 'topic') ?? context.sources[0]
         if (context.question === 'What weekly topics cover routing?') await delay(900)
         if (context.question.includes('Cancel this fictional question')) await delay(2500)
@@ -148,16 +151,18 @@ try {
     body: JSON.stringify({ email: fixtureEmail, password: settings.LECTURER_AGENT_DEV_PASSWORD }),
   })
   assert.equal(session.status, 200)
-  const { csrf_token } = await session.json()
+  const { csrf_token, user } = await session.json()
   const [cookie] = session.headers.getSetCookie()[0].split(';')
   const split = cookie.indexOf('=')
-  await writeFile(state, JSON.stringify({ cookies: [{ name: cookie.slice(0, split), value: cookie.slice(split + 1),
-    domain: '127.0.0.1', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] }), { flag: 'wx' })
   const headers = { Connection: 'close', Cookie: cookie, 'X-CSRF-Token': csrf_token }
   const courses = await fetch(api + '/api/v1/courses', { headers })
   assert.equal(courses.status, 200)
   const course = (await courses.json()).find(item => item.code === 'NET302')
   assert.ok(course)
+  const storage = { cookies: [{ name: cookie.slice(0, split), value: cookie.slice(split + 1),
+    domain: '127.0.0.1', path: '/', expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' }],
+    origins: [{ origin: web, localStorage: [{ name: 'lecturer-agent-course-' + user.id, value: course.id }] }] }
+  await writeFile(state, JSON.stringify(storage), { flag: 'wx' })
   const second = await fetch(api + '/api/v1/courses', {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: 'Fictional applied networks', code: 'NET471', semester: 'Semester 1', academic_year: '2026/2027' }),
@@ -186,8 +191,12 @@ try {
     const result = await mcp.send('tools/call', { name: 'browser_run_code_unsafe',
       arguments: { code: 'async page => (' + scenario.toString() + ')(page,' + JSON.stringify(input ?? null) + ')' } })
     if (result.isError) throw new Error(result.content.map(item => item.text).join('\n'))
+    return result
   }
 
+  if (recommendationSuite) {
+    await verifyRecommendations({ api, web, course, alternate, headers, run, mcp, fixtureServer, fixturePort })
+  } else {
   await run(async (page, input) => {
     await page.goto(input.web + '/lecturer')
     const nav = page.locator('.sidebar').getByRole('link', { name: 'Lecturer Agent', exact: true })
@@ -389,7 +398,7 @@ try {
       ['Academic Policies', '/lecturer/policies', 'Academic policies'],
     ]) {
       const route = page.locator('.sidebar').getByRole('link', { name: label, exact: true })
-      if (await route.getAttribute('href') !== href) throw Error('Missing lecturer destination: ' + label)
+      if (new URL(await route.getAttribute('href'), page.url()).pathname !== href) throw Error('Missing lecturer destination: ' + label)
       await route.click()
       await page.getByRole('heading', { name: heading, exact: true }).waitFor()
     }
@@ -405,6 +414,7 @@ try {
     await page.getByText('No saved conversations for this course.', { exact: true }).waitFor()
   })
   console.log('PASS existing lecturer navigation and persistent conversation deletion')
+  }
 } finally {
   mcp?.lines.close()
   if (fixtureServer?.listening) fixtureServer.close()

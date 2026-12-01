@@ -132,7 +132,9 @@ class OllamaLecturerAgentProvider:
     async def generate(self, client: httpx.AsyncClient, request: LecturerAgentRequest, *, retry_reason: str | None = None) -> LecturerAgentReply:
         instruction = request.system_instruction
         if retry_reason == "invalid_citations":
-            instruction += " A citation was invalid. Use only source IDs copied exactly from sources; omit citations if insufficient_evidence is true."
+            instruction += " A citation was invalid. Use only source IDs copied exactly from sources."
+            if not request.require_course_citation:
+                instruction += " Omit citations if insufficient_evidence is true."
         elif retry_reason == "invalid_language":
             instruction += " The answer must contain Arabic prose, with English terms only when helpful."
         schema = OllamaOutput.model_json_schema()
@@ -150,7 +152,7 @@ class OllamaLecturerAgentProvider:
             instruction += " Citation IDs are short labels such as S1. Copy the exact labels from sources."
             if request.require_course_citation:
                 references["minItems"] = 1
-                instruction += " Include the source ID for the weekly topic in citation_ids."
+                instruction += " Include a supplied source ID in citation_ids."
         else:
             references["maxItems"] = 0
             schema["properties"]["insufficient_evidence"]["const"] = True

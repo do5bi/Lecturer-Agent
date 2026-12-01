@@ -96,7 +96,8 @@ def ipv4_example(question: str) -> dict | None:
             "broadcast_address": str(network.broadcast_address), "prefix_length": network.prefixlen}
 
 
-def answer_question(provider, course_id, question, history, evidence, limits, disconnected):
+def answer_question(provider, course_id, question, history, evidence, limits, disconnected,
+                    *, extra_instruction="", required_citations: tuple[str, ...] = ()):
     if provider is None:
         return AgentAnswer(
             mode="evidence",
@@ -136,7 +137,7 @@ def answer_question(provider, course_id, question, history, evidence, limits, di
     }
     if example is not None:
         context["calculated_example"] = example
-    instruction = INSTRUCTIONS
+    instruction = INSTRUCTIONS + extra_instruction
     if weekly_objectives:
         instruction += (" For this question, open by explicitly saying that this course has no separately recorded weekly objectives. "
                         "Use the weekly topic as the basis for a suggested objective and make its status clear.")
@@ -144,17 +145,19 @@ def answer_question(provider, course_id, question, history, evidence, limits, di
     weekly_topic_ids = tuple(item["id"] for item in sources
                              if week and item["kind"] == "topic" and item["title"].startswith(f"Week {int(week[1])} · "))
     strict_week = bool(weekly_topic_ids) and isinstance(provider, OllamaLecturerAgentProvider)
-    approved_ids = weekly_topic_ids if strict_week else tuple(item["id"] for item in sources)
+    approved_ids = required_citations or (weekly_topic_ids if strict_week else tuple(item["id"] for item in sources))
+    require_citation = strict_week or bool(required_citations)
     try:
         reply = from_thread.run(generate, provider, LecturerAgentRequest(
             course_id=course_id, message=question, system_instruction=instruction, allowed_citation_ids=approved_ids,
-            require_course_citation=strict_week,
+            require_course_citation=require_citation,
             context_json=json.dumps(context, ensure_ascii=False),
         ), disconnected)
         if reply.provenance != ("demo" if provider.mode == "demo" else "provider_output"):
             raise ValueError("Invalid response provenance")
         citations = list(dict.fromkeys(reply.evidence_refs))
-        if not set(citations) <= set(approved_ids) or (reply.provenance == "provider_output" and not citations and not reply.insufficient_evidence):
+        if not set(citations) <= set(approved_ids) or (not citations and (
+                require_citation or (reply.provenance == "provider_output" and not reply.insufficient_evidence))):
             raise ValueError("Unverified response citations")
     except HTTPException as error:
         if error.status_code == 499:

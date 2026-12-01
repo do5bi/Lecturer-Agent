@@ -45,5 +45,3 @@
 @media (max-width: 580px) {
   .profile-sections { grid-template-columns: minmax(0, 1fr); }
 }
-.dashboard-roster .dashboard-enrolled { font-size: 14px; font-weight: 800; }
-.dashboard-roster .student-row { min-height: 42px; justify-content: space-between; font-size: 14px; }
