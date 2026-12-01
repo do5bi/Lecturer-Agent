@@ -1,7 +1,7 @@
 .agent-page { max-width: 1280px; margin-inline: auto; padding-bottom: 20px; }
 .agent-page-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
 .agent-page-heading h1 { font: 520 clamp(2rem, 3.2vw, 2.8rem)/1.08 var(--serif); letter-spacing: -.027em; text-wrap: balance; }
-.agent-page-heading p, .agent-provider, .agent-empty, .agent-welcome p, .agent-desk p { color: var(--muted); font-size: 14px; }
+.agent-page-heading p, .agent-provider, .agent-empty, .agent-welcome p { color: var(--muted); font-size: 14px; }
 .agent-page-heading p { margin-top: 5px; }
 .agent-page-heading .course-field { width: min(100%, 315px); }
 .agent-page-heading select { min-width: 0; text-overflow: ellipsis; background: var(--surface); color: var(--ink); }
@@ -12,7 +12,7 @@
 .agent-workspace-grid { display: grid; grid-template-columns: minmax(174px, .85fr) minmax(0, 3fr); gap: clamp(16px, 2vw, 30px); border-top: 1px solid var(--line); }
 .agent-page .agent-history-toggle { display: none; }
 .agent-history { min-width: 0; border-inline-end: 1px solid var(--line); padding: 14px 14px 12px 0; }
-.agent-history-head, .agent-thread-head, .agent-compose-actions, .agent-desk, .agent-reply-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+.agent-history-head, .agent-thread-head, .agent-compose-actions, .agent-reply-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
 .agent-history h2, .agent-thread h2, .agent-welcome h2 { font: 530 1.55rem/1.12 var(--serif); overflow-wrap: anywhere; }
 .agent-history-head { margin-bottom: 12px; }
 .agent-history-head .button { font-size: 12px; }
@@ -69,10 +69,7 @@
 .agent-compose .course-field textarea { min-height: 52px; max-height: 24dvh; resize: vertical; }
 .agent-compose-actions label { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 13px; font-weight: 680; }
 .agent-compose-actions input { accent-color: var(--accent); }
-.agent-workspace-grid .button, .agent-desk .button { min-height: 44px; }
-.agent-desk { margin-block: 15px; }
-.agent-desk h2 { font: 530 1.65rem/1.12 var(--serif); margin-bottom: 6px; }
-.agent-desk a.text-link { display: inline-flex; margin-top: 7px; overflow-wrap: anywhere; }
+.agent-workspace-grid .button { min-height: 44px; }
 
 @media (max-width: 720px) {
   .agent-page-heading .course-field { width: 100%; }

@@ -143,29 +143,22 @@ export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
 
 export function DashboardMissions({ course }: { course: Course }) {
   const [retry, setRetry] = useState(0)
-  const resource = useResource<MissionSummary[]>('/missions?' + new URLSearchParams({ course_id: course.id }), retry)
-  const items = resource.state === 'ready' ? resource.data : []
-  const published = items.filter(item => item.status === 'published')
-  const deadlines = published.filter(item => item.due_at && Date.parse(item.due_at) >= Date.now())
-    .sort((left, right) => Date.parse(left.due_at!) - Date.parse(right.due_at!)).slice(0, 3)
-  return <section className="section-panel dashboard-missions" id="learning-missions" aria-labelledby="missions-title">
-    <div className="section-heading"><h2 id="missions-title">Learning missions</h2>
+  const resource = useResource<MissionSummary[]>('/missions?' + new URLSearchParams({ course_id: course.id, status: 'published' }), retry)
+  const deadlines = resource.state === 'ready' ? resource.data
+    .filter(item => item.due_at && Date.parse(item.due_at) >= Date.now())
+    .sort((left, right) => Date.parse(left.due_at!) - Date.parse(right.due_at!)).slice(0, 4) : []
+  return <section className="overview-missions" id="learning-missions" aria-labelledby="missions-title">
+    <header className="overview-section-heading"><h2 id="missions-title">Upcoming missions</h2>
       <WorkspaceLink className="text-link" href={missionsFor(course.id)}>Manage missions <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
-    </div>
-    {resource.state === 'loading' ? <p role="status">Loading missions…</p>
-      : resource.state === 'error' ? <p role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>
-      : <>
-        <p className="dashboard-published" role="status">
-          {published.length ? <WorkspaceLink className="text-link" href={missionsFor(course.id, 'published')}>{published.length} published</WorkspaceLink>
-            : '0 published'}
-        </p>
-        {deadlines.length ? <div className="dashboard-mission-group"><h3>Upcoming deadlines</h3>
-          <ul>{deadlines.map(item => <li key={item.id}><WorkspaceLink href={missionPath(item.id)}>{item.title}</WorkspaceLink><MissionTime value={item.due_at!} /></li>)}</ul>
-        </div> : <p className="progress-note">No upcoming deadlines.</p>}
-        {!!items.length && <div className="dashboard-mission-group"><h3>Recently updated</h3>
-          <ul>{items.slice(0, 3).map(item => <li key={item.id}><WorkspaceLink href={missionPath(item.id)}>{item.title}</WorkspaceLink><MissionBadge status={item.status} /></li>)}</ul>
-        </div>}
-      </>}
-    <WorkspaceLink className="text-link dashboard-mission-create" href={missionCreatePath(course.id)}><Plus size={15} aria-hidden="true" /> Create a mission</WorkspaceLink>
+    </header>
+    {resource.state === 'loading' ? <p className="overview-resource-note" role="status">Loading missions…</p>
+      : resource.state === 'error' ? <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>
+      : deadlines.length ? <ul className="overview-deadlines">{deadlines.map(item => <li key={item.id}>
+        <WorkspaceLink href={missionPath(item.id)}><bdi>{item.title}</bdi><ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink>
+        <MissionTime value={item.due_at!} />
+      </li>)}</ul> : <p className="overview-resource-note">No upcoming published missions.</p>}
+    {course.status === 'active' && <WorkspaceLink className="text-link overview-mission-create" href={missionCreatePath(course.id)}>
+      <Plus size={15} aria-hidden="true" /> Create a mission
+    </WorkspaceLink>}
   </section>
 }

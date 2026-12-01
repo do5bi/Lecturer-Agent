@@ -44,10 +44,40 @@ def review(label, outcome):
             and any("Week 6" in e["title"] and e["id"] in outcome["cited_ids"] for e in outcome["evidence"]))
 
 
+
+def verify_recommendation(client, headers):
+    root = f"/api/v1/courses/{DEMO_COURSE_ID}/recommendations"
+    response = client.post(root + "/refresh", headers=headers)
+    response.raise_for_status()
+    selected = next(item for item in response.json()["recommendations"] if item["rule_id"] == "strategy.objective_activity")
+    path = f"{root}/{selected['id']}"
+    start = monotonic()
+    response = client.post(path + "/analysis", headers=headers)
+    elapsed = round(monotonic() - start, 2)
+    response.raise_for_status()
+    answer = response.json()["result"]
+    current = client.get(path).json()
+    allowed = {source["id"] for source in selected["evidence"]}
+    citations = set(answer["cited_ids"])
+    passed = (answer["mode"] == "model" and bool(citations & allowed)
+              and current["status"] == selected["status"] and current["revision"] == selected["revision"]
+              and bool(current["analysis"])
+              and any(word in answer["message"].casefold() for word in ("network", "address", "design", "routing", "ipv4")))
+    cached = client.post(path + "/analysis", headers=headers) if passed else None
+    passed = passed and cached.is_success and cached.json()["reused"]
+    print(json.dumps({"case": "recommendation", "passed": passed, "rule": selected["rule_id"],
+                      "mode": answer["mode"], "answer": answer["message"], "cited": len(citations),
+                      "seconds": elapsed, "failure": answer["failure_code"],
+                      "review_unchanged": current["revision"] == selected["revision"]}, ensure_ascii=False), flush=True)
+    return passed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", action="append", choices=[entry[0] for entry in QUESTIONS])
-    selected = parser.parse_args().case
+    parser.add_argument("--recommendation", action="store_true", help="Verify the real recommendation analysis endpoint instead.")
+    options = parser.parse_args()
+    selected = options.case
     cases = [entry for entry in QUESTIONS if not selected or entry[0] in selected]
     if selected and "follow_up" in selected and "course" not in selected:
         parser.error("Select the course case before follow_up.")
@@ -84,6 +114,8 @@ def main():
             print(json.dumps({"readiness": status}, ensure_ascii=False), flush=True)
             if status["state"] != "ready":
                 return 1
+            if options.recommendation:
+                return 0 if verify_recommendation(client, headers) else 1
             thread = client.post(root + "/conversations", headers=headers, json={"title": "Fictional live verification"})
             thread.raise_for_status()
             path = root + "/conversations/" + thread.json()["id"]

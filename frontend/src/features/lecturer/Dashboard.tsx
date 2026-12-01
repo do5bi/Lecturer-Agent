@@ -1,169 +1,111 @@
-import { useId, useState } from 'react'
-import { ArrowUpRight, ChevronDown, ChevronRight, FileText, Network, Sparkles } from 'lucide-react'
-import { activity, concepts, demoSnapshot } from './demo'
-import { quickActions, updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
-import { Meter } from './ui'
+import { useState } from 'react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { WorkspaceLink } from './routes'
+import { agentFor } from './agentApi'
 import { coursePath, coursesPath } from './CourseForms'
-import { planCount, useResource, type Course, type CourseDetail } from './courseApi'
-import { TeachingDesk } from './TeachingDesk'
-import { AgentDesk } from './CentralAgent'
+import { useResource, type Course, type CourseDetail } from './courseApi'
+import { recommendationEndpoint, recommendationsFor, priorityLabels, type RecommendationDirectory } from './recommendationApi'
+import { materialsFor, type Material } from './materialApi'
 import { DashboardMissions } from './Missions'
-import { profilePath, studentsFor, type Enrollment } from './enrollmentApi'
+import { studentsFor, type Enrollment } from './enrollmentApi'
+import './decision-desk.css'
 
-export const activityIcons = { agent: Sparkles, material: FileText }
+function OverviewCourse({ course, revision }: { course: Course; revision: number }) {
+  const [attempt, setAttempt] = useState(0)
+  const version = revision + attempt
+  const query = new URLSearchParams({ course_id: course.id })
+  const detail = useResource<CourseDetail>('/courses/' + course.id, version)
+  const roster = useResource<Enrollment[]>('/enrollments?' + query + '&status=active', version)
+  const materials = useResource<Material[]>('/materials?' + query, version)
+  const recommendations = useResource<RecommendationDirectory>(recommendationEndpoint(course.id), version)
+  const archived = course.status === 'archived'
+  const pending = recommendations.state === 'ready'
+    ? recommendations.data.recommendations.filter(item => item.current && item.status === 'pending') : []
+  const [lead, ...others] = pending
+  const metrics = [
+    { label: 'Weekly topics', href: coursePath(course.id) + '?view=topics',
+      value: detail.state === 'ready' ? detail.data.topics.filter(item => !item.archived_at).length : null },
+    { label: 'Learning objectives', href: coursePath(course.id) + '?view=objectives',
+      value: detail.state === 'ready' ? detail.data.objectives.filter(item => !item.archived_at).length : null },
+    { label: 'Learning materials', href: materialsFor(course.id),
+      value: materials.state === 'ready' ? materials.data.length : null },
+    { label: 'Active enrollments', href: studentsFor(course.id),
+      value: roster.state === 'ready' ? roster.data.length : null },
+  ]
+  const metricsPending = [detail, roster, materials].some(resource => resource.state === 'loading')
+  const metricsError = [detail, roster, materials].some(resource => resource.state === 'error')
+  const retry = () => setAttempt(value => value + 1)
+  const briefing = archived ? 'This archived course is available for reference.'
+    : recommendations.state === 'loading' ? 'Checking course records…'
+    : recommendations.state === 'error' ? 'Recommendations are temporarily unavailable.'
+    : lead ? pending.length + (pending.length === 1 ? ' recommendation needs' : ' recommendations need') + ' review. '
+        + (lead.priority === 'high' ? 'Start with the high-priority item below.' : 'The next action is highlighted below.')
+    : 'No recommendations need review for this course.'
 
-const conceptSignals = { good: 'Strength', watch: 'Developing', urgent: 'Needs reinforcement' }
-const orderedConcepts = [...concepts].sort((left, right) => left.value - right.value)
+  return <div className="desk-page teaching-overview">
+    <header className="desk-intro">
+      <h1 id="workspace-title" tabIndex={-1}>Teaching Decision Desk</h1>
+      <p className="desk-meta"><strong>{course.code} · {course.name}</strong>
+        <span>{course.semester} · {course.academic_year}</span>{archived && <span>Archived</span>}</p>
+      <WorkspaceLink className="text-link" href={coursePath(course.id)}>Course plan <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
+    </header>
 
-function ProgressPanel() {
-  const view = useWorkspaceQuery().get('progress') === 'students' ? 'students' : 'concepts'
-  return (
-    <section className="progress-panel" aria-labelledby="progress-title">
-      <div className="progress-heading">
-        <h2 id="progress-title">Learning progress</h2>
-        <div className="segmented" role="group" aria-label="Progress view">
-          <button type="button" aria-pressed={view === 'concepts'} onClick={() => updateWorkspaceQuery({ progress: '' })}>Concepts</button>
-          <button type="button" aria-pressed={view === 'students'} onClick={() => updateWorkspaceQuery({ progress: 'students' })}>Students</button>
-        </div>
-      </div>
-      {view === 'concepts' ? <ProgressRows /> : <p className="progress-note">No authorized student progress data is available for this course.</p>}
+    <section aria-label="Course overview metrics" aria-busy={metricsPending}>
+      <dl className="overview-metrics">{metrics.map(metric => <div key={metric.label}>
+        <dt><WorkspaceLink href={metric.href}>{metric.label} <ArrowUpRight size={13} aria-hidden="true" /></WorkspaceLink></dt>
+        <dd>{metric.value ?? <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>}</dd>
+      </div>)}</dl>
+      {metricsError && <p className="overview-resource-note" role="alert">Some course counts are unavailable. <button type="button" className="plain-button" onClick={retry}>Try again</button></p>}
     </section>
-  )
-}
 
-function ProgressRows() {
-  const [selected, setSelected] = useState<string | null>(null)
-  const detailId = useId()
-  const data = orderedConcepts.map(concept => ({ label: concept.name, value: concept.value, tone: concept.tone, signal: conceptSignals[concept.tone], detail: concept.detail }))
+    <section className="overview-briefing" aria-labelledby="overview-briefing">
+      <div>
+        <h2 id="overview-briefing">Agent briefing</h2>
+        <p>{briefing}</p>
+      </div>
+      <WorkspaceLink className="button overview-agent-button" href={agentFor(course.id)}>
+        Open Lecturer Agent <ArrowUpRight size={15} aria-hidden="true" />
+      </WorkspaceLink>
+    </section>
 
-  return <>
-    <p className="progress-lead">Reinforce subnet masks first.</p>
-    <p className="progress-note">Fictional practice estimates</p>
-    <ul className="chart" aria-label="Estimated concept mastery">
-      {data.map(item => (
-        <li key={item.label}>
-          <button className="chart-row" type="button" aria-expanded={selected === item.label}
-            aria-controls={selected === item.label ? detailId : undefined}
-            onClick={() => setSelected(selected === item.label ? null : item.label)}>
-            <span className="chart-label">
-              <span className="chart-label-copy"><span>{item.label}</span><small>{item.signal}</small></span>
-              <span className="chart-value"><strong>{item.value}%</strong><ChevronDown size={15} aria-hidden="true" /></span>
-            </span>
-            <span aria-hidden="true"><Meter label={item.label} value={item.value} tone={item.tone} /></span>
-          </button>
-          {selected === item.label && <p id={detailId} className="chart-insight">{item.detail}</p>}
-        </li>
-      ))}
-    </ul>
-  </>
-}
-
-
-function Support({ course }: { course: Course }) {
-  const [retry, setRetry] = useState(0)
-  const query = new URLSearchParams({ course_id: course.id, status: 'active' })
-  const roster = useResource<Enrollment[]>('/enrollments?' + query, retry)
-  return <section className="section-panel dashboard-roster" id="student-support" aria-labelledby="support-title">
-    <div className="section-heading">
-      <h2 id="support-title">Student support</h2>
-      <WorkspaceLink className="text-link" href={studentsFor(course.id)}>View roster <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
+    <div className="overview-columns">
+      <section className="overview-recommendations" aria-labelledby="overview-recommendations">
+        <header className="overview-section-heading"><h2 id="overview-recommendations">Teaching priorities</h2>
+          <WorkspaceLink className="text-link" href={recommendationsFor(course.id)}>View all recommendations <ArrowRight size={15} aria-hidden="true" /></WorkspaceLink>
+        </header>
+        {recommendations.state === 'loading' && <p className="overview-resource-note" role="status">Loading recommendations…</p>}
+        {recommendations.state === 'error' && <p className="course-error" role="alert">{recommendations.message} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>}
+        {recommendations.state === 'ready' && !lead && <p className="overview-resource-note">{archived ? 'Open recommendations to see saved reviews.' : 'Your recommendation queue is clear.'}</p>}
+        {lead && <>
+          <div className="overview-primary">
+            <span className={'decision-priority priority-' + lead.priority}>{priorityLabels[lead.priority]}</span>
+            <h3 dir="auto">{lead.title}</h3>
+            <p>{lead.action}</p>
+            <WorkspaceLink className="button secondary-button" href={recommendationsFor(course.id, lead.id)}>Review in recommendations <ArrowRight size={15} aria-hidden="true" /></WorkspaceLink>
+          </div>
+          {!!others.length && <ul className="overview-additional" aria-label="More recommendations">
+            {others.slice(0, 3).map(item => <li key={item.id}><WorkspaceLink href={recommendationsFor(course.id, item.id)}>
+              <bdi>{item.title}</bdi><ArrowRight size={15} aria-hidden="true" />
+            </WorkspaceLink></li>)}
+          </ul>}
+        </>}
+      </section>
+      <DashboardMissions course={course} />
     </div>
-    {roster.state === 'loading' ? <p role="status">Loading enrollment count…</p>
-      : roster.state === 'error' ? <p role="alert">{roster.message} <button className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>
-      : <>
-        <p className="dashboard-enrolled" role="status">{roster.data.length} {roster.data.length === 1 ? 'student' : 'students'} enrolled</p>
-        <p className="progress-note">{roster.data.length ? 'Learning support has not been assessed.' : 'There are no active enrollments in this course.'}</p>
-        <ul className="support-list">
-          {roster.data.slice(0, 3).map(item => <li key={item.id}>
-            <WorkspaceLink href={profilePath(item.id)} className="student-row">
-              <strong>{item.student.display_name}</strong><ChevronRight className="row-arrow" size={15} aria-hidden="true" />
-            </WorkspaceLink>
-          </li>)}
-        </ul>
-      </>}
-  </section>
+  </div>
 }
 
-
-
-export function Dashboard({ course, detail, loading, error, retry }: {
-  course?: Course
-  detail?: CourseDetail
-  loading: boolean
-  error: string
-  retry: () => void
+export function Dashboard({ course, revision, loading, error, retry }: {
+  course?: Course; revision: number; loading: boolean; error: string; retry: () => void
 }) {
-  if (!course) return <section className="course-page">
-    <div className="course-page-head"><div><div className="section-kicker">Lecturer workspace</div>
-      <h1 id="workspace-title" tabIndex={-1}>Teaching overview</h1><p>Choose an active course to view its teaching context.</p></div></div>
+  if (course) return <OverviewCourse key={course.id} course={course} revision={revision} />
+  return <section className="course-page">
+    <div className="course-page-head"><div><h1 id="workspace-title" tabIndex={-1}>Teaching Decision Desk</h1></div></div>
     <div className="panel course-panel course-summary">
       {loading ? <p role="status">Loading your courses…</p> : error
         ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
-        : <><h2>No active course</h2><p>Create a course or restore one from the archive.</p>
-          <WorkspaceLink className="button primary-button" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} /></WorkspaceLink></>}
+        : <><h2>Select a course</h2><p>Use the course switcher or create a course to see its overview.</p>
+          <WorkspaceLink className="button primary-button" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink></>}
     </div>
   </section>
-  const term = `${course.semester} · ${course.academic_year}`
-  if (course.id !== demoSnapshot.courseId) return <section className="course-page">
-    <header className="page-intro">
-      <div><p className="course-context"><Network size={15} /> {course.code} <span aria-hidden="true">/</span> {course.name}</p>
-        <h1 id="workspace-title" tabIndex={-1}>Teaching overview</h1><p className="page-summary">{term}</p></div>
-      <WorkspaceLink className="button primary-button" href={coursePath(course.id)}>Open course details <ArrowUpRight size={15} /></WorkspaceLink>
-    </header>
-    <div className="panel course-panel course-summary dashboard-course-panel">
-      <h2>Course plan</h2>
-      <p>{course.description || 'No course description has been added.'}</p>
-      {detail && <p>{planCount(detail.topics, 'weekly topic')} · {planCount(detail.objectives, 'learning objective')}</p>}
-      <WorkspaceLink className="text-link" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} /></WorkspaceLink>
-    </div>
-    <AgentDesk courseId={course.id} />
-    <Support course={course} />
-    <DashboardMissions course={course} />
-    <div className="panel course-panel course-summary"><h2>Learning signals</h2><p>Authorized learning analytics and AI recommendations are still unavailable for this course.</p></div>
-  </section>
-  return <DemoDashboard course={course} />
-}
-
-function DemoDashboard({ course }: { course: Course }) {
-  return (
-    <div className="desk-page">
-      <header className="desk-intro">
-        <h1 id="workspace-title" tabIndex={-1}>Teaching Decision Desk</h1>
-        <p className="desk-meta"><strong>{course.code} · {course.name}</strong></p>
-        <WorkspaceLink className="text-link" href={coursePath(course.id)}>Course plan <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
-      </header>
-      <AgentDesk courseId={course.id} />
-      <div className="desk-followups">
-        <Support course={course} />
-        <DashboardMissions course={course} />
-      </div>
-      <details className="desk-extras">
-        <summary>Fictional teaching demo <ChevronDown size={17} aria-hidden="true" /></summary>
-        <TeachingDesk courseId={course.id} />
-        <ProgressPanel />
-      </details>
-      <details className="desk-extras">
-        <summary>Recent activity and shortcuts <ChevronDown size={17} aria-hidden="true" /></summary>
-        <div className="desk-extras-content">
-          <section aria-label="Recent activity">
-            <ol className="activity-list">{activity.map(event => (
-              <li key={event.id}>
-                <span className="row-copy"><strong>{event.title}</strong></span>
-                <time dateTime={event.date}>{event.time}</time>
-              </li>
-            ))}</ol>
-            <WorkspaceLink className="text-link" href="/lecturer/notifications">Notification history <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
-          </section>
-          <section aria-label="Shortcuts">
-            <div className="quick-actions">{quickActions.map(action => (
-              <WorkspaceLink key={action.href} href={action.href}>
-                <action.icon size={16} aria-hidden="true" /><span>{action.phase ? `${action.label} preview` : action.label}</span><ArrowUpRight size={14} aria-hidden="true" />
-              </WorkspaceLink>
-            ))}</div>
-          </section>
-        </div>
-      </details>
-
-    </div>
-  )
 }

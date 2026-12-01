@@ -1,133 +1,255 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, ClipboardList } from 'lucide-react'
-import { evidence, recommendations } from './demo'
-import { WorkspaceLink } from './routes'
-import { policiesFor } from './policyApi'
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, ChevronDown, RotateCw } from 'lucide-react'
+import { apiJson, errorMessage } from '../../app/api'
+import { agentFor, type AgentAnswer, type Evidence } from './agentApi'
+import { Field, useSubmission } from './CourseForms'
+import type { Course } from './courseApi'
+import {
+  analyzeRecommendation, priorityLabels, recommendationEndpoint, recommendationForAgent, refreshRecommendations, reviewRecommendation,
+  type Category, type Recommendation, type RecommendationDirectory, type ReviewAction, type ReviewStatus,
+} from './recommendationApi'
+import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Dialog } from './ui'
 import './decision-desk.css'
 
-const entries = [
-  {
-    id: 'subnet-mask', priority: 'Priority recommendation', tone: 'urgent',
-    problem: 'Subnet masks need reinforcement',
-    impact: 'Two of three learners in the demo sample confused where the network ends and the host bits begin.',
-    significance: 'Misplacing the host-bit boundary can produce the wrong subnet and address range.',
-    outcome: 'Identify the network and host bits in a /27 prefix.',
-    action: recommendations[0].action, sources: evidence,
-    evidenceNote: 'Fictional practice observations.',
-  },
-  {
-    id: 'host-range', priority: 'Follow-up recommendation', tone: 'watch',
-    problem: 'Check which addresses learners exclude',
-    impact: 'The demo sample gives no estimate of how many learners need this check.',
-    significance: 'A correct host count can still hide confusion about which endpoints are reserved.',
-    outcome: 'Identify the network and broadcast addresses and explain why they are excluded.',
-    action: recommendations[1].action, sources: evidence.slice(0, 1),
-    evidenceNote: 'Fictional practice context for the related subnetting exercise.',
-  },
-] as const
+const Markdown = lazy(() => import('./AgentMarkdown'))
+const states: Record<ReviewStatus, string> = { pending: 'Needs review', accepted: 'Accepted', dismissed: 'Dismissed', resolved: 'Resolved' }
+const categories: Record<Category, string> = {
+  planning: 'Course planning', materials: 'Learning materials', missions: 'Learning missions',
+  policies: 'Academic policies', enrollments: 'Enrollments', strategy: 'Teaching strategy',
+}
+const reviewTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' })
+const statusOrder: Record<ReviewStatus, number> = { pending: 0, accepted: 1, dismissed: 2, resolved: 3 }
+const reviewButton: Record<ReviewStatus, string> = { pending: 'Review recommendation', accepted: 'Dismiss recommendation', dismissed: 'Reopen recommendation', resolved: '' }
+const reviewOptions: Record<ReviewStatus, { action: ReviewAction; label: string }[]> = {
+  pending: [{ action: 'accept', label: 'Accept' }, { action: 'dismiss', label: 'Dismiss' }],
+  accepted: [{ action: 'dismiss', label: 'Dismiss' }],
+  dismissed: [{ action: 'reopen', label: 'Reopen' }],
+  resolved: [],
+}
 
-const reviewActions = [
-  { label: 'Approve', status: 'Approved' },
-  { label: 'Reject', status: 'Rejected' },
-  { label: 'Request revision', status: 'Revision requested' },
-] as const
+function EvidenceList({ items, summary }: { items: Evidence[]; summary?: string }) {
+  return <ul className="recommendation-evidence-list">{items.map(source => <li key={source.id}>
+    {source.kind === 'document'
+      ? <a className="text-link" href={source.href}><bdi>{source.title}</bdi> <ArrowUpRight size={14} aria-hidden="true" /></a>
+      : <WorkspaceLink className="text-link" href={source.href}><bdi>{source.title}</bdi> <ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink>}
+    {source.excerpt && source.excerpt !== summary && <p dir="auto">{source.excerpt}</p>}
+  </li>)}</ul>
+}
 
-type RecommendationId = typeof entries[number]['id']
-type ReviewStatus = typeof reviewActions[number]['status']
+function Analysis({ item, csrf }: { item: Recommendation; csrf: string }) {
+  const [result, setResult] = useState<AgentAnswer | null>(item.analysis)
+  const [failure, setFailure] = useState('')
+  const [busy, setBusy] = useState(false)
+  const request = useRef<AbortController>(null)
+  useEffect(() => () => request.current?.abort(), [])
 
-export function TeachingDesk({ courseId }: { courseId: string }) {
-  const [activeId, setActiveId] = useState<RecommendationId>(entries[0].id)
-  const [reviews, setReviews] = useState<Partial<Record<RecommendationId, ReviewStatus>>>({})
-  const [dialog, setDialog] = useState<'review' | 'draft' | null>(null)
+  async function explore() {
+    if (request.current) return
+    const controller = new AbortController()
+    request.current = controller
+    setBusy(true)
+    setFailure('')
+    try {
+      const answer = await analyzeRecommendation(item, csrf, controller.signal)
+      setResult(answer.result)
+    } catch (error) {
+      if (!controller.signal.aborted) setFailure(errorMessage(error))
+    } finally {
+      request.current = null
+      setBusy(false)
+    }
+  }
+
+  const unavailable = result?.mode === 'provider_unavailable'
+  return <section className="recommendation-analysis" aria-label="Lecturer Agent actions">
+    <div className="decision-ai-actions">
+      {(!result || unavailable) && <button className="button secondary-button" type="button" disabled={busy} onClick={() => void explore()}>
+        {busy ? 'Requesting local analysis…' : unavailable || failure ? 'Retry AI analysis' : 'Explore with AI'}
+      </button>}
+      <WorkspaceLink className="text-link" href={recommendationForAgent(item)}>
+        Discuss with Lecturer Agent <ArrowUpRight size={14} aria-hidden="true" />
+      </WorkspaceLink>
+    </div>
+    {result && !unavailable ? <>
+      <h3>{result.mode === 'demo' ? 'Demo teaching suggestion' : 'AI teaching suggestion'}</h3>
+      <div className="agent-response" dir="auto"><Suspense fallback={<p>{result.message}</p>}><Markdown message={result.message} /></Suspense></div>
+      <details className="decision-disclosure">
+        <summary>Cited evidence <ChevronDown size={16} aria-hidden="true" /></summary>
+        <div className="decision-disclosed"><EvidenceList items={result.evidence.filter(source => result.cited_ids.includes(source.id))} /></div>
+      </details>
+    </> : <>
+      {busy && <p className="recommendation-note" role="status">The local model can take a minute. Course recommendations remain available.</p>}
+      {(unavailable || failure) && <div className="recommendation-note">
+        <p role="status">{failure || result?.message}</p>
+        <WorkspaceLink className="text-link" href={agentFor(item.course_id)}>Check the Lecturer Agent connection <ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink>
+      </div>}
+    </>}
+  </section>
+}
+
+export function TeachingDesk({ course, csrf }: { course: Course; csrf: string }) {
+  const params = useWorkspaceQuery()
+  const requestedFilter = params.get('recommendation_status') ?? ''
+  const filter = Object.hasOwn(states, requestedFilter) ? requestedFilter : ''
+  const selected = params.get('recommendation')
+  const [directory, setDirectory] = useState<RecommendationDirectory | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [failure, setFailure] = useState('')
+  const [notice, setNotice] = useState('')
+  const [dialog, setDialog] = useState<string | null>(null)
+  const [revision, setRevision] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const shouldFocus = useRef(false)
-  const entry = entries.find(item => item.id === activeId) ?? entries[0]
-  const otherEntries = entries.filter(item => item.id !== activeId)
+  const submit = useSubmission()
+  const evidenceId = useId()
+  const selectedId = useId()
+  const archived = course.status === 'archived'
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setRefreshing(true)
+    setFailure('')
+    const load = archived
+      ? apiJson<RecommendationDirectory>(recommendationEndpoint(course.id), { signal: controller.signal })
+      : refreshRecommendations(course.id, csrf, controller.signal)
+    void load.then(data => {
+      if (!controller.signal.aborted) setDirectory(data)
+    }).catch(error => {
+      if (!controller.signal.aborted) setFailure(errorMessage(error))
+    }).finally(() => {
+      if (!controller.signal.aborted) setRefreshing(false)
+    })
+    return () => controller.abort()
+  }, [course.id, archived, csrf, revision])
+
+  const items = directory?.recommendations ?? []
+  const filtered = (filter ? items.filter(item => item.status === filter) : [...items])
+    .sort((left, right) => statusOrder[left.status] - statusOrder[right.status])
+  const entry = filtered.find(item => item.id === selected)
+    ?? filtered.find(item => item.status === 'pending')
+    ?? (filter || archived ? filtered[0] : undefined)
+  const other = filtered.filter(item => item.id !== entry?.id)
+  const active = items.filter(item => item.current)
+  const refresh = () => setRevision(value => value + 1)
 
   useLayoutEffect(() => {
     if (!shouldFocus.current) return
-    heading.current?.focus()
     shouldFocus.current = false
-  }, [activeId])
+    heading.current?.focus()
+  }, [entry?.id])
 
-  return (
-    <section className="decision-desk" aria-label="Central Lecturer Agent">
-      <section className="decision-detail" id="selected-recommendation" aria-labelledby="decision-problem">
-        <div className="decision-priority-line">
-          <span className={`decision-priority ${entry.tone}`}>{entry.priority}</span>
-          {reviews[activeId] && <span role="status">Demo · {reviews[activeId]}</span>}
-        </div>
-        <h2 id="decision-problem" ref={heading} tabIndex={-1}>{entry.problem}</h2>
-        <p className="decision-impact">{entry.impact}</p>
-        <div className="decision-intervention">
-          <h3>Suggested teaching action</h3>
-          <p>{entry.action}</p>
-          <button className="button primary-button" type="button" onClick={() => setDialog('review')}>Review recommendation <ArrowRight size={16} aria-hidden="true" /></button>
-          <WorkspaceLink className="text-link decision-policy-link" href={policiesFor(courseId)}>Course academic policies</WorkspaceLink>
-        </div>
-      </section>
+  async function review(action: ReviewAction) {
+    if (!entry) return
+    await submit.run(async () => {
+      const updated = await reviewRecommendation(entry, action, csrf)
+      setDirectory(current => current && { ...current, recommendations: current.recommendations.map(item => item.id === updated.id ? updated : item) })
+      setDialog(null)
+      if (!filter && entry.status === 'pending' && updated.status !== 'pending') {
+        shouldFocus.current = true
+        updateWorkspaceQuery({ recommendation: '' }, true)
+      }
+      setNotice(updated.status === 'pending' ? 'Recommendation reopened.' : 'Recommendation ' + states[updated.status].toLowerCase() + '.')
+    })
+  }
 
-      <div className="decision-context">
-        <details className="decision-disclosure decision-evidence" id="decision-evidence" key={entry.id + '-evidence'}>
-          <summary>
-            <span>Supporting evidence <small>· {entry.sources.length} {entry.sources.length === 1 ? 'reference' : 'references'}</small></span>
-            <ChevronDown size={17} aria-hidden="true" />
-          </summary>
-          <div className="decision-disclosed">
-            <p>{entry.evidenceNote}</p>
-            <ul>{entry.sources.map(source => (
-              <li key={source.title}>
-                <details className="decision-source">
-                  <summary>{source.title}<ChevronDown size={15} aria-hidden="true" /></summary>
-                  <p>{source.detail}</p>
-                </details>
-              </li>
-            ))}</ul>
-          </div>
-        </details>
-        <details className="decision-disclosure decision-reason" key={entry.id + '-reason'}>
-          <summary>Teaching significance <ChevronDown size={17} aria-hidden="true" /></summary>
-          <div className="decision-disclosed">
-            <p>{entry.significance}</p>
-            <p><strong>Learning outcome.</strong> {entry.outcome}</p>
-          </div>
-        </details>
-        <section className="other-recommendations" aria-labelledby="other-recommendations-title">
-          <h2 id="other-recommendations-title">Other recommendations</h2>
-          <ul>{otherEntries.map(item => (
-            <li key={item.id}>
-              <button type="button" className="decision-option" aria-controls="selected-recommendation decision-evidence"
-                onClick={() => { shouldFocus.current = true; setActiveId(item.id) }}>
-                <span>{item.problem}{reviews[item.id] && <small>{reviews[item.id]}</small>}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </li>
-          ))}</ul>
-        </section>
-        <WorkspaceLink className="text-link decision-workspace" href="/lecturer/agent">Agent workspace preview <ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink>
+  return <section className="recommendation-workspace" aria-label="Teaching recommendations" aria-busy={refreshing}>
+    {archived && <p className="course-notice">This course is archived. Saved reviews are read-only.</p>}
+    {failure && <p className="course-error" role="alert">{failure} <button type="button" className="plain-button" onClick={refresh}>Try again</button></p>}
+    {!directory && !failure && <p role="status">Checking course records…</p>}
+    {directory && <>
+      <dl className="recommendation-summary">
+        <div><dt>Needs review</dt><dd>{active.filter(item => item.status === 'pending').length}</dd></div>
+        <div><dt>High priority</dt><dd>{active.filter(item => item.priority === 'high' && item.status === 'pending').length}</dd></div>
+        <div><dt>Accepted</dt><dd>{items.filter(item => item.status === 'accepted').length}</dd></div>
+        <div><dt>Resolved</dt><dd>{items.filter(item => item.status === 'resolved').length}</dd></div>
+      </dl>
+      <div className="recommendation-toolbar">
+        <Field label="Review status"><select name="recommendation_status" value={filter}
+          onChange={event => updateWorkspaceQuery({ recommendation_status: event.target.value, recommendation: '' })}>
+          <option value="">All recommendations</option>{Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></Field>
+        {!archived && <button className="button secondary-button" type="button" onClick={refresh} disabled={refreshing || submit.busy}>
+          <RotateCw size={15} aria-hidden="true" /> {refreshing ? 'Refreshing…' : 'Refresh recommendations'}
+        </button>}
       </div>
+      {notice && <p className="course-notice" role="status">{notice}</p>}
+      <div className="decision-desk">
+        {entry ? <section className="decision-detail" id={selectedId} aria-labelledby={selectedId + '-title'}>
+          <div className="decision-priority-line">
+            <span className={'decision-priority priority-' + entry.priority}>{priorityLabels[entry.priority]}</span>
+            <span className={'decision-status status-' + entry.status}>{states[entry.status]}</span>
+            <span>{entry.origin === 'teaching_suggestion' ? 'Optional teaching suggestion' : categories[entry.category]}</span>
+          </div>
+          <h2 id={selectedId + '-title'} ref={heading} tabIndex={-1} dir="auto">{entry.title}</h2>
+          <p className="decision-impact">{entry.description}</p>
+          {entry.current ? <div className="decision-intervention">
+            <h3>Suggested action</h3><p>{entry.action}</p>
+            <div className="decision-record-actions">
+              {entry.status === 'pending' && !archived && <button className="button primary-button" type="button"
+                onClick={() => setDialog(entry.id)} disabled={refreshing}>{reviewButton[entry.status]} <ArrowRight size={15} aria-hidden="true" /></button>}
+              {entry.status !== 'dismissed' && <WorkspaceLink className={entry.status === 'accepted' ? 'button primary-button' : 'text-link'}
+                href={entry.href}>Open relevant record <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>}
+              {!archived && (entry.status === 'accepted' || entry.status === 'dismissed') && <button
+                className={entry.status === 'accepted' ? 'plain-button' : 'button primary-button'} type="button"
+                onClick={() => setDialog(entry.id)} disabled={refreshing}>{reviewButton[entry.status]}</button>}
+            </div>
+          </div> : <WorkspaceLink className="text-link decision-course-link" href={entry.href}>Open course record <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>}
+          <details className="decision-disclosure decision-evidence" id={evidenceId} key={entry.id}>
+            <summary>Supporting evidence <ChevronDown size={17} aria-hidden="true" /></summary>
+            <div className="decision-disclosed"><EvidenceList items={entry.evidence} summary={entry.description} /></div>
+          </details>
+          {entry.history.length > 1 && <details className="decision-disclosure">
+            <summary>Review history <ChevronDown size={16} aria-hidden="true" /></summary>
+            <div className="decision-disclosed"><ol>{[...entry.history].reverse().map((event, index) => <li key={event.at + index}>
+              {states[event.status]} · <time dateTime={event.at}>{reviewTime.format(new Date(event.at))}</time>
+            </li>)}</ol></div>
+          </details>}
+          {!archived && entry.current && (entry.status === 'pending' || entry.status === 'accepted') &&
+            <Analysis key={entry.id + ':' + directory.evaluated_at} item={entry} csrf={csrf} />}
+        </section> : <div className="decision-empty" id={selectedId}>
+          <h2 ref={heading} tabIndex={-1}>{archived ? 'No saved recommendations'
+            : !filter || filter === 'pending' ? 'No recommendations need review' : 'No recommendations match this filter'}</h2>
+          <p className="recommendation-note">{archived ? 'Reviews for this archived course will appear here when available.'
+            : filter && filter !== 'pending' ? 'Choose a different review status.'
+            : other.length ? 'Select a past recommendation to see its recorded status and history.'
+            : 'New recommendations will appear as course records change.'}</p>
+        </div>}
+        {!!other.length && <section className="other-recommendations" aria-label={entry ? 'Other recommendations' : 'Recommendation history'}>
+          <h2>{entry ? 'Other recommendations' : 'Recommendation history'}</h2>
+          <ul>{other.map(item => <li key={item.id}>
+            <button type="button" className="decision-option" aria-controls={selectedId}
+              onClick={() => { shouldFocus.current = true; updateWorkspaceQuery({ recommendation: item.id }) }}>
+              <span><bdi>{item.title}</bdi><small>{priorityLabels[item.priority]} <span aria-hidden="true">·</span> {states[item.status]}</small></span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </li>)}</ul>
+        </section>}
+      </div>
+      <p className="recommendation-note">Student performance, attendance, submissions, and engagement data are unavailable.</p>
+      {entry && dialog === entry.id && <Dialog title="Review recommendation" onClose={() => setDialog(null)}>
+        <p className="dialog-description">This decision records your review. Course records are changed through their own pages.</p>
+        {submit.error && <p className="course-error" role="alert">{submit.error} <button className="plain-button" type="button"
+          onClick={() => { setDialog(null); refresh() }}>Refresh recommendations</button></p>}
+        <div className="decision-dialog-actions">{reviewOptions[entry.status].map(option => <button type="button" key={option.action}
+          className={'button ' + (option.action === 'dismiss' ? 'secondary-button' : 'primary-button')}
+          onClick={() => void review(option.action)} disabled={submit.busy}>{option.label}</button>)}</div>
+      </Dialog>}
+    </>}
+  </section>
+}
 
-      {dialog === 'review' && <Dialog title="Review recommendation" onClose={() => setDialog(null)}>
-        <p className="dialog-description">Review decisions are recorded while this demo desk is open.</p>
-        <div className="decision-dialog-actions">
-          {reviewActions.map(action => <button key={action.status} type="button"
-            className={`button ${action.status === 'Approved' ? 'primary-button' : 'secondary-button'}`}
-            onClick={() => { setReviews(current => ({ ...current, [activeId]: action.status })); setDialog(null) }}>
-            {action.status === 'Approved' && <Check size={16} aria-hidden="true" />}{action.label}
-          </button>)}
-          <button type="button" className="button secondary-button" onClick={() => setDialog('draft')}><ClipboardList size={16} aria-hidden="true" /> Convert to a demo draft</button>
-        </div>
-      </Dialog>}
-      {dialog === 'draft' && <Dialog title="Demo learning mission draft" onClose={() => setDialog(null)}>
-        <p className="dialog-description">Draft preview for this recommendation.</p>
-        <dl className="details-list">
-          <div><dt>Draft title</dt><dd>{entry.problem}</dd></div>
-          <div><dt>Practice instruction</dt><dd>{entry.action}</dd></div>
-          <div><dt>Learning outcome</dt><dd>{entry.outcome}</dd></div>
-        </dl>
-        <button className="button secondary-button" type="button" onClick={() => setDialog('review')}>Back to review</button>
-      </Dialog>}
-    </section>
-  )
+export function RecommendationPage({ course, csrf, loading, error, retry }: {
+  course?: Course; csrf: string; loading: boolean; error: string; retry: () => void
+}) {
+  return <div className="desk-page recommendation-page">
+    <header className="desk-intro">
+      <h1 id="workspace-title" tabIndex={-1}>Teaching recommendations</h1>
+      {course && <p className="desk-meta"><strong>{course.code} · {course.name}</strong>
+        {course.status === 'archived' && <span>Archived</span>}</p>}
+    </header>
+    {loading ? <p role="status">Loading courses…</p> : error
+      ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
+      : course ? <TeachingDesk key={course.id} course={course} csrf={csrf} /> : <p>Choose a course using the topbar to review its recommendations.</p>}
+  </div>
 }

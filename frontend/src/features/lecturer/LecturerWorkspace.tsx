@@ -5,25 +5,26 @@ import {
 } from 'lucide-react'
 import { useSession, type BrowserSession } from '../../app/session'
 import { errorMessage } from '../../app/api'
-import { activityIcons, Dashboard } from './Dashboard'
+import { Dashboard } from './Dashboard'
+import { RecommendationPage } from './TeachingDesk'
+import { recommendationsPath } from './recommendationApi'
 import { CourseIndex, CoursePage } from './Courses'
 import { AcademicPolicies } from './AcademicPolicies'
 import { CentralAgent } from './CentralAgent'
-import { agentFor, agentPath } from './agentApi'
-import { policiesFor, policiesPath } from './policyApi'
+import { agentPath } from './agentApi'
+import { policiesPath } from './policyApi'
 import { Materials } from './Materials'
 import { MissionEditor } from './MissionEditor'
 import { MissionLibrary, MissionPage } from './Missions'
-import { missionPath, missionsFor, missionsPath } from './missionApi'
+import { missionPath, missionsPath } from './missionApi'
 import { StudentDirectory, StudentEnrollment, StudentProfile } from './Students'
-import { enrollPath, profilePath, studentsFor, studentsPath } from './enrollmentApi'
+import { enrollPath, profilePath, studentsPath } from './enrollmentApi'
 import { MaterialEditor } from './MaterialEditor'
 import { materialsFor, materialsPath } from './materialApi'
 import { clearCourseDraft, CourseFormPage, coursePath, coursesPath } from './CourseForms'
-import { useResource, type Course, type CourseDetail } from './courseApi'
+import { useResource, type Course } from './courseApi'
 import { LecturerSignIn } from './LecturerSignIn'
-import { activity, demoSnapshot } from './demo'
-import { destinations, navigation, overviewPath, selectRoute, useWorkspacePath, WorkspaceLink } from './routes'
+import { courseLocation, destinations, isCoursePath, navigation, overviewPath, selectRoute, updateWorkspaceQuery, useWorkspacePath, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Dialog, Pill } from './ui'
 
 const appearanceOptions = [
@@ -34,7 +35,6 @@ const appearanceOptions = [
 
 type Appearance = typeof appearanceOptions[number]['value']
 type Panel = 'course' | 'notifications' | 'profile'
-const initialUnread = activity.filter(item => item.unread).map(item => item.id)
 
 type Connection = 'checking' | 'connected' | 'unavailable'
 
@@ -86,14 +86,14 @@ function useConnection() {
   return connection
 }
 
-function Navigation({ path, onNavigate }: { path: string, onNavigate?: () => void }) {
+function Navigation({ path, courseId, onNavigate }: { path: string; courseId?: string; onNavigate?: () => void }) {
   return <nav aria-label="Lecturer navigation" className="sidebar-nav">
     {navigation.map(group => <div className="nav-group" key={group.label}>
       <p>{group.label}</p>
       {group.items.map(item => {
         const active = path === item.href || (item.href !== overviewPath && path.startsWith(item.href + '/'))
         return <WorkspaceLink className={active ? 'nav-link is-active' : 'nav-link'} key={item.href}
-          href={item.href} aria-label={item.label} aria-current={active ? 'page' : undefined}
+          href={courseLocation(item.href, courseId)} aria-label={item.label} aria-current={active ? 'page' : undefined}
           title={item.label} onClick={onNavigate}>
           <item.icon size={18} /><span>{item.label}</span>
         </WorkspaceLink>
@@ -102,7 +102,7 @@ function Navigation({ path, onNavigate }: { path: string, onNavigate?: () => voi
   </nav>
 }
 
-function SearchDialog({ onClose }: { onClose: () => void }) {
+function SearchDialog({ onClose, courseId }: { onClose: () => void; courseId?: string }) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(-1)
   const resultsId = useId()
@@ -119,7 +119,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     const result = results[index]
     if (!result) return
     onClose()
-    selectRoute(result.href)
+    selectRoute(courseLocation(result.href, courseId))
   }
 
   function submit(event: FormEvent) {
@@ -205,17 +205,30 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
   const coursePreference = 'lecturer-agent-course-' + session.user.id
   const [selectedId, setSelectedId] = useState(() => readLocal(coursePreference))
   const directory = useResource<Course[]>('/courses', revision)
-  const activeCourses = directory.state === 'ready' ? directory.data.filter(item => item.status === 'active') : []
-  const selectedCourse = activeCourses.find(item => item.id === selectedId)
-    ?? activeCourses.find(item => item.id === demoSnapshot.courseId) ?? activeCourses[0]
-  const courseDetail = useResource<CourseDetail>(path === overviewPath && selectedCourse ? '/courses/' + selectedCourse.id : null, revision)
+  const courses = directory.state === 'ready' ? directory.data : []
+  const query = useWorkspaceQuery()
+  const requestedCourseId = isCoursePath(path) ? query.get('course_id') : null
+  const preferred = courses.find(item => item.id === selectedId) ?? courses.find(item => item.status === 'active')
+  const selectedCourse = requestedCourseId ? courses.find(item => item.id === requestedCourseId) : preferred
+  const pickerPath = isCoursePath(path) ? path : overviewPath
+
+  useEffect(() => {
+    if (requestedCourseId && selectedCourse?.id === requestedCourseId) {
+      setSelectedId(requestedCourseId)
+      saveLocal(coursePreference, requestedCourseId)
+    } else if (requestedCourseId === null && selectedCourse &&
+      (path === overviewPath || path === recommendationsPath || path === agentPath || path === policiesPath)) {
+      // Keep the first course selection in history so Back can restore it.
+      updateWorkspaceQuery({ course_id: selectedCourse.id }, true)
+    }
+  }, [coursePreference, path, requestedCourseId, selectedCourse])
   const materialEdit = /^\/lecturer\/materials\/([\da-f-]{36})\/edit$/.exec(path)
   const materialUpload = path === materialsPath + '/upload'
   const missionRoute = /^\/lecturer\/missions\/([\da-f-]{36})(\/edit)?$/.exec(path)
   const missionNew = path === missionsPath + '/new'
   const studentProfile = /^\/lecturer\/students\/([\da-f-]{36})$/.exec(path)
   const courseProps = {
-    courses: directory.state === 'ready' ? directory.data : [],
+    courses,
     loading: directory.state === 'loading',
     error: directory.state === 'error' ? directory.message : '',
     retry: () => setRevision(value => value + 1),
@@ -229,11 +242,9 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [unreadIds, setUnreadIds] = useState<string[]>(initialUnread)
   const header = useRef<HTMLElement>(null)
   const scrollArea = useRef<HTMLElement>(null)
   const previousPath = useRef(path)
-  const unread = unreadIds.length
   const connectionText = {
     checking: 'Checking API and database',
     connected: 'API and database connected',
@@ -325,13 +336,13 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
     <div className={`workspace ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <a href="#workspace-main" className="skip-link">Skip to content</a>
       <aside className="sidebar">
-        <WorkspaceLink className="brand" href={overviewPath} aria-label="Lecturer Agent home">
+        <WorkspaceLink className="brand" href={courseLocation(overviewPath, selectedCourse?.id)} aria-label="Lecturer Agent home">
           <span className="brand-mark"><Network size={22} strokeWidth={1.7} /></span>
           <span className="brand-copy"><strong>Lecturer Agent</strong><small>Lecturer workspace</small></span>
         </WorkspaceLink>
-        <Navigation path={path} />
+        <Navigation path={path} courseId={selectedCourse?.id} />
         <div className="sidebar-bottom">
-          <span className="sidebar-demo"><span /> Lecturer workspace</span>
+          <span className="sidebar-demo" aria-label="Lecturer workspace"><span className="sidebar-status" aria-hidden="true" /><span className="sidebar-workspace-label">Lecturer workspace</span></span>
           <button type="button" className="collapse-button" onClick={toggleSidebar} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>Collapse sidebar</span>
           </button>
@@ -349,13 +360,19 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
               <div className="course-picker-list">
                 {directory.state === 'loading' && <p role="status">Loading your courses…</p>}
                 {directory.state === 'error' && <p role="alert">{directory.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
-                {directory.state === 'ready' && !activeCourses.length && <p>No active courses.</p>}
-                {activeCourses.map(item => <WorkspaceLink key={item.id} className="popover-row" href={path === materialsPath ? materialsFor(item.id) : path === studentsPath ? studentsFor(item.id) : path === missionsPath ? missionsFor(item.id) : path === policiesPath ? policiesFor(item.id) : path === agentPath ? agentFor(item.id) : overviewPath}
-                  aria-current={item.id === selectedCourse?.id ? 'true' : undefined}
-                  onClick={() => { selectCourse(item.id); closePanel() }}>
-                  <BookOpen size={17} /><span><strong>{item.name}</strong><small>{item.code} · {item.semester} · {item.academic_year}</small></span>
-                  {item.id === selectedCourse?.id && <Check size={16} />}
-                </WorkspaceLink>)}
+                {directory.state === 'ready' && !courses.length && <p>No courses yet.</p>}
+                {(['active', 'archived'] as const).map(status => {
+                  const items = courses.filter(item => item.status === status)
+                  if (!items.length) return null
+                  return <div className="course-picker-group" key={status} role="group" aria-label={status === 'active' ? 'Active courses' : 'Archived courses'}>
+                    {status === 'archived' && <p>Archived courses</p>}
+                    {items.map(item => <WorkspaceLink key={item.id} className="popover-row" href={courseLocation(pickerPath, item.id)}
+                      aria-current={item.id === selectedCourse?.id ? 'true' : undefined} onClick={closePanel}>
+                      <BookOpen size={17} aria-hidden="true" /><span><strong>{item.name}</strong><small>{item.code} · {item.semester} · {item.academic_year}</small></span>
+                      {item.id === selectedCourse?.id && <Check size={16} aria-hidden="true" />}
+                    </WorkspaceLink>)}
+                  </div>
+                })}
               </div>
               <WorkspaceLink className="popover-footer" href="/lecturer/courses" onClick={closePanel}>My Courses <ArrowRight size={15} /></WorkspaceLink>
             </section>}
@@ -365,26 +382,12 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
               <Search size={18} /><span>Search workspace</span><kbd><Command size={12} /> / Ctrl K</kbd>
             </button>
             <div className="topbar-control">
-              <button type="button" className="icon-button bell-button" {...trigger('notifications')} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
-                <Bell />{unread > 0 && <span className="notification-dot" />}
+              <button type="button" className="icon-button bell-button" {...trigger('notifications')} aria-label="Notifications">
+                <Bell aria-hidden="true" />
               </button>
               {panel === 'notifications' && <section className="topbar-popover notification-popover" id="popover-notifications" aria-label="Notification center">
-                <div className="popover-heading"><div><strong>Notifications</strong><small>Demo inbox · {unread} unread</small></div>
-                  <button type="button" className="plain-button" aria-disabled={!unread} onClick={() => { if (unread) setUnreadIds([]) }}>Mark all read</button>
-                </div>
-                <ul className="notification-list">{activity.map(item => {
-                  const Icon = activityIcons[item.kind]
-                  const isUnread = unreadIds.includes(item.id)
-                  return <li key={item.id} className={`notification-row ${isUnread ? 'is-unread' : ''}`}>
-                    <span className="activity-icon"><Icon size={16} /></span>
-                    <span className="row-copy"><strong>{item.title}</strong><small>{item.time}</small></span>
-                    <button type="button" className="icon-button notification-action" title={isUnread ? 'Mark as read' : 'Mark as unread'}
-                      aria-label={`${isUnread ? 'Mark as read' : 'Mark as unread'}: ${item.title}`}
-                      onClick={() => setUnreadIds(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id])}>
-                      {isUnread ? <Check size={16} /> : <span className="read-indicator" />}
-                    </button>
-                  </li>
-                })}</ul>
+                <div className="popover-heading"><strong>Notifications</strong></div>
+                <p className="popover-heading">No notifications to show.</p>
                 <WorkspaceLink className="popover-footer" href="/lecturer/notifications" onClick={closePanel}>Notification history <ArrowRight size={15} /></WorkspaceLink>
               </section>}
             </div>
@@ -411,10 +414,10 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
         <main className="workspace-scroll" id="workspace-main" tabIndex={0} ref={scrollArea}>
           <div className="workspace-main">
             {path !== overviewPath && <nav className="breadcrumbs" aria-label="Breadcrumb">
-              <WorkspaceLink href={overviewPath}>Lecturer workspace</WorkspaceLink><span aria-hidden="true">/</span><span aria-current="page">{activePage?.label ?? (missionRoute || missionNew ? 'Learning missions' : studentProfile || path === enrollPath ? 'Students' : materialEdit || materialUpload ? 'Learning materials' : courseRoute ? 'Course details' : path === coursesPath + '/archived' ? 'Archived courses' : 'Page unavailable')}</span>
+              <WorkspaceLink href={courseLocation(overviewPath, selectedCourse?.id)}>Lecturer workspace</WorkspaceLink><span aria-hidden="true">/</span><span aria-current="page">{activePage?.label ?? (missionRoute || missionNew ? 'Learning missions' : studentProfile || path === enrollPath ? 'Students' : materialEdit || materialUpload ? 'Learning materials' : courseRoute ? 'Course details' : path === coursesPath + '/archived' ? 'Archived courses' : 'Page unavailable')}</span>
             </nav>}
             {notice?.path === path && <div role="status" className="course-notice course-flash"><span>{notice.message}</span><button type="button" className="icon-button" aria-label="Dismiss message" onClick={() => setNotice(null)}><X size={16} /></button></div>}
-            {path === overviewPath ? <Dashboard course={selectedCourse} detail={courseDetail.state === 'ready' ? courseDetail.data : undefined}
+            {path === overviewPath ? <Dashboard course={selectedCourse} revision={revision}
               loading={directory.state === 'loading'} error={directory.state === 'error' ? directory.message : ''}
               retry={() => setRevision(current => current + 1)} />
               : path === coursesPath || path === coursesPath + '/archived' ? <CourseIndex key={path} archived={path.endsWith('/archived')} revision={revision} />
@@ -430,6 +433,7 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
                 selectRoute(target)
               }} />
               : studentProfile ? <StudentProfile key={studentProfile[1]} id={studentProfile[1]} csrf={session.csrf_token} />
+              : path === recommendationsPath ? <RecommendationPage {...courseProps} course={selectedCourse} />
               : path === agentPath ? <CentralAgent {...courseProps} selectedCourseId={selectedCourse?.id} />
               : path === policiesPath ? <AcademicPolicies {...courseProps} selectedCourseId={selectedCourse?.id} />
               : path === missionsPath ? <MissionLibrary {...courseProps} />
@@ -452,16 +456,15 @@ function AuthenticatedWorkspace({ session, appearance, setAppearance, signOut }:
               : courseRoute ? <CoursePage key={courseRoute[1]} courseId={courseRoute[1]} csrf={session.csrf_token} revision={revision} onChange={changed} onSelect={selectCourse} />
               : <Upcoming path={path} />}
             <footer className="workspace-footer">
-              <span>{path === agentPath ? 'Student analytics are unavailable in this workspace.' : 'Learning analytics and AI recommendations are demo data.'}</span>
               <span role="status" className={`connection connection-${connection}`}><span />{connectionText}</span>
             </footer>
           </div>
         </main>
       </div>
       {mobileOpen && <Dialog title="Lecturer Agent" onClose={() => setMobileOpen(false)} className="mobile-drawer">
-        <Navigation path={path} onNavigate={() => setMobileOpen(false)} />
+        <Navigation path={path} courseId={selectedCourse?.id} onNavigate={() => setMobileOpen(false)} />
       </Dialog>}
-      {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
+      {searchOpen && <SearchDialog courseId={selectedCourse?.id} onClose={() => setSearchOpen(false)} />}
     </div>
   )
 }

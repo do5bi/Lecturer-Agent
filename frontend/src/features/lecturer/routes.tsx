@@ -24,13 +24,23 @@ export const navigation: { label: string, items: Destination[] }[] = [
   ] },
   { label: 'Intelligence', items: [
     { label: 'Lecturer Agent', href: '/lecturer/agent', icon: Sparkles, description: 'Ask course questions and trace answers to their sources.' },
-    { label: 'AI Recommendations', href: '/lecturer/recommendations', icon: WandSparkles, phase: 5, description: 'Review proposed interventions and their supporting evidence.' },
-  ] },
-  { label: 'Preferences', items: [
-    { label: 'Notifications', href: '/lecturer/notifications', icon: Bell, phase: 6, description: 'Manage the full notification history. The top bar currently shows a demo inbox.' },
-    { label: 'Settings', href: '/lecturer/settings', icon: Settings, description: 'Account and workspace settings will open in a future phase. Appearance is available in the profile menu.' },
+    { label: 'AI Recommendations', href: '/lecturer/recommendations', icon: WandSparkles, description: 'Review course recommendations and their supporting evidence.' },
   ] },
 ]
+
+const topbarDestinations: Destination[] = [
+  { label: 'Notifications', href: '/lecturer/notifications', icon: Bell, phase: 6, description: 'Notification history for the lecturer workspace.' },
+  { label: 'Settings', href: '/lecturer/settings', icon: Settings, description: 'Account and workspace settings will open in a future phase. Appearance is available in the profile menu.' },
+]
+
+const coursePaths = new Set([overviewPath, '/lecturer/recommendations', '/lecturer/agent',
+  '/lecturer/policies', '/lecturer/materials', '/lecturer/students', '/lecturer/missions'])
+
+export const isCoursePath = (path: string) => coursePaths.has(path)
+
+export function courseLocation(path: string, courseId?: string) {
+  return courseId && isCoursePath(path) ? path + '?' + new URLSearchParams({ course_id: courseId }) : path
+}
 
 export const quickActions: Destination[] = [
   { label: 'Create a course', href: '/lecturer/courses/new', icon: Plus, description: 'Create a course and set its learning objectives.' },
@@ -40,7 +50,7 @@ export const quickActions: Destination[] = [
   { label: 'Open Lecturer Agent', href: '/lecturer/agent', icon: Sparkles },
 ]
 
-export const destinations: Destination[] = [...navigation.flatMap(group => group.items), ...quickActions.slice(0, 3)]
+export const destinations: Destination[] = [...navigation.flatMap(group => group.items), ...topbarDestinations, ...quickActions.slice(0, 3)]
 
 function subscribe(listener: () => void) {
   window.addEventListener('popstate', listener)
