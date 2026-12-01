@@ -140,12 +140,14 @@ Paths are under `/api/v1/lecturer-agent/courses/{course_id}/conversations`. All 
 
 | Method and suffix | Contract |
 | --- | --- |
-| `GET /` | List conversations with provider mode and next offset. |
-| `POST /` | Create a private conversation for the course with a title. |
+| `GET /` | List conversations by recent activity, with provider mode and next offset. Optional `q` matches titles inside the selected course. |
+| `POST /` | Create a private conversation for the course with a title. An unrenamed `New conversation` takes a short title from its first saved question. |
 | `GET /{conversation_id}` | Read recent turns and evidence. Use `before` for older turns. |
 | `PATCH /{conversation_id}` | Rename a conversation. |
 | `DELETE /{conversation_id}` | Delete a conversation and its turns. |
-| `POST /{conversation_id}/messages` | Submit a question; `include_materials` opts into searching private uploads for this turn. Returns validated final text and verified `cited_ids`, or an explicit provider failure with available evidence. A limit of one Ollama inference per API process yields HTTP 429 for overlapping generation requests. |
+| `POST /{conversation_id}/messages` | Submit a question; `include_materials` opts into searching private uploads for this turn. Optional UUID `request_id` protects against duplicate sends. Returns validated final text and verified `cited_ids`, or an explicit provider failure with available evidence. A limit of one Ollama inference per API process yields HTTP 429 for overlapping generation requests. |
+| `POST /{conversation_id}/messages/{turn_id}/retry` | Retry the latest failed reply in place. Send a UUID `request_id`. The API reuses the original question and material preference under current authorization. |
+| `POST /{conversation_id}/requests/{request_id}/cancel` | Signal cancellation for an active send or retry in the current process. Returns HTTP 204 for an authorized conversation. A reply already saved remains in history. |
 
 `GET /api/v1/lecturer-agent/courses/{course_id}/status` requires course ownership and reports the provider, model and readiness. Only the backend connects to Ollama. Student-facing assistance rules remain authoritative without restricting the lecturer workspace.
 

@@ -10,9 +10,17 @@ class ConversationTitle(InputModel):
     title: str = Field(min_length=1, max_length=120)
 
 
+NEW_CONVERSATION_TITLE = "New conversation"
+
+
 class AskAgent(InputModel):
     question: str = Field(min_length=1, max_length=4000)
     include_materials: bool = Field(default=False, strict=True)
+    request_id: UUID | None = None
+
+
+class RetryAgent(InputModel):
+    request_id: UUID
 
 
 class ConversationView(BaseModel):
@@ -54,6 +62,8 @@ class TurnView(BaseModel):
     question: str
     created_at: UtcDateTime
     answer: AgentAnswer
+    include_materials: bool = False
+    conversation_title: str | None = None
 
 
 class ConversationDetail(ConversationView):

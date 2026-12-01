@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 import json
 from threading import Barrier
+from uuid import uuid4
 from zipfile import ZipFile
 
 import pytest
@@ -303,3 +304,38 @@ def test_pdf_physical_page_and_pptx_slide_order():
     assert extract(pptx, "pptx")["passages"] == [
         {"location": "Slide 1", "text": "First"}, {"location": "Slide 2", "text": "Second"},
     ]
+
+
+
+def test_automatic_title_search_and_manual_names(agent):
+    client, csrf, course, _ = agent
+    collection = endpoint(course)
+    one = client.post(collection, headers=csrf, json={"title": "New conversation"}).json()
+    two = client.post(collection, headers=csrf, json={"title": "New conversation"}).json()
+    first, second = (f"{collection}/{item['id']}" for item in (one, two))
+    client.patch(second, headers=csrf, json={"title": "New conversation"}).raise_for_status()
+    question = "What is 100% routing?\n   Explain packet forwarding through this fictional course."
+    sent = client.post(first + "/messages", headers=csrf, json={"question": question}).json()
+    assert sent["conversation_title"].startswith("What is 100% routing? Explain")
+    assert len(sent["conversation_title"]) <= 64
+    send(client, csrf, second, "Preserve the explicitly assigned name")
+    assert client.get(second).json()["title"] == "New conversation"
+    assert [item["id"] for item in client.get(collection).json()["conversations"]] == [two["id"], one["id"]]
+    assert [item["id"] for item in client.get(collection, params={"q": "100% ROUTING"}).json()["conversations"]] == [one["id"]]
+    assert not client.get(collection, params={"q": "_"}).json()["conversations"]
+    alternate = create_course(client, csrf, code="NET311")
+    assert not client.get(endpoint(alternate), params={"q": "routing"}).json()["conversations"]
+
+
+def test_message_request_id_prevents_duplicate_turns(agent):
+    client, csrf, course, _ = agent
+    thread = create_thread(client, csrf, course)
+    other = create_thread(client, csrf, course)
+    message = {"question": "What course topics are recorded?", "request_id": str(uuid4())}
+    first = client.post(thread + "/messages", headers=csrf, json=message)
+    replay = client.post(thread + "/messages", headers=csrf, json=message)
+    assert first.status_code == replay.status_code == 201
+    assert first.json() == replay.json()
+    assert len(client.get(thread).json()["turns"]) == 1
+    assert client.post(thread + "/messages", headers=csrf, json={**message, "include_materials": True}).status_code == 409
+    assert client.post(other + "/messages", headers=csrf, json=message).status_code == 409

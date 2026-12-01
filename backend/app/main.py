@@ -11,7 +11,7 @@ from app.core.config import Settings
 from app.core.database import build_engine
 from app.integrations.lecturer_agent import LecturerAgentProvider, MockLecturerAgentProvider
 from app.integrations.ollama import OllamaLecturerAgentProvider
-from app.modules.lecturer.agent_routes import router as agent_router
+from app.modules.lecturer.agent_routes import AgentRequests, router as agent_router
 from app.modules.lecturer.course_routes import router as course_router
 from app.modules.lecturer.enrollment_routes import router as enrollment_router
 from app.modules.lecturer.material_routes import router as material_router
@@ -41,6 +41,7 @@ def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerA
         lifespan=lifespan,
     )
     application.state.settings = settings
+    application.state.agent_requests = AgentRequests()
     application.state.lecturer_provider = lecturer_provider
     if lecturer_provider is None and settings.ai_provider == "mock":
         application.state.lecturer_provider = MockLecturerAgentProvider()

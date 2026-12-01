@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+from threading import Event, Lock
 from typing import Annotated
 from uuid import UUID
 
@@ -10,7 +12,9 @@ from app.core.database import DbSession
 from app.core.identity import utc_now
 from app.integrations.lecturer_agent import ProviderStatus
 from app.modules.lecturer.agent_models import AgentConversation
-from app.modules.lecturer.agent_schemas import AgentWorkspace, AskAgent, ConversationDetail, ConversationTitle, ConversationView, TurnView
+from app.modules.lecturer.agent_schemas import (
+    AgentWorkspace, AskAgent, ConversationDetail, ConversationTitle, ConversationView, RetryAgent, TurnView,
+)
 from app.modules.lecturer.agent_service import history, provider_mode, provider_status, send_turn
 from app.modules.lecturer.course_routes import owned_course
 
@@ -18,6 +22,51 @@ from app.modules.lecturer.course_routes import owned_course
 router = APIRouter(prefix="/lecturer-agent", tags=["Central Lecturer Agent"])
 THREADS = "/courses/{course_id}/conversations"
 THREAD = THREADS + "/{conversation_id}"
+
+
+class AgentRequests:
+    """Track in-flight requests only within this application process."""
+
+    def __init__(self):
+        self._lock = Lock()
+        self._active: dict[tuple[str, str, UUID], tuple[Event, Event]] = {}
+
+    @contextmanager
+    def watch(self, key):
+        cancelled, finished = Event(), Event()
+        with self._lock:
+            if key in self._active:
+                raise HTTPException(409, "This request is already running.")
+            self._active[key] = (cancelled, finished)
+        try:
+            yield cancelled
+        finally:
+            with self._lock:
+                del self._active[key]
+                finished.set()
+
+    def cancel(self, key):
+        with self._lock:
+            active = self._active.get(key)
+            if active is None:
+                return
+            cancelled, finished = active
+            cancelled.set()
+        finished.wait(timeout=2)
+
+
+def answer_message(db, course, thread, body, request, *, retry_id=None):
+    state = request.app.state
+    if body.request_id is None:
+        return send_turn(db, course, thread, body, state.material_storage, state.lecturer_provider, request.is_disconnected)
+
+    key = (course.lecturer_id, thread.id, body.request_id)
+    with state.agent_requests.watch(key) as cancelled:
+        async def disconnected():
+            return cancelled.is_set() or await request.is_disconnected()
+
+        return send_turn(db, course, thread, body, state.material_storage, state.lecturer_provider,
+                         disconnected, retry_id=retry_id)
 
 
 def in_course(course, conversation_id=None):
@@ -42,10 +91,13 @@ def readiness(course_id: UUID, db: DbSession, lecturer: Lecturer, request: Reque
 
 @router.get(THREADS, response_model=AgentWorkspace)
 def list_conversations(course_id: UUID, db: DbSession, lecturer: Lecturer, request: Request,
-                       offset: Annotated[int, Query(ge=0)] = 0):
+                       offset: Annotated[int, Query(ge=0)] = 0,
+                       q: Annotated[str, Query(max_length=120)] = ""):
     course = owned_course(db, course_id, lecturer.user.id)
-    threads = db.scalars(select(AgentConversation).where(*in_course(course))
-                         .order_by(AgentConversation.updated_at.desc(), AgentConversation.id).offset(offset).limit(41)).all()
+    query = select(AgentConversation).where(*in_course(course))
+    if q.strip():
+        query = query.where(AgentConversation.title.icontains(q.strip(), autoescape=True))
+    threads = db.scalars(query.order_by(AgentConversation.updated_at.desc(), AgentConversation.id).offset(offset).limit(41)).all()
     return AgentWorkspace(provider=provider_mode(request.app.state.lecturer_provider), conversations=threads[:40],
                           next_offset=offset + 40 if len(threads) > 40 else None)
 
@@ -53,7 +105,9 @@ def list_conversations(course_id: UUID, db: DbSession, lecturer: Lecturer, reque
 @router.post(THREADS, response_model=ConversationView, status_code=201)
 def create_conversation(course_id: UUID, body: ConversationTitle, db: DbSession, lecturer: LecturerWrite):
     course = owned_course(db, course_id, lecturer.user.id)
-    thread = AgentConversation(course_id=course.id, lecturer_id=lecturer.user.id, title=body.title)
+    now = utc_now()
+    thread = AgentConversation(course_id=course.id, lecturer_id=lecturer.user.id, title=body.title,
+                               created_at=now, updated_at=now)
     db.add(thread)
     db.commit()
     return thread
@@ -90,5 +144,22 @@ def delete_conversation(course_id: UUID, conversation_id: UUID, db: DbSession, l
 def post_message(course_id: UUID, conversation_id: UUID, body: AskAgent, db: DbSession, lecturer: LecturerWrite, request: Request):
     course = owned_course(db, course_id, lecturer.user.id)
     thread = get_conversation(db, course, conversation_id)
-    return send_turn(db, course, thread, body, request.app.state.material_storage,
-                     request.app.state.lecturer_provider, request.is_disconnected)
+    return answer_message(db, course, thread, body, request)
+
+
+@router.post(THREAD + "/requests/{request_id}/cancel", status_code=204)
+def cancel_message(course_id: UUID, conversation_id: UUID, request_id: UUID, db: DbSession,
+                   lecturer: LecturerWrite, request: Request):
+    course = owned_course(db, course_id, lecturer.user.id)
+    thread = get_conversation(db, course, conversation_id)
+    key = (lecturer.user.id, thread.id, request_id)
+    db.rollback()
+    request.app.state.agent_requests.cancel(key)
+    return Response(status_code=204)
+
+@router.post(THREAD + "/messages/{turn_id}/retry", response_model=TurnView)
+def retry_message(course_id: UUID, conversation_id: UUID, turn_id: UUID, body: RetryAgent,
+                  db: DbSession, lecturer: LecturerWrite, request: Request):
+    course = owned_course(db, course_id, lecturer.user.id)
+    thread = get_conversation(db, course, conversation_id)
+    return answer_message(db, course, thread, body, request, retry_id=str(turn_id))

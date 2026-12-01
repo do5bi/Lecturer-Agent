@@ -1,8 +1,9 @@
 import json
 from threading import Event
+from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 
-from anyio import Event as AsyncEvent, create_task_group, run
+from anyio import Event as AsyncEvent, create_task_group, run, sleep_forever
 from fastapi.testclient import TestClient
 import httpx2 as httpx
 from pydantic import ValidationError
@@ -305,3 +306,75 @@ def test_simultaneous_requests_do_not_lose_the_first_answer(store):
         assert [turn["question"] for turn in client.get(history).json()["turns"]] == ["First question"]
         assert send("Retry later").status_code == 201
         assert len(client.get(history).json()["turns"]) == 2
+
+
+
+def test_retry_replaces_latest_failed_reply_and_preserves_material_preference(store):
+    settings, _ = store
+    online = False
+    calls = []
+
+    def handler(outgoing):
+        if not online:
+            raise httpx.ConnectError("Fixture offline", request=outgoing)
+        if outgoing.url.path == "/api/tags":
+            return httpx.Response(200, json=AVAILABLE)
+        context = json.loads(json.loads(outgoing.content)["messages"][1]["content"])
+        calls.append(context)
+        return completed(json.dumps(payload("Verified course response.", [context["sources"][0]["id"]])))
+
+    with TestClient(create_app(settings, lecturer_provider=provider(handler))) as client:
+        csrf = login(client)
+        course = create_course(client, csrf)
+        collection = f"/api/v1/lecturer-agent/courses/{course['id']}/conversations"
+        thread = client.post(collection, headers=csrf, json={"title": "New conversation"}).json()
+        path = f"{collection}/{thread['id']}"
+        first = client.post(path + "/messages", headers=csrf,
+                            json={"question": "Explain the routing topic", "include_materials": True}).json()
+        assert first["answer"]["failure_code"] == "offline"
+        retry = f"{path}/messages/{first['id']}/retry"
+        body = {"request_id": str(uuid4())}
+        assert client.post(retry, json=body).status_code == 403
+        online = True
+        replaced = client.post(retry, headers=csrf, json=body)
+        replay = client.post(retry, headers=csrf, json=body)
+        assert replaced.status_code == replay.status_code == 200
+        turn = replaced.json()
+        assert turn["id"] == replay.json()["id"] == first["id"]
+        assert turn["include_materials"] and turn["answer"]["mode"] == "model"
+        assert len(calls) == 1 and calls[0]["recent_turns"] == []
+        assert client.post(retry, headers=csrf, json={"request_id": str(uuid4())}).status_code == 409
+        assert len(client.get(path).json()["turns"]) == 1
+
+
+
+def test_explicit_cancellation_checks_scope_and_does_not_persist_turn(store):
+    settings, _ = store
+    started = Event()
+
+    async def handler(outgoing):
+        if outgoing.url.path == "/api/tags":
+            return httpx.Response(200, json=AVAILABLE)
+        started.set()
+        await sleep_forever()
+
+    with TestClient(create_app(settings, lecturer_provider=provider(handler))) as client:
+        csrf = login(client)
+        course = create_course(client, csrf)
+        other = create_course(client, csrf, code="NET311")
+        prefix = "/api/v1/lecturer-agent/courses/"
+        route = prefix + course["id"] + "/conversations"
+        thread = client.post(route, headers=csrf, json={"title": "Cancellation test"}).json()["id"]
+        request_id = str(uuid4())
+        url = f"{route}/{thread}"
+        cancel = f"/{thread}/requests/{request_id}/cancel"
+        body = {"question": "Explain routing", "request_id": request_id}
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(client.post, url + "/messages", headers=csrf, json=body)
+            assert started.wait(5)
+            assert client.post(route + cancel).status_code == 403
+            assert client.post(prefix + other["id"] + "/conversations" + cancel, headers=csrf).status_code == 404
+            assert client.post(route + cancel, headers=csrf).status_code == 204
+            assert pending.result(timeout=5).status_code == 499
+        assert client.get(url).json()["turns"] == []
+        assert client.get(prefix + course["id"] + "/status").json()["state"] == "ready"

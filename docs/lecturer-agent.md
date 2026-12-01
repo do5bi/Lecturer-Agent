@@ -10,6 +10,14 @@ The agent is a Module 1 workspace for lecturer-owned courses. Conversations and 
 4. Send scoped context to Ollama as a structured user message. Keep trusted instructions in a separate system message. Request a schema for `answer`, `citation_ids`, `insufficient_evidence` and `limitations`. Validate the result before displaying or persisting it. The backend maps short model citation labels to current evidence IDs, with one controlled retry for invalid citations or a missing Arabic response. Safe evidence results remain available on failure.
 5. Persist the turn and use a revision check so simultaneous sends cannot interleave. Deleting a conversation also deletes its turns. Document excerpts are retrieved through versioned references and omitted from persisted evidence snapshots. Replaced, moved and deleted documents no longer appear in history for the old course or version.
 
+## Conversation workspace
+
+The first submitted question supplies a short title for a new conversation. Lecturer-assigned titles take precedence. Search matches conversation titles within the selected course and keeps recent activity first. Unsent drafts remain in memory when you open a different conversation in the same course. Enter sends and Shift+Enter adds a new line.
+
+A request identifier lets the browser replay a send without duplicating a stored turn. A deliberate retry replaces the latest failed reply in place, using the original material-search preference and current permissions. Cancelling signals the active backend request and closes the browser request. Cancellation is scoped to the current API process. A response already saved at cancellation time remains available in history. The agent waits for a complete, validated reply before displaying it.
+
+Model Markdown is rendered as text and formatting. Embedded HTML, destinations and images are excluded. Source links come from the authorized evidence returned by the API. The workspace groups cited sources separately from other retrieved evidence and identifies gaps when the available records are insufficient.
+
 ## Ollama on Windows
 
 Phase 4.4 uses the existing Ollama runtime and the installed `qwen3:4b` model by default. The application performs no model downloads and uses no API keys or cloud models. The browser connects only to the Lecturer Agent API. The backend accepts a loopback HTTP origin, disables proxies and redirects, and checks the configured model against locally installed tags.
@@ -71,7 +79,7 @@ From the backend directory run `uv run --locked --managed-python pytest -q`, `uv
 
 From the frontend directory run `npm.cmd run build`. In a test course, create a conversation, ask about course topics or policies, reload, and continue it. Upload fictional material and verify evidence only appears when the material checkbox is selected. Verify PDF previews and Office downloads follow the existing permissions. Repeat in both themes at 1920 × 1080, 1440 × 900, 834 × 1112 and 390 × 844. Keep browser artifacts in `.local`.
 
-Run the automated Agent browser smoke test from the repository root with `node frontend/tests/agent-browser.mjs` after building the frontend. It uses the existing Playwright MCP installation under `.local/design-toolkit` and a temporary fictional database. Set `PLAYWRIGHT_MCP_CLI` to use an existing MCP CLI at a different path, and `PLAYWRIGHT_BROWSER` to select an installed browser other than Edge. Ports 8012 and 5182 must be available. Add `--ollama-fixture` to exercise deterministic Ollama responses, bilingual rendering, offline behavior and retry. The fixture does not call the installed model. For actual inference, run the opt-in script from `backend`:
+Run the automated Agent browser smoke test from the repository root with `node frontend/tests/agent-browser.mjs` after building the frontend. It uses the existing Playwright MCP installation under `.local/design-toolkit` and a temporary fictional database. Set `PLAYWRIGHT_MCP_CLI` to use an existing MCP CLI at a different path, and `PLAYWRIGHT_BROWSER` to select an installed browser other than Edge. Ports 8012 and 5182 must be available. Add `--ollama-fixture` to exercise deterministic Ollama responses, bilingual rendering, Markdown rendering, cancellation, offline recovery and retry. Set `LECTURER_AGENT_BROWSER_OUTPUT` to an ignored directory to preserve locally generated screenshots. The fixture does not call the installed model. For actual inference, run the opt-in script from `backend`:
 
 ```powershell
 $env:PYTHONPATH = '.'
