@@ -10,6 +10,7 @@ export function useSession() {
   const [session, setSession] = useState<BrowserSession | null>(null)
   const [loading, setLoading] = useState(true)
   const [sessionError, setSessionError] = useState('')
+  const [sessionNotice, setSessionNotice] = useState('')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export function useSession() {
       method: 'POST', headers: { 'X-Lecturer-Request': '1' }, body: JSON.stringify({ email, password }),
     })
     setSessionError('')
+    setSessionNotice('')
     setSession(value)
   }
 
@@ -53,5 +55,15 @@ export function useSession() {
     setAttempt(current => current + 1)
   }
 
-  return { session, loading, sessionError, signIn, signOut, retry }
+  function updateProfile(user: BrowserSession['user']) {
+    setSession(current => current && current.user.id === user.id ? { ...current, user } : current)
+  }
+
+  function passwordChanged() {
+    setSession(null)
+    setSessionError('')
+    setSessionNotice('Password changed. Sign in with your new password.')
+  }
+
+  return { session, loading, sessionError, sessionNotice, signIn, signOut, retry, updateProfile, passwordChanged }
 }
