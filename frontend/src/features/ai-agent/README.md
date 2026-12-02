@@ -1,3 +1,3 @@
 # Module 3 · AI Agent & Intelligence
 
-Reserved for this module's feature routes and components in the shared frontend.
+Embed `StudentAgent` from this directory using an authorized course ID, the current session CSRF token, and a trusted activity context ID. See [Student Agent integration](../../../../docs/student-agent.md) for APIs, fixtures and demo setup.

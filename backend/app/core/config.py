@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./.local/data/lecturer-agent.sqlite3"
     session_cookie_secure: bool = False
     ai_provider: Literal["", "disabled", "mock", "ollama"] = "ollama"
+    student_agent_demo: bool = False
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b"
     ollama_timeout_seconds: float = Field(default=120, ge=1, le=300)

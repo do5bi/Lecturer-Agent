@@ -1,0 +1,122 @@
+from anyio import fail_after, from_thread
+from fastapi import HTTPException, Request
+from pydantic import ValidationError
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app.api.auth import Identity
+from app.core.identity import UserSession, utc_now
+from app.integrations.ollama import OllamaFailure
+from app.modules.ai_agent.contracts import StudentAgentContracts
+from app.modules.ai_agent.models import Conversation, Preferences, Turn
+from app.modules.ai_agent.policy import resolve_policy
+from app.modules.ai_agent.provider import StudentPrompt, StudentProvider, StudentReply
+from app.modules.ai_agent.retrieval import retrieve, sources_current
+from app.modules.ai_agent.schemas import MessageInput, TurnView
+from app.modules.ai_agent.service import active_agent
+from app.modules.lecturer.policy_schemas import Assistance
+
+
+def owned_conversation(db: Session, agent_id: str, conversation_id: str) -> Conversation:
+    item = db.scalar(select(Conversation).where(Conversation.id == conversation_id,
+                                               Conversation.agent_id == agent_id))
+    if item is None:
+        raise HTTPException(404, "Conversation not found.")
+    return item
+
+
+def turn_view(db, course, enrollment, contracts, turn: Turn, context, policy) -> TurnView:
+    visible = (
+        turn.activity == context.activity and turn.context_revision == context.revision
+        and turn.policy_revision == policy.revision
+        and sources_current(db, course, enrollment, contracts, turn.source_refs)
+    )
+    reply = StudentReply.model_validate(turn.reply) if visible else None
+    citations = [ref for ref in turn.source_refs if reply and ref["id"] in reply.citation_ids]
+    return TurnView(id=turn.id, question=turn.question, reply=reply, citations=citations, created_at=turn.created_at)
+
+
+async def generate(provider: StudentProvider, prompt: StudentPrompt, timeout: float) -> StudentReply:
+    with fail_after(timeout):
+        return StudentReply.model_validate(await provider.respond(prompt))
+
+
+def send_message(db: Session, request: Request, student: Identity, course_id: str,
+                 conversation_id: str, body: MessageInput) -> TurnView:
+    student_id, session_key = student.user.id, student.session.token_hash
+    contracts: StudentAgentContracts = request.app.state.student_contracts
+    agent, enrollment, course = active_agent(db, student_id, course_id)
+    conversation = owned_conversation(db, agent.id, conversation_id)
+    enrollment_revision = enrollment.updated_at
+    context_id, revision, agent_id = conversation.context_id, conversation.revision, agent.id
+    context, policy = resolve_policy(db, enrollment, course, contracts, context_id)
+    policy_revision = policy.revision
+    previous = db.scalar(select(Turn).where(Turn.conversation_id == conversation_id,
+                                           Turn.request_id == str(body.request_id)))
+    if previous is not None:
+        if previous.question != body.message:
+            raise HTTPException(409, "This request ID belongs to a different message.")
+        return turn_view(db, course, enrollment, contracts, previous, context, policy)
+
+    sources = []
+    if policy.effective.level == Assistance.CONCEPTUAL:
+        reply = StudentReply(answer="Identify the underlying concept and describe it in your own words before applying it.",
+                             insufficient_evidence=True, provenance="deterministic")
+    elif policy.effective.level == Assistance.HINTS:
+        reply = StudentReply(answer="Write down what is given and identify the first step you can justify from your course notes.",
+                             insufficient_evidence=True, provenance="deterministic")
+    else:
+        provider = request.app.state.student_provider
+        if provider is None:
+            raise HTTPException(503, "The student AI provider is unavailable.")
+        sources = retrieve(db, course, enrollment, contracts, request.app.state.material_storage, body.message)
+        if not sources:
+            reply = StudentReply(answer="No matching course evidence was available.", insufficient_evidence=True,
+                                 provenance="deterministic")
+        else:
+            preferences = db.get(Preferences, agent_id)
+            previous_questions = db.scalars(select(Turn.question).where(
+                Turn.conversation_id == conversation_id, Turn.activity == context.activity,
+                Turn.context_revision == context.revision, Turn.policy_revision == policy_revision,
+            ).order_by(Turn.id.desc()).limit(3)).all()
+            prompt = StudentPrompt(course_id=course_id, question=body.message,
+                                   sources=tuple(item.evidence for item in sources),
+                                   history=tuple(text[:500] for text in reversed(previous_questions)),
+                                   preference=preferences.study_style if preferences else None)
+            db.rollback()
+            try:
+                reply = from_thread.run(generate, provider, prompt, request.app.state.settings.ollama_timeout_seconds)
+            except (OllamaFailure, TimeoutError, ValidationError) as exc:
+                code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
+                raise HTTPException(code, "The student AI provider could not return a validated answer.") from None
+            if (not set(reply.citation_ids) <= {item.evidence.id for item in sources}
+                    or not reply.citation_ids and not reply.insufficient_evidence):
+                raise HTTPException(503, "The student AI provider returned unverified citations.")
+
+    refs = [item.evidence.model_dump(exclude={"excerpt"}) | {"revision": item.revision} for item in sources]
+    # Serialize sends and fail a stale send before disclosing or saving its reply.
+    row = db.execute(update(Conversation).where(
+        Conversation.id == conversation_id, Conversation.agent_id == agent_id, Conversation.revision == revision,
+    ).values(revision=revision + 1)).rowcount
+    if not row:
+        raise HTTPException(409, "The conversation changed. Refresh and retry.")
+    agent, enrollment, course = active_agent(db, student_id, course_id)
+    valid_session = db.scalar(select(UserSession.token_hash).where(
+        UserSession.token_hash == session_key, UserSession.user_id == student_id, UserSession.expires_at > utc_now(),
+    ))
+    if valid_session is None:
+        raise HTTPException(401, "Sign in to continue.")
+    latest, current_policy = resolve_policy(db, enrollment, course, contracts, context_id)
+    if (enrollment.updated_at != enrollment_revision or latest != context
+            or current_policy.revision != policy_revision
+            or current_policy.effective.level != policy.effective.level
+            or not sources_current(db, course, enrollment, contracts, refs)):
+        raise HTTPException(409, "Course context changed. Retry the message.")
+    turn = Turn(conversation_id=conversation_id, request_id=str(body.request_id), question=body.message,
+                reply=reply.model_dump(mode="json"), activity=context.activity, context_revision=context.revision,
+                policy_revision=policy_revision, source_refs=refs)
+    db.add(turn)
+    db.flush()
+    result = turn_view(db, course, enrollment, contracts, turn, latest, current_policy)
+    db.commit()
+    return result
