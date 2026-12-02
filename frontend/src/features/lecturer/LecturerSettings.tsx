@@ -75,7 +75,7 @@ export function SaveFeedback({ message }: { message?: string }) {
   </span>
 }
 
-function PasswordField({ name, label, current = false, help }: {
+export function PasswordField({ name, label, current = false, help }: {
   name: string; label: string; current?: boolean; help?: string
 }) {
   const id = useId()

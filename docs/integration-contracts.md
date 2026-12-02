@@ -1,13 +1,13 @@
 # Shared integration contracts
 
-This document proposes team conventions. The shared foundation exposes `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. Phases 3.1–3.3 implement lecturer course, authentication, materials, and enrollment endpoints documented below. Other academic routes and events are proposed.
+This document records the implemented Module 1 API and the proposed contracts for Modules 2–4. The shared app exposes `GET /api/v1/health`, `GET /api/v1/openapi.json`, and Swagger at `/docs`. For fetched branch status, remaining decisions, data ownership and a proposed integration order, see [Module 1 integration readiness](module-1-integration-readiness.md).
 
 ## Application boundaries and ownership
 
 | Owner | Frontend | Backend | Authoritative data |
 | --- | --- | --- | --- |
 | Shared foundation | `src/app` | `app/core`, `app/api`, `app/integrations` | Shared users and sessions; proposed integration identity |
-| 1 · Lecturer Management | `src/features/lecturer` | `app/modules/lecturer` | Courses, enrollments, objectives, topics, material permissions, missions and assignments, assistance policies, recommendation decisions, lecturer activity |
+| 1 · Lecturer Management | `src/features/lecturer` | `app/modules/lecturer` | Courses, enrollments, objectives, topics, materials, missions, effective policies, private lecturer AI conversations, recommendation decisions, notifications, preferences |
 | 2 · Student Learning | `src/features/student` | `app/modules/student` | Student learning activity, submissions, and student-facing workflow |
 | 3 · AI Agent & Intelligence | `src/features/ai-agent` | `app/modules/ai_agent` | Student-agent conversations, learning memory, original AI evidence and generated proposals |
 | 4 · Learning Analytics | `src/features/analytics` | `app/modules/analytics` | Mastery estimates, aggregates, and intervention outcomes |
@@ -16,15 +16,19 @@ Use module services for cross-module operations. Reference shared IDs and disclo
 
 ## Authentication and browser routing
 
-Proposed browser authentication uses expiring server-side sessions, an HttpOnly cookie with Secure on HTTPS deployments and SameSite=Lax, and CSRF protection for mutations. Store password hashes using Argon2id. Resolve the caller server-side and enforce both role and course membership or ownership for every course-scoped operation. Use scoped service credentials for integration requests. Derive service identity from authentication and verify authorization for each supplied course and subject. The foundation health endpoint is public and returns no record or configuration details.
+The browser uses expiring server-side sessions, an HttpOnly cookie with Secure on HTTPS deployments and SameSite=Lax, and CSRF protection for authenticated mutations. Password hashes use Argon2id. The existing lecturer API derives the caller and role from the session, then verifies course ownership for course-scoped operations. The public foundation health endpoint returns service and database availability only.
 
-Use one frontend router and shared shell. Reserve `/lecturer/*` and `/student/*` for their respective experiences. Agent and analytics views appear within the owning role experience and reuse shared modules. Route guards control navigation. The API enforces access independently.
+Student APIs must check active enrollment and object visibility server-side. Scoped service credentials remain proposed for service integrations. Derive the service identity from authentication and verify authorization for each supplied course and subject.
+
+The current frontend entry mounts the lecturer workspace directly and keeps lecturer routes under `/lecturer/*`. Reserve `/student/*` for the proposed student experience. Agree on a shared app entry and role routing before integration. Agent and analytics views belong inside the authorized role experience. Frontend route guards control navigation and the API enforces access independently.
 
 ## HTTP and events
 
-Use `/api/v1`, JSON, Pydantic request and response models, stable opaque IDs, and RFC 3339 UTC timestamps. Document payloads and response codes in OpenAPI. Agree on a shared error envelope before implementing academic endpoints. Use explicit status codes for authentication, authorization, validation, conflicts, and temporary failures. Use cursor pagination for growing feeds.
+Current JSON routes use `/api/v1`, Pydantic contracts, opaque IDs and RFC 3339 UTC timestamps. Failures use HTTP status and a `detail` field. Validation failures return a list of field issues with `loc`, `msg` and `type`. Other HTTP errors generally return a message. Courses, materials, enrollments, missions and recommendations are unpaginated. Conversation lists and notification history use offset pagination, and conversation history uses a `before` sequence value.
 
-The event envelope contains `event_id`, `schema_version`, `type`, `occurred_at`, `course_id`, and a typed `payload`. Authenticate sources, deduplicate by source and event ID, and commit outgoing events alongside the academic change they describe. Receivers use identifiers and revision numbers to handle retries. Demo records carry `provenance: demo`. Live estimates retain measurement source and observation time.
+At the merged Phase 4.6 baseline, Swagger returned HTTP 200 and OpenAPI exposed 51 paths and 67 operations. Several secured workspace, conversation and recommendation operations advertised only success and validation while also returning authorization, conflict or provider errors. The material file response omitted media content metadata. Check the running API and documented runtime behavior before using generated clients. Preserve existing response shapes and agree on bounded paging for new feeds.
+
+The proposed event envelope contains `event_id`, `schema_version`, `type`, `occurred_at`, `course_id`, and a typed `payload`. The lecturer inbox is independent of service events. Authenticate sources, deduplicate by source and event ID, and commit outgoing events alongside the academic change they describe. Receivers use identifiers and revision numbers to handle retries. Demo records carry `provenance: demo`. Live estimates retain measurement source and observation time.
 
 | Direction | Proposed interface | Payload and access |
 | --- | --- | --- |
@@ -69,7 +73,7 @@ Course routes require an active lecturer role. Client-supplied lecturer IDs are 
 
 Revision `0002_courses` extends `0001_baseline` with shared `users` and `user_sessions`, and Module 1-owned `courses`, `course_topics`, and `learning_objectives`. The course owner and child parent IDs are foreign keys. Courses use checked archive state and per-owner offering uniqueness. Topics and objectives retain their records and timestamps on archive. All API timestamps are UTC. Downgrading this revision drops these tables. Apply revisions forward to working databases.
 
-Other modules should use the shared user IDs and session contract. A student-facing course view must enforce active enrollment through its own scoped projection. The lecturer course API is reserved for owners. AI and analytics integrations should consume authorized course and objective metadata by ID when their scoped interfaces are implemented. The workspace uses the seeded NET302 ID to scope its fictional analytics.
+Other modules should use the shared user IDs and session contract. A student-facing course view must enforce active enrollment through its own scoped projection. The lecturer course API is reserved for owners. AI and analytics integrations should consume authorized course and objective metadata by ID when their scoped interfaces are implemented. The development seed creates fictional course and roster records. The application exposes operational counts without learning analytics.
 
 ## Implemented lecturer materials API
 
@@ -155,7 +159,7 @@ Migration `0007_lecturer_agent` adds private conversations, turns and versioned 
 
 ## Implemented Teaching Decision Desk
 
-Module 1 owns lecturer recommendation identities, review transitions, and their optional validated analysis cache. The /api/v1/courses/{course_id}/recommendations routes require course ownership and CSRF on mutations. They do not accept analytics from unverified sources. The deterministic desk reports analytics availability separately and never infers individual progress from enrollment. Future analytics-dependent rules should use an authorized projection from the owning module and apply agreed cohort and privacy safeguards. See [Teaching recommendations](teaching-recommendations.md) for the implemented rule catalog, API, and migration.
+Module 1 owns lecturer recommendation identities, review transitions, and their optional validated analysis cache. The /api/v1/courses/{course_id}/recommendations routes require course ownership and CSRF on mutations. They do not accept analytics from unverified sources. The deterministic desk reports analytics availability separately and never infers individual progress from enrollment. After a condition resolves, or while its course is archived, records retain the saved state and transitions. The detail shows a generic explanation and course-level link in place of the original condition description, evidence and item-specific links. Future analytics-dependent rules should use an authorized projection from the owning module and apply agreed cohort and privacy safeguards. See [Teaching recommendations](teaching-recommendations.md) for the implemented rule catalog, API, and migration.
 
 ## Implemented lecturer notifications and settings
 

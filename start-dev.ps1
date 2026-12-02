@@ -77,7 +77,7 @@ New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 $api = $null
 $web = $null
 try {
-    $apiArguments = '-m uvicorn app.main:app --host 127.0.0.1 --port 8000 --loop asyncio --http h11'
+    $apiArguments = '-m uvicorn app.main:app --host 127.0.0.1 --port 8000 --loop asyncio --http h11 --no-access-log'
     $api = Start-DevService $python $apiArguments $backend 'api'
     Wait-ForResponse $api "$apiUrl/api/v1/health" $validateHealth
 

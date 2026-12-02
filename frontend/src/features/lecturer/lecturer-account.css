@@ -8,8 +8,8 @@
 .account-form, .account-profile { display: grid; min-width: 0; gap: 12px; margin: 0; }
 .account-profile { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .account-profile dd { margin: 4px 0 0; font-size: .875rem; overflow-wrap: anywhere; }
-.account-form label, .account-profile dt, .inbox-toolbar label { display: grid; gap: 5px; color: var(--muted); font-size: .8125rem; font-weight: 700; }
-.account-form input, .inbox-toolbar select { width: 100%; min-width: 0; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: 500 .875rem var(--sans); }
+.account-form label, .account-password > label, .account-profile dt, .inbox-toolbar label { display: grid; gap: 5px; color: var(--muted); font-size: .8125rem; font-weight: 700; }
+.account-form input, .account-password-input > input, .inbox-toolbar select { width: 100%; min-width: 0; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: 500 .875rem var(--sans); }
 .account-form .account-help { margin: 5px 0 0; font-size: .8125rem; }
 .account-readonly { border-top: 1px solid var(--line); padding-top: 8px; }
 .account-readonly > p { margin: 0 0 7px; font-size: .75rem; font-weight: 650; }

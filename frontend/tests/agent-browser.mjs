@@ -8,6 +8,7 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { verifyAudit, verifyAuditTabs } from './final-audit-browser.mjs'
 import { verifyRecommendations } from './recommendation-browser.mjs'
 import { captureBefore, verifyNotifications } from './notifications-browser.mjs'
 
@@ -195,7 +196,11 @@ try {
     return result
   }
 
-  if (process.argv.includes('--notifications-before')) {
+  if (process.argv.includes('--final-audit')) {
+    await verifyAudit({ web, run, mcp, password: settings.LECTURER_AGENT_DEV_PASSWORD, course, alternate })
+  } else if (process.argv.includes('--audit-tabs')) {
+    await verifyAuditTabs({ web, run, course })
+  } else if (process.argv.includes('--notifications-before')) {
     await captureBefore({ web, run, mcp })
   } else if (process.argv.includes('--notifications')) {
     await verifyNotifications({ api, web, course, alternate, headers, password: settings.LECTURER_AGENT_DEV_PASSWORD, run, mcp })

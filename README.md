@@ -35,7 +35,7 @@ uv run --locked --managed-python python -m app.seed_development
 
 Choose a local password of 12–128 characters when prompted and sign in as `lecturer@example.test` at the frontend URL. For noninteractive setup, pass the password through the process-only `LECTURER_AGENT_DEV_PASSWORD` environment variable. Keep that value out of Git. Rerunning the seed preserves the existing password, course edits, and archive states.
 
-Course Management persists courses, weekly topics, and learning objectives in SQLite. The demo login is for local development. Keep the application on loopback until deployment access controls and rate limits are configured.
+Course Management persists courses, weekly topics, and learning objectives in SQLite. The demo login is for local development. Keep the application on loopback until deployment access controls and rate limits are configured. The local launcher disables raw access logging. Redact query strings at the production ingress to protect private searches.
 
 ## Start both services on Windows
 
@@ -45,7 +45,7 @@ After completing the one-time setup above, run this from the repository root:
 .\start-dev.ps1
 ```
 
-The script starts Uvicorn and Vite in the background, checks the direct API and database, checks the frontend page and proxied API, and leaves both services running. It writes stdout and stderr under `.local/dev-logs/`. If either port is already occupied, the script reports the conflict. Check the owner with `Get-NetTCPConnection -LocalPort 5173,8000 -State Listen` before stopping an existing server.
+The script starts Uvicorn and Vite in the background, checks the direct API and database, checks the frontend page and proxied API, and leaves both services running. It writes startup and error output under `.local/dev-logs/`. If either port is already occupied, the script reports the conflict. Check the owner with `Get-NetTCPConnection -LocalPort 5173,8000 -State Listen` before stopping an existing server.
 
 ## Local URLs
 
@@ -56,7 +56,7 @@ The script starts Uvicorn and Vite in the background, checks the direct API and 
 | API health | http://127.0.0.1:8000/api/v1/health |
 | OpenAPI | http://127.0.0.1:8000/api/v1/openapi.json |
 
-Health returns HTTP 200 with `{"status":"ok","database":"reachable"}` when a database query succeeds. Check the frontend for its connected state, then open Swagger and run **GET /api/v1/health**. Swagger loads UI assets from a CDN.
+Health returns HTTP 200 with `{"status":"ok","database":"reachable"}` when a database query succeeds. Open Swagger and run **GET /api/v1/health** or check the proxied health endpoint at the frontend origin. Swagger loads UI assets from a CDN.
 
 ## Checks
 
@@ -77,7 +77,7 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses course records and presents the evidence-based Teaching Decision Desk. Appearance preferences are stored in the browser. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing AI enforcement and live analytics remain later milestones.
+The lecturer overview uses course records and presents the evidence-based Teaching Decision Desk. Appearance preferences are stored per lecturer account. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing AI enforcement and live analytics remain later milestones.
 
 ## Learning Materials
 
