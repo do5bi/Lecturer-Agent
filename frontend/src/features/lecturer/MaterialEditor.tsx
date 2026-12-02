@@ -78,7 +78,7 @@ function MaterialForm({ material, courses, csrf, onSaved }: {
     {!activeCourses.length && <p className="course-notice">Create or restore a course before uploading a file.</p>}
     {error && <p className="course-error" role="alert">{error}</p>}
     <div className="form-actions">
-      <button className="button primary-button" disabled={busy || blocked}><Check size={16} aria-hidden="true" />{busy ? 'Saving…' : material ? 'Save changes' : 'Upload material'}</button>
+      <button className="button primary-button" disabled={busy || blocked || !!fileIssue}><Check size={16} aria-hidden="true" />{busy ? 'Saving…' : material ? 'Save changes' : 'Upload material'}</button>
       <WorkspaceLink className="button secondary-button" href={courseId ? materialsFor(courseId, validTopicId || undefined) : materialsPath}>Cancel</WorkspaceLink>
     </div>
   </form>

@@ -1,7 +1,9 @@
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from hashlib import sha256
 from secrets import compare_digest, token_urlsafe
+from threading import BoundedSemaphore
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
@@ -20,6 +22,17 @@ SESSION_SECONDS = 8 * 60 * 60
 SESSION_COOKIE = APIKeyCookie(name=COOKIE_NAME, auto_error=False, description="HttpOnly session from the login endpoint.")
 passwords = PasswordHash.recommended()
 dummy_password_hash = passwords.hash(token_urlsafe(32))
+password_work_slots = BoundedSemaphore(2)
+
+
+@contextmanager
+def password_work():
+    if not password_work_slots.acquire(blocking=False):
+        raise HTTPException(429, "Password verification is busy. Try again shortly.", headers={"Retry-After": "1"})
+    try:
+        yield
+    finally:
+        password_work_slots.release()
 
 
 def token_digest(token: str) -> str:
@@ -117,9 +130,10 @@ def login(
     if login_request != "1":
         raise HTTPException(403, "The login request header is missing or invalid.")
     user = db.scalar(select(User).where(User.email == body.email))
-    valid, refresh_hash = passwords.verify_and_update(
-        body.password.get_secret_value(), user.password_hash if user else dummy_password_hash,
-    )
+    with password_work():
+        valid, refresh_hash = passwords.verify_and_update(
+            body.password.get_secret_value(), user.password_hash if user else dummy_password_hash,
+        )
     if not valid or user is None or not user.is_active:
         raise HTTPException(401, "Email or password is incorrect.")
 

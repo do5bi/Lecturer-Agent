@@ -91,7 +91,7 @@ def readiness(course_id: UUID, db: DbSession, lecturer: Lecturer, request: Reque
 
 @router.get(THREADS, response_model=AgentWorkspace)
 def list_conversations(course_id: UUID, db: DbSession, lecturer: Lecturer, request: Request,
-                       offset: Annotated[int, Query(ge=0)] = 0,
+                       offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
                        q: Annotated[str, Query(max_length=120)] = ""):
     course = owned_course(db, course_id, lecturer.user.id)
     query = select(AgentConversation).where(*in_course(course))
@@ -115,7 +115,7 @@ def create_conversation(course_id: UUID, body: ConversationTitle, db: DbSession,
 
 @router.get(THREAD, response_model=ConversationDetail)
 def conversation_history(course_id: UUID, conversation_id: UUID, db: DbSession, lecturer: Lecturer,
-                         before: Annotated[int | None, Query(ge=1)] = None):
+                         before: Annotated[int | None, Query(ge=1, le=2**63 - 1)] = None):
     course = owned_course(db, course_id, lecturer.user.id)
     return history(db, get_conversation(db, course, conversation_id), before, 30)
 

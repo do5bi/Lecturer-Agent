@@ -67,15 +67,12 @@ def create_app(settings: Settings | None = None, *, lecturer_provider: LecturerA
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    application.include_router(auth_router, prefix="/api/v1")
-    application.include_router(course_router, prefix="/api/v1")
+    # Allow full valid JSON fields even when clients escape supplementary Unicode.
+    for json_router in (auth_router, course_router, enrollment_router, mission_router, policy_router,
+                        recommendation_router, agent_router, workspace_router):
+        application.include_router(json_router, prefix="/api/v1", max_body_size=256 * 1024)
+    # Material writes use a separate authenticated streaming limit for multipart data.
     application.include_router(material_router, prefix="/api/v1")
-    application.include_router(enrollment_router, prefix="/api/v1")
-    application.include_router(mission_router, prefix="/api/v1")
-    application.include_router(policy_router, prefix="/api/v1")
-    application.include_router(recommendation_router, prefix="/api/v1")
-    application.include_router(agent_router, prefix="/api/v1")
-    application.include_router(workspace_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     return application
 

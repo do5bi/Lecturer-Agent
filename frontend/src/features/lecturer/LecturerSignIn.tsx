@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, LockKeyhole, Network } from 'lucide-react'
 import { errorMessage } from '../../app/api'
+import { PasswordField } from './LecturerSettings'
 
 export function LecturerSignIn({ signIn, loading, notice, retry }: {
   signIn: (email: string, password: string) => Promise<void>
@@ -34,7 +35,7 @@ export function LecturerSignIn({ signIn, loading, notice, retry }: {
         {notice && <div className="course-notice" role="status"><span>{notice}</span>{retry && <button className="plain-button" type="button" onClick={retry}>Check again</button>}</div>}
         <form className="course-form" onSubmit={submit}>
           <label className="course-field"><span>Email address</span><input type="email" name="email" autoComplete="username" required maxLength={254} /></label>
-          <label className="course-field"><span>Password</span><input type="password" name="password" autoComplete="current-password" required maxLength={128} /></label>
+          <PasswordField name="password" label="Password" current />
           {error && <p className="course-error" role="alert">{error}</p>}
           <button className="button primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={16} /></button>
         </form>

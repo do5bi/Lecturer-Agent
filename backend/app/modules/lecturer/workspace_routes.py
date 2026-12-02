@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from sqlalchemy import delete, func, select, update
 
-from app.api.auth import COOKIE_NAME, IdentityView, Lecturer, LecturerWrite, passwords
+from app.api.auth import COOKIE_NAME, IdentityView, Lecturer, LecturerWrite, password_work, passwords
 from app.core.database import DbSession
 from app.core.identity import User, UserSession, utc_now
 from app.modules.lecturer.course_models import Course
@@ -46,7 +46,7 @@ def get_unread(db: DbSession, lecturer_id: str) -> UnreadCount:
 @router.get("/notifications")
 def list_notifications(
     db: DbSession, lecturer: Lecturer, unread: bool = False, category: Category | None = None,
-    course_id: UUID | None = None, offset: Annotated[int, Query(ge=0)] = 0,
+    course_id: UUID | None = None, offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> NotificationPage:
     owner = lecturer.user.id
@@ -151,12 +151,15 @@ def change_password(body: PasswordChange, request: Request, db: DbSession, lectu
     if current == new or not new.strip():
         raise HTTPException(400, "Choose a different password with at least 12 characters.")
     expected = lecturer.user.password_hash
-    if not passwords.verify(current, expected):
-        raise HTTPException(400, "Current password is incorrect.")
-    new_hash = passwords.hash(new)
+    with password_work():
+        if not passwords.verify(current, expected):
+            raise HTTPException(400, "Current password is incorrect.")
+        new_hash = passwords.hash(new)
     user = lock_account(db, lecturer)
-    if user.password_hash != expected and not passwords.verify(current, user.password_hash):
-        raise HTTPException(400, "Current password is incorrect.")
+    if user.password_hash != expected:
+        with password_work():
+            if not passwords.verify(current, user.password_hash):
+                raise HTTPException(400, "Current password is incorrect.")
     user.password_hash = new_hash
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
     db.commit()
