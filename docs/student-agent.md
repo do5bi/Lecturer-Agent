@@ -124,3 +124,24 @@ Module 3 intersects IDs with the enrollment’s course before retrieval. With an
 ### Sharing consumers
 
 Lecturer and analytics consent can be withdrawn independently. Tests confirm that withdrawing one removes its projection while preserving the other and the student’s own memory. Modules 1 and 4 should verify this behavior through their live consumers. Module 4 replaces its preceding snapshot and removes absent event IDs.
+
+## Opt-in live Ollama smoke test
+
+The Student Agent uses `OllamaStudentProvider` with the shared `OllamaLecturerAgentProvider` exchange. The default local model is `qwen3:4b`. The smoke runner reads the existing `LECTURER_AGENT_OLLAMA_*` settings, including `BASE_URL`, `MODEL`, `TIMEOUT_SECONDS` and `KEEP_ALIVE`. It uses the existing fictional student and course in a disposable SQLite database under `.local/`.
+
+With your intended model already installed, start the local Ollama server. To measure a cold start, unload that model on your test machine before running and avoid other inference requests during the measurement. For the default model, run `ollama stop qwen3:4b` while leaving the server running. Run this from `backend/` in PowerShell:
+
+```powershell
+$env:PYTHONPATH = (Get-Location).Path
+uv run --locked --managed-python python tests/live_student_ollama.py
+```
+
+The runner checks for a grounded answer and opens its citations. It checks both the no-matching-evidence fallback and a model reply when the retrieved course sources are insufficient. It checks a syntactically valid but absent model tag without pulling a model. The default outage case injects a connection error in the test client's Ollama transport, then restores real transport and verifies a retry on the same app and conversation. A server already offline at startup is reported as an actual outage.
+
+To test a real server shutdown and restart in the same run, use a quiet local test machine and follow the two interactive prompts:
+
+```powershell
+uv run --locked --managed-python python tests/live_student_ollama.py --manual-outage
+```
+
+The JSON Lines report contains the model tag, case outcomes, selected HTTP and provider states, and end-to-end response times in seconds. It uses Ollama's `/api/ps` to confirm that the model is unloaded before the cold measurement and resident before the warm measurement. An already-resident or unconfirmed model skips the corresponding measurement. The report excludes questions, replies, citation excerpts and credentials. A failed case returns exit status 1. The runner does not run during default pytest collection and makes no changes to production authorization settings.
