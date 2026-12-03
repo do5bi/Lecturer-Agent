@@ -97,3 +97,30 @@ uv run --locked --managed-python uvicorn app.main:app --host 127.0.0.1 --port 80
 Run Vite normally in a second terminal. Open `http://127.0.0.1:5173/student/courses/4e865cb6-3fbd-46c6-a3d1-31787a6de725/agent` and sign in as `student-agent@example.test`. Create a conversation, ask how routing uses destination prefixes, open a source, reload, generate a plan, and review the seeded fictional misconception. Demo mode authorizes only the seeded fictional account and course. Change the provider to `ollama` and restart to try real Windows inference with the installed `qwen3:4b` model. Keep the dedicated database for that run.
 
 Run `uv run --locked --managed-python pytest -q` and `uv run --locked --managed-python alembic check` against a migrated database. Run `npm run build` and then `node frontend/tests/student-agent-browser.mjs` from the repository root with Playwright installed in the local toolkit. The browser runner supports `STUDENT_AGENT_TEST_PYTHON`, `PLAYWRIGHT_MODULE` and `PLAYWRIGHT_CHROMIUM_PATH` overrides and uses disposable data, mock AI, and loopback ports 8023 and 5193. The live Ollama quality check is a separate local check.
+
+## Adapter acceptance and owner handoff
+
+Run the contract suite from `backend/` with `uv run --locked --managed-python pytest -q tests/test_student_agent_adapter_acceptance.py`. The suite calls the real Module 3 HTTP routes through `create_app(student_contracts=..., student_provider=...)` and uses fictional owner decisions. The doubles are fixtures for the integration boundary. Production decisions come from the owning services.
+
+### Module 2 activity context
+
+`resolve_activity(db, enrollment, context_id) -> ActivityContext | None` receives the active `CourseEnrollment` selected by Module 3 for the authenticated student and requested course. `context_id` is an opaque UUID string or `None`. Use it as a lookup key for a server-issued activity record. The owner must verify that the record belongs to the supplied course and enrollment, is currently eligible, and has a known activity classification.
+
+| Owner decision for the supplied input | Adapter output | Module 3 outcome |
+| --- | --- | --- |
+| Verified lecture revision, current owner revision `r1` | `ActivityContext(Activity.LECTURE_REVISION, "r1")` | The effective academic policy determines whether help is allowed. |
+| Missing or unknown key, wrong course, wrong enrollment, withdrawn eligibility, or unresolved classification | `None` | Conversation and plan creation return 403 before retrieval or inference. |
+| Verified official quiz, midterm, or final | `ActivityContext(Activity.OFFICIAL_QUIZZES, "r1")`, or the corresponding exam enum | The policy returns Disabled and Module 3 returns 403 without invoking inference, even for an existing conversation. |
+| The same key remains eligible, with a changed owner revision | The same classification or its new verified classification, with the current revision token, such as `"r2"` | Existing replies for the older context are withheld. A changed revision during inference discards the result and returns 409 if the revised context still allows assistance. Revoked eligibility returns 403. |
+
+Use a stable revision token for the current decision. Change it when the authoritative activity changes in a way that affects its meaning or eligibility. Ineligible records yield `None`. Module 2 passes the issued context UUID to the existing `StudentAgent` component. Verify a first-party practice attempt before calling `record_verified_attempt`. An identical retry returns the same observation ID. Conflicting content for the same source, attempt and objective returns 409.
+
+### Module 1 material access
+
+`material_grants(db, enrollment) -> Collection[str]` receives the same authenticated enrollment. Return the current material UUID strings that satisfy both learner visibility and AI-use approval for that enrollment. For example, return `{"13a7cae8-a462-41d4-93a9-b4abf3530bc0"}` for one explicitly approved material, or `set()` when none qualify. Use current owner decisions on every call. A revoked grant must disappear from the next result.
+
+Module 3 intersects IDs with the enrollment’s course before retrieval. With an empty result or an absent adapter, private uploads are excluded. A revoked grant makes the existing citation return 404 and hides the associated historical reply. When a file is replaced under the same material ID, Module 1 persists the new material version. Old citations return 404, and new retrieval uses the replacement if the learner still has a grant. A context or material adapter uses the session supplied by Module 3 for its lookup. The caller owns transaction completion.
+
+### Sharing consumers
+
+Lecturer and analytics consent can be withdrawn independently. Tests confirm that withdrawing one removes its projection while preserving the other and the student’s own memory. Modules 1 and 4 should verify this behavior through their live consumers. Module 4 replaces its preceding snapshot and removes absent event IDs.
