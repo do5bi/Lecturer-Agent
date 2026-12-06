@@ -31,6 +31,8 @@ import { NotificationHistory, NotificationPopover, useNotifications } from './No
 import { useAppearance, useLecturerSettings } from './useLecturerSettings'
 import { notificationsPath, settingsPath } from './workspaceApi'
 import './lecturer-account.css'
+import { LearningAnalytics } from '../analytics/LearningAnalytics'
+import { analyticsPath } from '../analytics/analyticsApi'
 
 type Panel = 'course' | 'notifications' | 'profile'
 
@@ -177,7 +179,7 @@ function AuthenticatedWorkspace({ session, signOut, onProfile, onPasswordChanged
       setSelectedId(requestedCourseId)
       saveLocal(coursePreference, requestedCourseId)
     } else if (requestedCourseId === null && selectedCourse &&
-      (path === overviewPath || path === recommendationsPath || path === agentPath || path === policiesPath)) {
+      (path === overviewPath || path === recommendationsPath || path === agentPath || path === policiesPath || path === analyticsPath)) {
       // Keep the first course selection in history so Back can restore it.
       updateWorkspaceQuery({ course_id: selectedCourse.id }, true)
     }
@@ -395,6 +397,7 @@ function AuthenticatedWorkspace({ session, signOut, onProfile, onPasswordChanged
               : path === agentPath ? <CentralAgent {...courseProps} selectedCourseId={selectedCourse?.id} />
               : path === policiesPath ? <AcademicPolicies {...courseProps} selectedCourseId={selectedCourse?.id} />
               : path === missionsPath ? <MissionLibrary {...courseProps} />
+              : path === analyticsPath ? <LearningAnalytics {...courseProps} selectedCourseId={selectedCourse?.id} />
               : missionNew || missionRoute?.[2] ? <MissionEditor key={path} {...courseProps} id={missionRoute?.[1]} onSaved={item => {
                 const target = missionPath(item.id)
                 changed(item.status === 'draft' ? 'Draft saved.' : 'Mission updated.', target)

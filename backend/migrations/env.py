@@ -6,6 +6,7 @@ from app.core.database import Base, build_engine
 
 from app.core import identity  # Registers the shared identity models.
 from app.modules.lecturer import agent_models, course_models, enrollment_models, material_models, mission_models, policy_models, recommendation_models, workspace_models  # Registers the lecturer-owned models.
+from app.modules.analytics import models as analytics_models  # Registers the Module 4 models.
 
 target_metadata = Base.metadata
 
