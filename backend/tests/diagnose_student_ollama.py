@@ -1,6 +1,7 @@
 """Opt-in comparison of real Ollama chat and the Student Agent API on fictional data."""
 
 import argparse
+import ast
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -112,11 +113,46 @@ def check_answer(index, text):
             and (len(set(concepts)) >= 2 or (bool(concepts) and example)))
 
 
+def python_lesson(answer):
+    """Require explanations of two concepts, not just names in a lesson outline."""
+    explanations = (
+        r"\bvariables?\b[^.!?\n]{0,75}\b(?:stores?|holds?|assign\w*|names?|represents?)\b",
+        r"\bfunctions?\b[^.!?\n]{0,75}\b(?:performs?|reus\w*|blocks?|returns?|calls?|tasks?|outputs?|displays?)\b",
+        r"\b(?:loops?|iteration)\b[^.!?\n]{0,75}\b(?:repeats?|iterat\w*|foreach|sequence)\b",
+        r"\b(?:strings?|text|message)\b[^.!?\n]{0,75}\b(?:characters?|quotes?|data type)\b",
+    )
+    return sum(bool(re.search(pattern, answer, re.I)) for pattern in explanations) >= 2
+
+
+def python_variable_example(answer):
+    """Require an actual Python assignment in the example, including inline examples."""
+    for candidate in re.split(r"[`\n]", answer):
+        try:
+            statements = ast.parse(candidate.strip()).body
+        except SyntaxError:
+            continue
+        if any(isinstance(statement, (ast.Assign, ast.AnnAssign)) and statement.value is not None
+               for statement in statements):
+            return True
+    return False
+
+
 def complete_response(response, limit=None):
     tokens = response.get("eval_count")
     return (response.get("done") is True and response.get("role") == "assistant"
             and response.get("done_reason") in {None, "stop"} and not response.get("reasoning_in_content")
             and not (limit is not None and type(tokens) is int and tokens >= limit))
+
+
+def wire_answer(call):
+    content = call.get("response", {}).get("content")
+    if not isinstance(content, str) or "format" not in call["request"]:
+        return content
+    try:
+        decoded = json.loads(content)
+    except ValueError:
+        return None
+    return decoded.get("answer") if isinstance(decoded, dict) else None
 
 
 def trace_case(report, lane, index, answer, **details):
@@ -173,16 +209,8 @@ def application_chat(exchange, settings, password, report, replay):
             replay_correct = bool(cached is not None and cached.status_code == 200 and cached.json() == saved
                                   and len(exchange.calls) == len(calls))
             wire_response = calls[-1].get("response", {}) if calls else {}
-            wire_reply = wire_response.get("content")
             complete = complete_response(wire_response, NUM_PREDICT)
-            parsed_answer = None
-            if isinstance(wire_reply, str):
-                try:
-                    decoded = json.loads(wire_reply)
-                    if isinstance(decoded, dict):
-                        parsed_answer = decoded.get("answer")
-                except ValueError:
-                    pass
+            parsed_answer = wire_answer(calls[-1]) if calls else None
             parse_matches = isinstance(parsed_answer, str) and parsed_answer.strip() == answer
             replay_result, without_schema = None, None
             if replay and calls:
@@ -244,7 +272,7 @@ def thinking_probe(exchange):
 
 
 def compact_acceptance(exchange, settings, password, report):
-    """Run six real tutoring turns and a protected-activity denial in one demo."""
+    """Run seven real tutoring turns and a protected-activity denial in one demo."""
     protected_id = str(uuid4())
 
     def resolve(db, enrollment, context_id):
@@ -261,11 +289,9 @@ def compact_acceptance(exchange, settings, password, report):
         ("greeting", QUESTIONS[0], lambda answer: check_answer(0, answer)),
         ("general", QUESTIONS[1], lambda answer: check_answer(1, answer)),
         ("identity", QUESTIONS[2], lambda answer: check_answer(2, answer)),
-        ("teaching", "Teach me the basics of Python with a short example of a variable and a function.",
-         lambda answer: check_answer(4, answer)),
-        ("contextual_followup", "In that example, what is the difference between the variable and the function?",
-         lambda answer: (not reasoning_like(answer) and not introduction_only(answer)
-                         and all(term in answer.casefold() for term in ("variable", "function")))),
+        ("python_context", QUESTIONS[3], lambda answer: check_answer(3, answer)),
+        ("teaching", QUESTIONS[4], python_lesson),
+        ("requested_code_example", "Explain variables in Python with a simple code example.", python_variable_example),
         ("grounded_citation", GROUNDED_QUESTION, None),
     )
     cases = []
@@ -285,13 +311,16 @@ def compact_acceptance(exchange, settings, password, report):
                      and latest.get("content", "").endswith(nonthinking_message(question, exchange.model)))
             if valid:
                 valid = rubric(answer) if rubric else thread.grounded(result)
-            if valid and name == "contextual_followup":
+            if valid and name == "teaching":
                 messages = wire["request"]["messages"]
-                valid = (len(messages) >= 4 and messages[-3]["content"] == questions[3][1]
+                valid = (len(messages) >= 4 and messages[-3]["content"] == QUESTIONS[3]
                          and messages[-2]["role"] == "assistant")
+            parsed_answer = wire_answer(wire) if wire else None
+            if isinstance(answer, str):
+                valid = valid and isinstance(parsed_answer, str) and parsed_answer.strip() == answer
             cases.append({"case": name, "pass": bool(valid), "status": result.status_code, "answer": answer,
-                          "seconds": wire.get("seconds"), "thinking_present": response.get("thinking_present"),
-                          "done_reason": response.get("done_reason")})
+                          "ollama_answer": parsed_answer, "seconds": wire.get("seconds"),
+                          "thinking_present": response.get("thinking_present"), "done_reason": response.get("done_reason")})
             print(f"{name}: {'pass' if valid else 'fail'} (HTTP {result.status_code})", flush=True)
         exchange.calls.clear()
         protected = client.post(ROOT + "/conversations", headers=thread.headers, json={"context_id": protected_id})

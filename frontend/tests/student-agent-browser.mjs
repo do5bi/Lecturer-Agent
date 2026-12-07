@@ -44,7 +44,7 @@ async function ready(url, process) {
 
 async function compareLiveBrowser(page) {
   const cases = ["Hey, how are you?", "How many days in a year?", "What's your name?",
-    "What is Python?", "Teach me the basics.", "What is Python?"]
+    "What is Python?", "Teach me the basics.", "Explain variables in Python with a simple code example."]
   const records = []
   const requestIds = new Set()
   const output = resolve(data, `student-ollama-browser-${randomBytes(5).toString('hex')}.json`)

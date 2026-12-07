@@ -48,6 +48,13 @@ def reasoning_like(text: str) -> bool:
 
 def introduction_only(text: str) -> bool:
     # Reject a promise to answer when there is no following explanation or example.
+    if re.fullmatch(r"[\s{}\[\]:,]+", text):
+        return True
+    if text.rstrip().endswith(":") or len(re.findall(r"(?m)^\s*```", text)) % 2:
+        return True
+    prose = re.sub(r"(?ms)^[ \t]*```.*?^[ \t]*```[^\n]*", "", text)
+    if len(re.findall(r"(?<![\\`])`(?!`)", prose)) % 2:
+        return True
     sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if part.strip()]
     if not sentences or len(sentences) > 2:
         return False
@@ -207,6 +214,18 @@ class OllamaLecturerAgentProvider:
             self._slot.release()
 
     async def generate(self, client: httpx.AsyncClient, request: LecturerAgentRequest, *, retry_reason: str | None = None) -> LecturerAgentReply:
+        context = json.loads(request.context_json)
+        # The schema can end an answer early even when Ollama reports a clean stop.
+        # Keep citation-bearing and practice replies structured on every attempt.
+        plain_text_retry = (
+            retry_reason == "incomplete_answer"
+            and self.model == "qwen2.5:3b"
+            and request.native_chat
+            and not request.require_course_citation
+            and not request.allowed_citation_ids
+            and not context.get("sources")
+            and not context.get("practice_targets")
+        )
         instruction = request.system_instruction
         if retry_reason == "invalid_citations":
             instruction += " A citation was invalid. Use only source IDs copied exactly from sources."
@@ -214,13 +233,15 @@ class OllamaLecturerAgentProvider:
                 instruction += " Omit citations if insufficient_evidence is true."
         elif retry_reason == "invalid_language":
             instruction += " The answer must contain Arabic prose, with English terms only when helpful."
-        elif retry_reason in {"incomplete_answer", "reasoning_output"}:
-            instruction += " Start with the answer itself. Complete the explanation or requested example without a preamble."
+        elif retry_reason in {"incomplete_answer", "reasoning_output"} and not plain_text_retry:
+            instruction += (
+                " Start with the answer itself. For a short code example, put the actual code inline in the first "
+                "sentence, then explain it. Complete the explanation without ending on a heading or an introduction."
+            )
         schema = OllamaOutput.model_json_schema()
         references = schema["properties"]["citation_ids"]
         # Give a small model short, exact citation tokens. Resolve them to backend IDs before returning.
         aliases = {f"S{index}": value for index, value in enumerate(request.allowed_citation_ids, 1)}
-        context = json.loads(request.context_json)
         short_ids = {value: alias for alias, value in aliases.items()}
         for source in context.get("sources", []):
             original = source.pop("id", None)
@@ -243,7 +264,7 @@ class OllamaLecturerAgentProvider:
             instruction += " /no_think"
         data = await self.json_request(client, "POST", "/api/chat", {
             "model": self.model, "stream": False, "think": False, "keep_alive": self.keep_alive,
-            "format": schema,
+            **({} if plain_text_retry else {"format": schema}),
             "options": {"temperature": 0, "num_ctx": 6144, "num_predict": NUM_PREDICT, "num_thread": self.threads},
             "messages": chat_messages(request, instruction, context, self.model),
         })
@@ -260,7 +281,10 @@ class OllamaLecturerAgentProvider:
         if THINK_MARKUP.search(content):
             raise OllamaFailure("reasoning_output" if request.native_chat else "invalid_reply")
         try:
-            final = OllamaOutput.model_validate_json(content)
+            if plain_text_retry:
+                final = OllamaOutput(answer=content, citation_ids=[], insufficient_evidence=True, limitations=[])
+            else:
+                final = OllamaOutput.model_validate_json(content)
         except ValidationError:
             if request.native_chat and reasoning_like(content):
                 raise OllamaFailure("reasoning_output") from None

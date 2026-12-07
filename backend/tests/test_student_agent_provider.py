@@ -15,7 +15,7 @@ from app.integrations.student_ollama import OllamaStudentProvider
 from app.main import create_app
 from app.modules.ai_agent.contracts import DEMO_COURSE_ID, DEMO_STUDENT_EMAIL
 from app.modules.ai_agent.provider import Evidence, HistoryTurn, LearningSignal, StudentPrompt
-from diagnose_student_ollama import check_answer, complete_response, final_message
+from diagnose_student_ollama import check_answer, complete_response, final_message, python_lesson, python_variable_example
 from student_agent_demo import main as seed_demo
 from test_courses import PASSWORD, login
 from test_student_agent import course_agent_path
@@ -189,6 +189,15 @@ def test_demo_wire_context_prioritizes_student_across_fresh_and_followup_turns(t
 
 @pytest.mark.parametrize(("bad_answer", "done_reason", "eval_count", "error"), [
     ("Sure! Let's start with the basics of programming.", "stop", 91, "incomplete_answer"),
+    ("A variable stores a value. Here is a simple example:", "stop", 30, "incomplete_answer"),
+    ("Variables store values. Here’s a simple example to demonstrate how you can declare and use a variable in Python:",
+     "stop", 51, "incomplete_answer"),
+    ("Python is a versatile programming language. Here are some fundamental concepts to get you started:",
+     "stop", 48, "incomplete_answer"),
+    ("Create a file and write a small program. Here’s how you can do it:", "stop", 49, "incomplete_answer"),
+    ("Variables store values. Try `x = 5` (integer), or `z =", "stop", 49, "incomplete_answer"),
+    (":[{", "stop", 12, "incomplete_answer"),
+    ("Try this:\n```python\nx = 3", "stop", 30, "incomplete_answer"),
     ("Okay, the user wants an introduction. I should answer briefly.", "stop", 32, "reasoning_output"),
     ("We need to respond to their prompt.", "stop", 44, "reasoning_output"),
     ("A variable stores a value.", "length", 550, "incomplete_answer"),
@@ -258,3 +267,49 @@ def test_student_model_override_rejects_untagged_model():
 
     with pytest.raises(ValidationError):
         Settings(student_ollama_model="qwen2.5")
+
+
+@pytest.mark.parametrize(("rubric", "answer", "passes"), [
+    (python_lesson, "We will cover variables, functions and loops. These topics will help you get started.", False),
+    (python_lesson, "Variables store values. Functions are reusable blocks of code.", True),
+    (python_lesson, "The print function outputs the message. The message is enclosed in single quotes.", True),
+    (python_variable_example, "A variable stores a value. Here is a simple example:", False),
+    (python_variable_example, "Example: `score =`", False),
+    (python_variable_example, "A variable stores a value. Try `score = 3`.", True),
+    (python_variable_example, "A variable stores a value.\n```python\nscore = 3\n```", True),
+])
+def test_compact_acceptance_requires_teaching_content(rubric, answer, passes):
+    assert rubric(answer) is passes
+
+
+@pytest.mark.parametrize("grounded", [False, True])
+def test_qwen25_retries_unfinished_tutoring_as_text_only_without_sources(grounded):
+    calls = []
+    complete = "A variable stores a value, for example `score = 3`."
+
+    async def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "qwen2.5:3b", "size": 10}]})
+        body = json.loads(await request.aread())
+        calls.append(body)
+        answer = "A variable stores a value. Here is an example:" if len(calls) == 1 else complete
+        content = answer
+        if "format" in body:
+            content = json.dumps({"answer": answer, "citation_ids": ["S1"] if grounded else [],
+                                  "insufficient_evidence": False, "limitations": []})
+        return httpx.Response(200, json={"done": True, "done_reason": "stop",
+                                       "message": {"role": "assistant", "content": content}})
+
+    sources = (Evidence(id="topic:variables", title="Variables", excerpt=complete),) if grounded else ()
+    request = StudentPrompt(course_id="fictional", question="Show a variable example.", sources=sources, history=())
+    provider = OllamaStudentProvider(OllamaLecturerAgentProvider(
+        Settings(ai_provider="ollama", ollama_model="qwen2.5:3b"), transport=httpx.MockTransport(handler),
+    ))
+    reply = run(provider.respond, request)
+    assert len(calls) == 2 and "format" in calls[0]
+    assert ("format" in calls[1]) is grounded
+    assert reply.answer == complete
+    assert reply.citation_ids == (("topic:variables",) if grounded else ())
+    if not grounded:
+        assert calls[0]["messages"] == calls[1]["messages"]
+        assert reply.insufficient_evidence
