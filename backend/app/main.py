@@ -67,6 +67,8 @@ def create_app(
         exchange = application.state.lecturer_provider
         if not isinstance(exchange, OllamaLecturerAgentProvider):
             exchange = OllamaLecturerAgentProvider(settings)
+        if settings.student_ollama_model is not None:
+            exchange = exchange.for_model(settings.student_ollama_model)
         application.state.student_provider = OllamaStudentProvider(exchange)
     application.state.material_storage = LocalMaterialStorage.from_setting(settings.material_storage_dir)
 

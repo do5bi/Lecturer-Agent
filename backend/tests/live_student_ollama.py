@@ -84,8 +84,11 @@ def seed_demo(data: Path, password: str) -> Settings:
     for args in (("-m", "alembic", "upgrade", "head"), ("tests/student_agent_demo.py",)):
         subprocess.run([sys.executable, *args], cwd=REPOSITORY_ROOT / "backend", env=os.environ | config,
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return Settings(database_url=config["LECTURER_AGENT_DATABASE_URL"], material_storage_dir=data / "materials",
-                    student_agent_demo=True, ai_provider="ollama", session_cookie_secure=False)
+    settings = Settings(database_url=config["LECTURER_AGENT_DATABASE_URL"], material_storage_dir=data / "materials",
+                        student_agent_demo=True, ai_provider="ollama", session_cookie_secure=False)
+    if settings.student_ollama_model is not None:
+        settings = settings.model_copy(update={"ollama_model": settings.student_ollama_model, "student_ollama_model": None})
+    return settings
 
 
 @dataclass
@@ -270,7 +273,8 @@ def main():
                         help="Pause for a real local server stop and restart instead of injecting a connection error.")
     options = parser.parse_args()
     try:
-        model = Settings().ollama_model
+        config = Settings()
+        model = config.student_ollama_model or config.ollama_model
     except (ValueError, OSError):
         print(json.dumps({"case": "configuration", "result": "fail"}), flush=True)
         return 1

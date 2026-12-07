@@ -10,6 +10,7 @@ class LecturerAgentRequest(BaseModel):
     context_json: str = ""
     allowed_citation_ids: tuple[str, ...] = ()
     require_course_citation: bool = False
+    native_chat: bool = False
 
 
 class LecturerAgentReply(BaseModel):

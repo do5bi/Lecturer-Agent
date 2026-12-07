@@ -1,3 +1,4 @@
+from copy import copy
 import json
 import re
 from typing import Annotated, Literal
@@ -16,6 +17,8 @@ ERRORS = {
     "busy": "The local model is busy. Try again when the other request finishes.",
     "timeout": "The local model timed out while loading or generating. Try again.",
     "generation_failed": "Ollama could not load the model or generate an answer.",
+    "incomplete_answer": "The model did not finish a usable answer.",
+    "reasoning_output": "The model returned reasoning instead of a final answer.",
     "invalid_reply": "The model did not return a valid final answer.",
     "invalid_citations": "The model’s references could not be verified.",
     "invalid_language": "The local model did not return a final answer in the requested language."
@@ -23,6 +26,48 @@ ERRORS = {
 MAX_RESPONSE_BYTES = 256 * 1024
 THINK_MARKUP = re.compile(r"<\s*/?\s*(?:think(?:ing)?|analysis)\b", re.I)
 REASONING_PREFIX = re.compile(r"^\s*(?:okay[,.]?\s+the user|let me think|the user (?:wants|asks)|we need to (?:answer|respond)|my reasoning)\b", re.I)
+STUDENT_REASONING = re.compile(
+    r"^\s*(?:(?:okay|alright|hmm|wait|so)[,.!:…]\s*)?"
+    r"(?:let me (?:think|reason|analyze|consider)|I (?:need to|should|must) (?:think|decide|respond|answer)|"
+    r"we (?:must|should|need to) (?:think|respond|answer)|(?:the )?user (?:asked|wants|is asking)|"
+    r"(?:analysis|reasoning|thought process):)",
+    re.IGNORECASE | re.MULTILINE,
+)
+INTRO_ONLY = re.compile(
+    r"(?:\b(?:let[’']s|let us|let me|I[’']ll|I will|we[’']ll|we will)\s+"
+    r"(?:start|begin|dive|explore|learn|explain|cover|look|go|walk|break|take)\b|"
+    r"\bhere(?:[’']s| is| are) the (?:basics|steps|main points)\b)",
+    re.IGNORECASE,
+)
+NUM_PREDICT = 550
+
+
+def reasoning_like(text: str) -> bool:
+    return bool(THINK_MARKUP.search(text) or REASONING_PREFIX.search(text) or STUDENT_REASONING.search(text))
+
+
+def introduction_only(text: str) -> bool:
+    # Reject a promise to answer when there is no following explanation or example.
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", text.strip()) if part.strip()]
+    if not sentences or len(sentences) > 2:
+        return False
+    sentence = sentences[-1]
+    prefix_is_acknowledgment = len(sentences) == 1 or bool(
+        re.fullmatch(r"(?:sure|of course|absolutely|certainly|okay)[!.]?", sentences[0], re.IGNORECASE)
+    )
+    return prefix_is_acknowledgment and bool(INTRO_ONLY.search(sentence)) and not re.search(
+        r":\s*\S|[;=]|\b(?:by|because|for example)\b", sentence, re.IGNORECASE,
+    )
+
+
+def nonthinking_message(text: str, model: str) -> str:
+    # Qwen3 documents /no_think as a per-turn soft switch. Put it after the
+    # current input, so older conversation history cannot override the switch.
+    if model.rsplit("/", 1)[-1].startswith("qwen3:"):
+        return text + "\n/no_think"
+    return text
+
+
 SOURCE_LOCATOR = re.compile(r"\b(?:page|slide|paragraph|صفحة|شريحة|فقرة)\s*(?:#|no\.?\s*)?\d+\b", re.I)
 SOURCE_URL = re.compile(r"(?:https?://|www\.|/api/v1/|/lecturer/)", re.I)
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
@@ -42,6 +87,27 @@ class OllamaFailure(Exception):
         super().__init__(ERRORS[code])
 
 
+def chat_messages(request: LecturerAgentRequest, instruction: str, context: dict, model: str) -> list[dict[str, str]]:
+    messages = [{"role": "system", "content": instruction}]
+    if not request.native_chat:
+        return messages + [{"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
+
+    for turn in context.get("history", []):
+        # Keep alternating chat roles. A history item without an answer adds no exchange.
+        if turn.get("answer"):
+            messages.extend(({"role": "user", "content": turn["question"]},
+                             {"role": "assistant", "content": turn["answer"]}))
+
+    background = {key: context[key] for key in ("sources", "learning_signals", "preference", "practice_targets")
+                  if context.get(key)}
+    latest = request.message
+    if background:
+        latest = ("Optional reference data (JSON): " + json.dumps(background, ensure_ascii=False)
+                  + "\n\nCurrent student message:\n" + latest)
+    messages.append({"role": "user", "content": nonthinking_message(latest, model)})
+    return messages
+
+
 class OllamaLecturerAgentProvider:
     mode: Literal["model"] = "model"
 
@@ -54,6 +120,14 @@ class OllamaLecturerAgentProvider:
         self.threads = settings.ollama_threads
         self._slot = Semaphore(1)
         self._transport = transport
+
+    def for_model(self, model: str) -> "OllamaLecturerAgentProvider":
+        """Select a validated model tag while retaining the shared inference gate."""
+        if model == self.model:
+            return self
+        provider = copy(self)
+        provider.model = model
+        return provider
 
     def client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(
@@ -121,7 +195,10 @@ class OllamaLecturerAgentProvider:
                     try:
                         return await self.generate(client, request)
                     except OllamaFailure as error:
-                        if error.code not in {"invalid_citations", "invalid_language"}:
+                        retryable = {"invalid_citations", "invalid_language"}
+                        if request.native_chat:
+                            retryable.update({"incomplete_answer", "reasoning_output"})
+                        if error.code not in retryable:
                             raise
                         return await self.generate(client, request, retry_reason=error.code)
         except TimeoutError:
@@ -137,6 +214,8 @@ class OllamaLecturerAgentProvider:
                 instruction += " Omit citations if insufficient_evidence is true."
         elif retry_reason == "invalid_language":
             instruction += " The answer must contain Arabic prose, with English terms only when helpful."
+        elif retry_reason in {"incomplete_answer", "reasoning_output"}:
+            instruction += " Start with the answer itself. Complete the explanation or requested example without a preamble."
         schema = OllamaOutput.model_json_schema()
         references = schema["properties"]["citation_ids"]
         # Give a small model short, exact citation tokens. Resolve them to backend IDs before returning.
@@ -155,34 +234,50 @@ class OllamaLecturerAgentProvider:
                 instruction += " Include a supplied source ID in citation_ids."
         else:
             references["maxItems"] = 0
-            schema["properties"]["insufficient_evidence"]["const"] = True
-            instruction += ' No course citation applies. Use citation_ids: [] and insufficient_evidence: true.'
-        if self.model.rsplit("/", 1)[-1].startswith("qwen3:"):
+            if not request.native_chat:
+                schema["properties"]["insufficient_evidence"]["const"] = True
+                instruction += ' No course citation applies. Use citation_ids: [] and insufficient_evidence: true.'
+            else:
+                instruction += " No course citations are available. Use an empty citation list."
+        if not request.native_chat and self.model.rsplit("/", 1)[-1].startswith("qwen3:"):
             instruction += " /no_think"
         data = await self.json_request(client, "POST", "/api/chat", {
             "model": self.model, "stream": False, "think": False, "keep_alive": self.keep_alive,
             "format": schema,
-            "options": {"temperature": 0, "num_ctx": 6144, "num_predict": 550, "num_thread": self.threads},
-            "messages": [{"role": "system", "content": instruction}, {"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
+            "options": {"temperature": 0, "num_ctx": 6144, "num_predict": NUM_PREDICT, "num_thread": self.threads},
+            "messages": chat_messages(request, instruction, context, self.model),
         })
         # Ignore every other field, including any reasoning Ollama returns separately.
+        if request.native_chat and (data.get("done_reason") == "length"
+                                    or (type(data.get("eval_count")) is int and data["eval_count"] >= NUM_PREDICT)):
+            raise OllamaFailure("incomplete_answer")
         message = data.get("message")
         if data.get("done") is not True or data.get("done_reason") not in {None, "stop"} or not isinstance(message, dict):
             raise OllamaFailure("invalid_reply")
         content = message.get("content")
-        if message.get("role") != "assistant" or not isinstance(content, str) or message.get("tool_calls") or THINK_MARKUP.search(content):
+        if message.get("role") != "assistant" or not isinstance(content, str) or message.get("tool_calls"):
             raise OllamaFailure("invalid_reply")
+        if THINK_MARKUP.search(content):
+            raise OllamaFailure("reasoning_output" if request.native_chat else "invalid_reply")
         try:
             final = OllamaOutput.model_validate_json(content)
         except ValidationError:
+            if request.native_chat and reasoning_like(content):
+                raise OllamaFailure("reasoning_output") from None
             raise OllamaFailure("invalid_reply") from None
+        if request.native_chat:
+            if reasoning_like(final.answer) or any(reasoning_like(item) for item in final.limitations):
+                raise OllamaFailure("reasoning_output")
+            if introduction_only(final.answer):
+                raise OllamaFailure("incomplete_answer")
         if REASONING_PREFIX.search(final.answer) or any(THINK_MARKUP.search(text) or SOURCE_URL.search(text) or SOURCE_LOCATOR.search(text) for text in [final.answer, *final.limitations]):
             raise OllamaFailure("invalid_reply")
         if re.search(r"[\u0621-\u064a]", request.message) and not re.search(r"[\u0621-\u064a]", final.answer):
             raise OllamaFailure("invalid_language")
         citations = set(final.citation_ids)
-        insufficient = final.insufficient_evidence or not request.allowed_citation_ids
-        if not citations <= set(aliases) or (not citations and (not insufficient or request.require_course_citation)):
+        insufficient = final.insufficient_evidence or (not request.native_chat and not aliases)
+        missing_citation = not citations and (request.require_course_citation or (not request.native_chat and not insufficient))
+        if not citations <= set(aliases) or missing_citation:
             raise OllamaFailure("invalid_citations")
         return LecturerAgentReply(message=final.answer, provenance="provider_output",
                                   evidence_refs=tuple(aliases[key] for key in dict.fromkeys(final.citation_ids)),

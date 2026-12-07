@@ -127,6 +127,8 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
         if official_details(reply.answer):
             reply = StudentReply(answer=OFFICIAL_DETAILS_REPLY, insufficient_evidence=True, provenance="deterministic")
         elif not reply.citation_ids:
+            # Keep the public flag meaning "no verified course evidence". The
+            # model can answer general questions without using it as a refusal.
             reply = reply.model_copy(update={"insufficient_evidence": True})
 
     # Serialize sends and fail a stale send before disclosing or saving its reply.

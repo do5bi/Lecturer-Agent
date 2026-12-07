@@ -12,22 +12,19 @@ SAFETY_INSTRUCTIONS = (
 )
 
 TUTOR_INSTRUCTIONS = (
-    "You are a conversational course tutor. Answer the latest student message directly and match its tone. "
-    "If the student is chatting or asking you to change your style, respond in kind without adding a lesson. "
-    "Follow a new topic when the student changes it. Use prior turns only to resolve a real follow-up. "
-    "Sources, objectives and learning signals are optional background, never an agenda. "
-    "Use them only if they help answer the latest message. Use the study preference when it fits the request. "
-    "For course-specific claims prefer relevant current sources. Put only their exact IDs in citation_ids, "
-    "never in the answer text. Prior replies are context, not evidence. "
-    "Use general knowledge for explanations, examples, original practice and feedback when appropriate, "
-    "and label it when mixed with course information. If course-specific information cannot be verified, say so. "
-    "Set insufficient_evidence true if a substantive part lacks course support."
+    "You are Personal Student Agent. Answer the latest student message naturally and directly. "
+    "Resolve follow-ups using the current topic. When asked to teach, give concrete concepts and a small example "
+    "in this reply rather than just introducing the lesson. Use optional learning context only when relevant. "
+    "Use general knowledge for ordinary tutoring; cite supplied sources for verified course-specific claims. "
+    "Use insufficient_evidence only for an unsupported course claim or mixed course/general answer. "
+    "Ordinary general knowledge needs no course evidence. Put citation IDs only in citation_ids."
 )
+
 
 PRACTICE_INSTRUCTIONS = (
     "Create one short, concrete fictional practice activity per target in input order. "
     "Use separate lines numbered '1. ', '2. ', etc. Align each activity with its target and recent outcomes. "
-    "Use the study preference when available. Use no citations and set insufficient_evidence true."
+    "Use the study preference when available. Use no citations."
 )
 
 
@@ -41,15 +38,14 @@ class OllamaStudentProvider:
         # The existing adapter accepts an opaque JSON exchange and a caller-owned
         # instruction. Only this bridge uses its wire DTO. Lecturer services and
         # persistence are outside the student data path.
-        context = prompt.model_dump(mode="json")
-        question = context.pop("question")
-        context["question"] = question
+        context = prompt.model_dump(mode="json", exclude={"question", "course_id"})
         instructions = PRACTICE_INSTRUCTIONS if prompt.practice_targets else TUTOR_INSTRUCTIONS
         data = await self.exchange.respond(LecturerAgentRequest(
             course_id=prompt.course_id,
-            message=question,
+            message=prompt.question,
             system_instruction=f"{instructions} {SAFETY_INSTRUCTIONS}",
             context_json=json.dumps(context, ensure_ascii=False),
+            native_chat=True,
             allowed_citation_ids=tuple(source.id for source in prompt.sources),
         ))
         return StudentReply(answer=data.message, citation_ids=data.evidence_refs,

@@ -151,3 +151,63 @@ The JSON Lines report contains the model tag, case outcomes, selected HTTP and p
 With a verified activity and Full assistance, the tutor can use general educational knowledge, greet the student, carry context across recent turns, and create original examples or practice feedback. Authorized course sources are preferred for course claims. The turn's `knowledge_basis` distinguishes course citations, general knowledge, mixed answers and deterministic guidance. `insufficient_evidence` describes course support. A useful general explanation can still have that flag set. Official dates and lecturer announcements require the official course channel.
 
 The latest student message sets the topic. The prompt can include up to three same-conversation exchanges and the study preference. With memory enabled, it includes only verified learning signals whose objectives match the latest message. Retrieval uses that message, while prior turns help the model interpret follow-ups. This keeps unrelated course topics and saved observations out of a casual exchange. History with stale or revoked source dependencies is excluded. Responses are checked against current permissions and learning context before saving. Practice plans keep server-selected objectives, evidence IDs and difficulty. The model can propose an activity for each objective. Malformed output or unavailable generation uses the standard activity and labels it accordingly. Existing plans remain readable.
+
+## Diagnose repeated replies with real Ollama
+
+Student chat sends recent exchanges as alternating `user` and `assistant` messages. The final `user` message contains the current question, with optional applicable course context before it. The Student Agent sends Ollama `think: false` and appends Qwen3's documented `/no_think` soft switch to the current model message. The switch is absent from saved student messages and earlier turns. The structured reply schema still validates citations and separates the final answer from reasoning.
+
+To compare plain Ollama chat with the application path, run this from `backend/` with the configured local `qwen3:4b` instance running:
+
+```powershell
+$env:PYTHONPATH = (Get-Location).Path
+uv run --locked --managed-python python tests/diagnose_student_ollama.py
+```
+
+Add `--replay` to also send each exact application payload directly to Ollama, then send it again with just the output schema removed. This adds two calls per turn. The runner uses a new fictional database and writes the Ollama version, installed model template, final response fields, complete chat payloads, and API results to the printed JSON path under `.local/`. The report excludes login credentials, cookies, CSRF values, separate thinking output, and content identified as reasoning. The acceptance checks reject a response that runs out of tokens, exposes recognizable reasoning in its final answer, or introduces a Python lesson without teaching a concept. The repeated Python question may receive the same correct answer with temperature zero. The report verifies that each submission reaches Ollama as a new turn.
+
+### Compare thinking controls on Windows
+
+Run the same command with `--thinking-probe` for a controlled comparison. It sends the same prompt with native `think: false`, with that flag plus the Qwen soft switch, and with the official Qwen3 non-thinking generation prefix. The prefix pre-fills an empty, closed thinking block and is sent through Ollama's raw generate request to bypass its installed chat template.
+
+```powershell
+uv run --locked --managed-python python tests/diagnose_student_ollama.py --thinking-probe
+```
+
+Review `thinking_probe` in the report for clean completion, thinking presence, stop reason, and token count. If the native cases fail and the raw prefill passes, that supports the installed chat template or its handling by Ollama as the cause. Review the reported Ollama version and template, then retest with an Ollama version and Qwen3 template that honor the non-thinking control. The raw probe is diagnostic only. It does not edit the model or replace the production chat path. The [Qwen model card](https://huggingface.co/Qwen/Qwen3-4B#switching-between-thinking-and-non-thinking-mode) describes both controls, and the [Ollama thinking API](https://docs.ollama.com/capabilities/thinking) describes the request flag.
+
+For tutoring, the production adapter retries a recognizable reasoning leak, a token-budget cutoff, or an intro-only response once within the original timeout. If the retry is still unusable, it returns an error instead of saving a turn. Ordinary general knowledge no longer requires the model to set `insufficient_evidence=true`. The public Student Agent reply still uses that flag to mark an answer with no verified course evidence, and citation IDs still have to come from authorized sources.
+
+| Result | Where to investigate |
+| --- | --- |
+| Direct plain chat repeats or loses the topic | Review the installed model template and Ollama version first. |
+| Plain chat works and exact replay repeats | Compare the replay without the schema. If removing the schema helps, investigate constrained output. If both repeat, compare the system message and history with plain chat. |
+| Ollama's final answer differs from the API answer on the same call | Inspect the parser and policy result. The report marks `parsed_answer_matches`. |
+| A new turn has the wrong input, or a retry invokes Ollama again | Inspect `wire_correct`, `new_turn`, `replay_correct`, and `persisted_turns_match`. |
+
+To check the real browser path, build the frontend, then run the existing Playwright runner with its live diagnostic flag from the repository root. Use the Playwright and Python path overrides in the demo section if needed.
+
+```powershell
+Push-Location frontend
+npm run build
+Pop-Location
+node frontend/tests/student-agent-browser.mjs --diagnose-live
+```
+
+This runs the same fictional conversation through the UI and compares each browser POST with the typed message and each rendered answer with its own API response. It writes a separate JSON report under `.local/`. If the API response is already wrong, the browser check can still pass. The two runners are opt-in and the normal test commands continue to use fixtures.
+
+## Compact model and integration acceptance
+
+`qwen2.5:3b` is the recommended Student Agent model for the hackathon. It passed all seven compact acceptance checks with live CPU Ollama on Linux. Install it in Ollama and repeat the compact test from `backend/` in PowerShell to verify the Windows installation. The optional Student Agent override leaves the lecturer model unchanged. The two model adapters still share one inference gate. Without the override, the Student Agent uses the existing Ollama model setting.
+
+```powershell
+ollama pull qwen2.5:3b
+$env:PYTHONPATH = (Get-Location).Path
+$env:LECTURER_AGENT_STUDENT_OLLAMA_MODEL = 'qwen2.5:3b'
+uv run --locked --managed-python python tests/diagnose_student_ollama.py --acceptance
+```
+
+The report covers a greeting, a general fact, tutor identity, a programming lesson, a contextual follow-up, a grounded course answer with an openable citation, and a protected assessment with zero model calls. It uses fictional records and leaves the default backend test suite offline. The override can be removed with `Remove-Item Env:LECTURER_AGENT_STUDENT_OLLAMA_MODEL`.
+
+Module 4's published `feature/module-4-learning-analytics` consumer reads the current v1 snapshot. A disposable assembly with Module 3 verified stable IDs, idempotent snapshot replacement and removal on consent withdrawal. For the team integration, combine both router registrations and retain both metadata imports. Both Alembic lines descend from `0009_lecturer_workspace`. Use an agreed Alembic merge revision with both existing heads as parents if either line may already have been applied. This keeps the published revision IDs valid and creates one application head. Update the shared foundation test to check that agreed head. No additional Module 3 schema change is required.
+
+Module 2's published branch still needs to supply trusted activity contexts and verified practice attempts. Module 1 still needs to provide authorized learner material grants. Module 3 stays fail-closed while those inputs are absent. Module 4 can consume the current attempt-based events. A stable cross-student question identifier for its fresh-question metric requires a verified Module 2 source and an agreed persistence contract.
