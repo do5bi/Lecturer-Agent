@@ -202,6 +202,19 @@ def verify_outage(report, conversation, exchange, transport, manual):
                  http_status=recovered.status_code)
 
 
+def verify_casual_conversation(report, client, password):
+    conversation = Conversation.open(client, password)
+    for case, message in (("greeting", "Hey, how are you?"), ("style_request", "talk like human")):
+        response = conversation.send(message)
+        turn = response.json() if response.status_code == 200 else None
+        reply = turn["reply"] if turn else None
+        unsolicited = ("routing", "prefix", "net302", "subnet")
+        report.check(case, bool(reply and reply["provenance"] == "provider_output"
+                     and turn["knowledge_basis"] == "general_knowledge" and not turn["citations"]
+                     and not any(topic in reply["answer"].casefold() for topic in unsolicited)),
+                     http_status=response.status_code)
+
+
 def verify(report, settings, password, manual):
     transport = OutageTransport()
     exchange = OllamaLecturerAgentProvider(settings, transport=transport)
@@ -216,7 +229,7 @@ def verify(report, settings, password, manual):
                          provider_state=state, http_status=response.status_code, mode="actual")
         if state != "ready":
             for case in ("grounded_answer", "cold_start", "warm_response", "no_matching_evidence",
-                         "insufficient_evidence", "recovery"):
+                         "insufficient_evidence", "recovery", "greeting", "style_request"):
                 report.record(case, "skip", reason="configured_model_not_ready")
             if state != "model_missing":
                 report.record("missing_model", "skip", reason="ollama_not_ready")
@@ -248,6 +261,7 @@ def verify(report, settings, password, manual):
                      http_status=response.status_code)
         verify_missing_model(report, settings, password)
         verify_outage(report, conversation, exchange, transport, manual)
+        verify_casual_conversation(report, client, password)
 
 
 def main():

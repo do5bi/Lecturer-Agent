@@ -106,7 +106,7 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             previous_reply = StudentReply.model_validate(turn.reply)
             history.append(HistoryTurn(question=turn.question[:500], answer=previous_reply.answer[:700]))
         sources = retrieve(db, course, enrollment, contracts, request.app.state.material_storage,
-                           body.message, history[0].question if history else "")
+                           body.message)
         refs = list((dependencies | {
             item.evidence.id: item.evidence.model_dump(exclude={"excerpt"}) | {"revision": item.revision}
             for item in sources

@@ -12,7 +12,7 @@ from app.core.identity import utc_now
 from app.modules.ai_agent.contracts import StudentAgentContracts
 from app.modules.ai_agent.provider import LearningSignal, PracticeTarget
 from app.modules.ai_agent.models import LearningPlan, Observation, Preferences, StudentAgent
-from app.modules.ai_agent.retrieval import granted_materials, objectives
+from app.modules.ai_agent.retrieval import granted_materials, objectives, topical_terms
 from app.modules.ai_agent.schemas import AgentInput, MisconceptionView, PlanItem, PlanView, PreferenceView
 from app.modules.ai_agent.service import active_agent
 from app.modules.lecturer.agent_retrieval import rank, terms
@@ -171,14 +171,15 @@ def learning_context(db: Session, agent_id: str, course_id: str, question: str =
     recent, recurring = recent_learning(db, agent_id, course_id)
     if not recent:
         return prefs.study_style, ()
-    related = terms(question)
+    related = topical_terms(question)
     course_objectives = db.scalars(objectives(db, course_id).where(LearningObjective.id.in_(recent))
                                    .order_by(LearningObjective.id)).all()
-    course_objectives.sort(key=lambda obj: -rank(related, obj.text))
+    matched = sorted((obj for obj in course_objectives if related & topical_terms(obj.text)),
+                     key=lambda obj: -rank(related, obj.text))
     return prefs.study_style, tuple(
         LearningSignal(objective=obj.text[:250], recent_outcomes=tuple(row.outcome for row in recent[obj.id]),
                        recurring_misconceptions=tuple(recurring[obj.id][:3]))
-        for obj in course_objectives[:4]
+        for obj in matched[:4]
     )
 
 
