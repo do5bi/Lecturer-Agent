@@ -115,6 +115,10 @@ From the repository root in PowerShell, verify the local runtime with `ollama li
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
 
+## Learning Analytics
+
+Open **Learning Analytics** in the sidebar to replay estimated mastery at Week 3, 7 and 12, explore the knowledge map, approve a suggested intervention and see its impact. Load the labelled synthetic demo evidence from `backend` with `uv run --locked --managed-python python -m app.modules.analytics.seed --reset` after the development seed. See [Learning Analytics](docs/learning-analytics.md).
+
 ## Lecturer notifications and settings
 
 The topbar opens the private in-app notification history, appearance controls, and lecturer settings. See the [event catalog, API, delivery limits, and settings](docs/lecturer-workspace.md).

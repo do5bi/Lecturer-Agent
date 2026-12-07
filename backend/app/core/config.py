@@ -34,8 +34,10 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./.local/data/lecturer-agent.sqlite3"
     session_cookie_secure: bool = False
     ai_provider: Literal["", "disabled", "mock", "ollama"] = "ollama"
+    student_agent_demo: bool = False
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b"
+    student_ollama_model: str | None = None
     ollama_timeout_seconds: float = Field(default=120, ge=1, le=300)
     ollama_connect_timeout_seconds: float = Field(default=3, ge=0.1, le=10)
     ollama_threads: int = Field(default=4, ge=1, le=32)
@@ -46,9 +48,11 @@ class Settings(BaseSettings):
     def validate_ollama_url(cls, value: str) -> str:
         return loopback_ollama_url(value)
 
-    @field_validator("ollama_model")
+    @field_validator("ollama_model", "student_ollama_model")
     @classmethod
-    def validate_ollama_model(cls, value: str) -> str:
+    def validate_ollama_model(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,79}:[A-Za-z0-9][A-Za-z0-9._-]{0,39}", value)
                 or any(part in value.casefold() for part in (":cloud", "-cloud"))):
             raise ValueError("Choose an explicitly tagged, locally installed model.")
