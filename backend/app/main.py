@@ -15,6 +15,7 @@ from app.integrations.student_ollama import OllamaStudentProvider
 from app.modules.ai_agent.contracts import StudentAgentContracts
 from app.modules.ai_agent.provider import MockStudentProvider, StudentProvider
 from app.modules.ai_agent.routes import router as student_agent_router
+from app.modules.analytics.routes import router as analytics_router, student_router as analytics_student_router
 from app.modules.lecturer.agent_routes import AgentRequests, router as agent_router
 from app.modules.lecturer.course_routes import router as course_router
 from app.modules.lecturer.enrollment_routes import router as enrollment_router
@@ -84,18 +85,17 @@ def create_app(
     @application.middleware("http")
     async def private_responses(request: Request, call_next):
         response = await call_next(request)
-        path = request.url.path
-        student_route = path.removeprefix("/api/v1/student/courses/").split("/")
-        student_agent_path = len(student_route) >= 2 and student_route[1] == "agent" and path.startswith(
-            "/api/v1/student/courses/"
-        )
-        if student_agent_path or path.startswith(("/api/v1/auth/", "/api/v1/courses", "/api/v1/materials", "/api/v1/enrollments", "/api/v1/missions", "/api/v1/academic-policies", "/api/v1/lecturer-agent", "/api/v1/lecturer-workspace")):
+        if request.url.path.startswith((
+            "/api/v1/auth/", "/api/v1/courses", "/api/v1/materials", "/api/v1/enrollments",
+            "/api/v1/missions", "/api/v1/academic-policies", "/api/v1/lecturer-agent",
+            "/api/v1/lecturer-workspace", "/api/v1/analytics", "/api/v1/student/",
+        )):
             response.headers["Cache-Control"] = "no-store"
         return response
 
     # Allow full valid JSON fields even when clients escape supplementary Unicode.
     for json_router in (auth_router, course_router, enrollment_router, mission_router, policy_router,
-                        recommendation_router, agent_router, workspace_router, student_agent_router):
+                        recommendation_router, agent_router, workspace_router, student_agent_router, analytics_router, analytics_student_router):
         application.include_router(json_router, prefix="/api/v1", max_body_size=256 * 1024)
     # Material writes use a separate authenticated streaming limit for multipart data.
     application.include_router(material_router, prefix="/api/v1")
