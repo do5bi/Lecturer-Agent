@@ -1,19 +1,23 @@
+import re
 from typing import Annotated
 from uuid import UUID
 
+from anyio import from_thread
 from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.core.database import DbSession
+from app.integrations.ollama import OllamaFailure
 from app.modules.ai_agent.dependencies import Student, StudentWrite
-from app.modules.ai_agent.conversations import owned_conversation, send_message, turn_view
+from app.modules.ai_agent.conversations import generate, owned_conversation, require_current_session, send_message, turn_view
 from app.modules.ai_agent.learning import (
-    create_plan, detected_misconceptions, erase_observation, lock_agent, observations,
+    detected_misconceptions, erase_observation, lock_agent, observations, plan_inputs,
     plan_view, preferences, save_preferences,
 )
 from app.modules.ai_agent.models import Conversation, LearningPlan, Observation, Turn
 from app.modules.ai_agent.policy import resolve_policy
-from app.modules.ai_agent.provider import Evidence
+from app.modules.ai_agent.provider import Evidence, INLINE_CITATION, StudentPrompt, official_details
 from app.modules.ai_agent.retrieval import citation_evidence
 from app.modules.ai_agent.schemas import (
     ConversationInput, ConversationPage, ConversationView, MemoryView, MessageInput, ObservationView,
@@ -178,13 +182,50 @@ def get_plans(course_id: UUID, request: Request, db: DbSession, student: Student
     return [plan_view(db, plan, enrollment, contracts) for plan in plans]
 
 
+def generate_activities(request: Request, prompt: StudentPrompt) -> list[str]:
+    provider = request.app.state.student_provider
+    if provider is None:
+        return []
+    try:
+        reply = from_thread.run(generate, provider, prompt, request.app.state.settings.ollama_timeout_seconds)
+    except (OllamaFailure, TimeoutError, ValidationError):
+        return []
+    if reply.citation_ids or INLINE_CITATION.search(reply.answer) or official_details(reply.answer):
+        return []
+    activities = []
+    for index, line in enumerate(reply.answer.splitlines(), 1):
+        match = re.fullmatch(rf"{index}\. (\S.{{0,299}})", line.strip())
+        if not match:
+            return []
+        activities.append(match[1])
+    return activities if len(activities) == len(prompt.practice_targets) else []
+
+
 @router.post("/plans", response_model=PlanView, status_code=201)
 def post_plan(course_id: UUID, body: PlanInput, request: Request, db: DbSession, student: StudentWrite) -> PlanView:
-    agent, _, _, _, _, _ = plan_scope(db, course_id, student, request, body.context_id)
-    lock_agent(db, agent.id)
-    agent, enrollment, course, contracts, context, policy = plan_scope(db, course_id, student, request, body.context_id)
-    plan = create_plan(db, agent.id, course.id, str(body.context_id) if body.context_id else None,
-                       context.revision, policy.revision)
+    agent, enrollment, course, _, context, policy = plan_scope(db, course_id, student, request, body.context_id)
+    agent_id, enrollment_revision = agent.id, enrollment.updated_at
+    student_id, session_key = student.user.id, student.session.token_hash
+    policy_revision = policy.revision
+    inputs = plan_inputs(db, agent_id, course.id)
+    items, targets, preference = inputs
+    prompt = StudentPrompt(course_id=str(course_id), question="Create personalized practice activities.",
+                           sources=(), history=(), preference=preference, practice_targets=targets)
+    db.rollback()
+    activities = generate_activities(request, prompt)
+    lock_agent(db, agent_id)
+    require_current_session(db, student_id, session_key)
+    agent, enrollment, course, contracts, latest, current_policy = plan_scope(db, course_id, student, request,
+                                                                              body.context_id)
+    if (agent.id != agent_id or enrollment.updated_at != enrollment_revision or latest != context
+            or current_policy.revision != policy_revision or inputs != plan_inputs(db, agent_id, course.id)):
+        raise HTTPException(409, "Course or learning context changed. Retry the plan.")
+    for item, activity in zip(items, activities):
+        item.update(activity=activity, activity_basis="ai_assisted")
+    plan = LearningPlan(agent_id=agent_id, context_id=str(body.context_id) if body.context_id else None,
+                        context_revision=context.revision, policy_revision=policy_revision, items=items)
+    db.add(plan)
+    db.flush()
     result = plan_view(db, plan, enrollment, contracts)
     db.commit()
     return result

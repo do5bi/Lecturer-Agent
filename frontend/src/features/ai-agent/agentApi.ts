@@ -6,6 +6,7 @@ export type Turn = {
   id: number
   question: string
   reply: { answer: string; provenance: string; insufficient_evidence: boolean } | null
+  knowledge_basis: "course_sources" | "general_knowledge" | "mixed" | "guidance" | null
   citations: { id: string; title: string; location: string | null }[]
 }
 export type Preferences = {
@@ -21,7 +22,7 @@ export type Memory = {
 }
 export type Plan = {
   id: number
-  items: { objective_id: string; objective: string; difficulty: string; activity: string; material_titles: string[]; provenance: "demo" | "live" | null }[]
+  items: { objective_id: string; objective: string; difficulty: string; activity: string; activity_basis: "ai_assisted" | "standard"; material_titles: string[]; provenance: "demo" | "live" | null }[]
 }
 
 export function studentAgentApi(courseId: string, csrf: string) {

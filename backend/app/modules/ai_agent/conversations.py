@@ -8,9 +8,12 @@ from app.api.auth import Identity
 from app.core.identity import UserSession, utc_now
 from app.integrations.ollama import OllamaFailure
 from app.modules.ai_agent.contracts import StudentAgentContracts
-from app.modules.ai_agent.models import Conversation, Preferences, Turn
+from app.modules.ai_agent.learning import learning_context
+from app.modules.ai_agent.models import Conversation, Turn
 from app.modules.ai_agent.policy import resolve_policy
-from app.modules.ai_agent.provider import StudentPrompt, StudentProvider, StudentReply
+from app.modules.ai_agent.provider import (
+    HistoryTurn, INLINE_CITATION, OFFICIAL_DETAILS_REPLY, StudentPrompt, StudentProvider, StudentReply, official_details,
+)
 from app.modules.ai_agent.retrieval import retrieve, sources_current
 from app.modules.ai_agent.schemas import MessageInput, TurnView
 from app.modules.ai_agent.service import active_agent
@@ -33,12 +36,29 @@ def turn_view(db, course, enrollment, contracts, turn: Turn, context, policy) ->
     )
     reply = StudentReply.model_validate(turn.reply) if visible else None
     citations = [ref for ref in turn.source_refs if reply and ref["id"] in reply.citation_ids]
-    return TurnView(id=turn.id, question=turn.question, reply=reply, citations=citations, created_at=turn.created_at)
+    basis = None
+    if reply:
+        if reply.provenance == "deterministic":
+            basis = "guidance"
+        elif citations:
+            basis = "mixed" if reply.insufficient_evidence else "course_sources"
+        else:
+            basis = "general_knowledge"
+    return TurnView(id=turn.id, question=turn.question, reply=reply, citations=citations,
+                    knowledge_basis=basis, created_at=turn.created_at)
 
 
 async def generate(provider: StudentProvider, prompt: StudentPrompt, timeout: float) -> StudentReply:
     with fail_after(timeout):
         return StudentReply.model_validate(await provider.respond(prompt))
+
+
+def require_current_session(db: Session, student_id: str, session_key: str) -> None:
+    session = db.scalar(select(UserSession.token_hash).where(
+        UserSession.token_hash == session_key, UserSession.user_id == student_id, UserSession.expires_at > utc_now(),
+    ))
+    if session is None:
+        raise HTTPException(401, "Sign in to continue.")
 
 
 def send_message(db: Session, request: Request, student: Identity, course_id: str,
@@ -58,8 +78,10 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             raise HTTPException(409, "This request ID belongs to a different message.")
         return turn_view(db, course, enrollment, contracts, previous, context, policy)
 
-    sources = []
-    if policy.effective.level == Assistance.CONCEPTUAL:
+    refs, personalization = [], None
+    if official_details(body.message):
+        reply = StudentReply(answer=OFFICIAL_DETAILS_REPLY, insufficient_evidence=True, provenance="deterministic")
+    elif policy.effective.level == Assistance.CONCEPTUAL:
         reply = StudentReply(answer="Identify the underlying concept and describe it in your own words before applying it.",
                              insufficient_evidence=True, provenance="deterministic")
     elif policy.effective.level == Assistance.HINTS:
@@ -69,31 +91,44 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
         provider = request.app.state.student_provider
         if provider is None:
             raise HTTPException(503, "The student AI provider is unavailable.")
-        sources = retrieve(db, course, enrollment, contracts, request.app.state.material_storage, body.message)
-        if not sources:
-            reply = StudentReply(answer="No matching course evidence was available.", insufficient_evidence=True,
-                                 provenance="deterministic")
-        else:
-            preferences = db.get(Preferences, agent_id)
-            previous_questions = db.scalars(select(Turn.question).where(
-                Turn.conversation_id == conversation_id, Turn.activity == context.activity,
-                Turn.context_revision == context.revision, Turn.policy_revision == policy_revision,
-            ).order_by(Turn.id.desc()).limit(3)).all()
-            prompt = StudentPrompt(course_id=course_id, question=body.message,
-                                   sources=tuple(item.evidence for item in sources),
-                                   history=tuple(text[:500] for text in reversed(previous_questions)),
-                                   preference=preferences.study_style if preferences else None)
-            db.rollback()
-            try:
-                reply = from_thread.run(generate, provider, prompt, request.app.state.settings.ollama_timeout_seconds)
-            except (OllamaFailure, TimeoutError, ValidationError) as exc:
-                code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
-                raise HTTPException(code, "The student AI provider could not return a validated answer.") from None
-            if (not set(reply.citation_ids) <= {item.evidence.id for item in sources}
-                    or not reply.citation_ids and not reply.insufficient_evidence):
-                raise HTTPException(503, "The student AI provider returned unverified citations.")
+        recent = db.scalars(select(Turn).where(
+            Turn.conversation_id == conversation_id, Turn.activity == context.activity,
+            Turn.context_revision == context.revision, Turn.policy_revision == policy_revision,
+        ).order_by(Turn.id.desc()).limit(3)).all()
+        history, dependencies = [], {}
+        for turn in recent:
+            if official_details(turn.question) or not sources_current(db, course, enrollment, contracts, turn.source_refs):
+                continue
+            historical_refs = {ref["id"]: ref for ref in turn.source_refs}
+            if len(dependencies.keys() | historical_refs.keys()) > 24:
+                continue
+            dependencies.update(historical_refs)
+            previous_reply = StudentReply.model_validate(turn.reply)
+            history.append(HistoryTurn(question=turn.question[:500], answer=previous_reply.answer[:700]))
+        sources = retrieve(db, course, enrollment, contracts, request.app.state.material_storage,
+                           body.message, history[0].question if history else "")
+        refs = list((dependencies | {
+            item.evidence.id: item.evidence.model_dump(exclude={"excerpt"}) | {"revision": item.revision}
+            for item in sources
+        }).values())
+        personalization = learning_context(db, agent_id, course_id, body.message)
+        preference, signals = personalization
+        prompt = StudentPrompt(course_id=course_id, question=body.message,
+                               sources=tuple(item.evidence for item in sources), history=tuple(reversed(history)),
+                               preference=preference, learning_signals=signals)
+        db.rollback()
+        try:
+            reply = from_thread.run(generate, provider, prompt, request.app.state.settings.ollama_timeout_seconds)
+        except (OllamaFailure, TimeoutError, ValidationError) as exc:
+            code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
+            raise HTTPException(code, "The student AI provider could not return a validated answer.") from None
+        if INLINE_CITATION.search(reply.answer) or not set(reply.citation_ids) <= {item.evidence.id for item in sources}:
+            raise HTTPException(503, "The student AI provider returned unverified citations.")
+        if official_details(reply.answer):
+            reply = StudentReply(answer=OFFICIAL_DETAILS_REPLY, insufficient_evidence=True, provenance="deterministic")
+        elif not reply.citation_ids:
+            reply = reply.model_copy(update={"insufficient_evidence": True})
 
-    refs = [item.evidence.model_dump(exclude={"excerpt"}) | {"revision": item.revision} for item in sources]
     # Serialize sends and fail a stale send before disclosing or saving its reply.
     row = db.execute(update(Conversation).where(
         Conversation.id == conversation_id, Conversation.agent_id == agent_id, Conversation.revision == revision,
@@ -101,16 +136,14 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
     if not row:
         raise HTTPException(409, "The conversation changed. Refresh and retry.")
     agent, enrollment, course = active_agent(db, student_id, course_id)
-    valid_session = db.scalar(select(UserSession.token_hash).where(
-        UserSession.token_hash == session_key, UserSession.user_id == student_id, UserSession.expires_at > utc_now(),
-    ))
-    if valid_session is None:
-        raise HTTPException(401, "Sign in to continue.")
+    require_current_session(db, student_id, session_key)
     latest, current_policy = resolve_policy(db, enrollment, course, contracts, context_id)
     if (enrollment.updated_at != enrollment_revision or latest != context
             or current_policy.revision != policy_revision
             or current_policy.effective.level != policy.effective.level
-            or not sources_current(db, course, enrollment, contracts, refs)):
+            or not sources_current(db, course, enrollment, contracts, refs)
+            or (personalization is not None
+                and personalization != learning_context(db, agent_id, course_id, body.message))):
         raise HTTPException(409, "Course context changed. Retry the message.")
     turn = Turn(conversation_id=conversation_id, request_id=str(body.request_id), question=body.message,
                 reply=reply.model_dump(mode="json"), activity=context.activity, context_revision=context.revision,

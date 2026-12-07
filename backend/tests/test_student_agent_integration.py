@@ -87,7 +87,8 @@ def test_chat_policy_citations_replay_and_revocation(workspace):
     result = student.post(thread + "/messages", json=payload, headers=headers)
     assert result.status_code == 200, result.text
     assert result.json()["reply"]["insufficient_evidence"]
-    assert not provider.prompts
+    assert not provider.prompts[-1].sources
+    assert result.json()["knowledge_basis"] == "general_knowledge"
 
     grants.add(material["id"])
     payload["request_id"] = str(uuid4())
@@ -102,7 +103,7 @@ def test_chat_policy_citations_replay_and_revocation(workspace):
     assert citation.status_code == 200
     assert citation.json()["excerpt"] == "Kestrels select the longest matching prefix."
     assert student.post(thread + "/messages", json=payload, headers=headers).json() == answer
-    assert len(provider.prompts) == 1
+    assert len(provider.prompts) == 2
     assert student.post(thread + "/messages", json=payload | {"message": "Changed"}, headers=headers).status_code == 409
     assert owner.get(thread).status_code == 403
 
@@ -281,3 +282,115 @@ def test_conversation_and_observation_ids_are_scoped_to_student_and_course(works
     assert student.put(other_path, headers=headers).status_code == 200
     assert student.get(other_path + "/conversations/" + item["id"]).status_code == 404
     assert student.get(thread).status_code == 200
+
+
+def test_natural_tutoring_retains_answers_and_uses_general_knowledge(workspace):
+    _, _, student, headers, _, path, contexts, provider, *_ = workspace
+    created = student.post(path + "/conversations", headers=headers,
+                           json={"context_id": contexts[Activity.LECTURE_REVISION]})
+    assert created.status_code == 201
+    thread = path + "/conversations/" + created.json()["id"]
+
+    def send(question, answer):
+        provider.result = StudentReply(answer=answer, insufficient_evidence=True, provenance="provider_output")
+        response = student.post(thread + "/messages", headers=headers,
+                                json={"request_id": str(uuid4()), "message": question})
+        assert response.status_code == 200, response.text
+        turn = response.json()
+        assert turn["knowledge_basis"] == "general_knowledge"
+        assert turn["citations"] == []
+        return turn
+
+    greeting = send("Hello!", "Hello! What would you like to study?")
+    assert greeting["reply"]["answer"].startswith("Hello!")
+    assert not provider.prompts[-1].sources
+    first = send("Explain photosynthesis.", "Plants convert light into chemical energy.")
+    assert not provider.prompts[-1].sources
+    followup = send("Can you give me a practice question about that?",
+                    "What happens to photosynthesis if a plant receives less light?")
+    assert "less light" in followup["reply"]["answer"]
+    history = provider.prompts[-1].history
+    assert [(item.question, item.answer) for item in history] == [
+        ("Hello!", greeting["reply"]["answer"]), ("Explain photosynthesis.", first["reply"]["answer"]),
+    ]
+
+
+def test_tutor_does_not_publish_unverified_official_details(workspace):
+    _, _, student, headers, _, path, contexts, provider, *_ = workspace
+    created = student.post(path + "/conversations", headers=headers,
+                           json={"context_id": contexts[Activity.LECTURE_REVISION]})
+    url = path + "/conversations/" + created.json()["id"] + "/messages"
+    for question in ("When is the midterm?", "Any lecturer announcements?", "What is the exam date?"):
+        response = student.post(url, headers=headers, json={"request_id": str(uuid4()), "message": question})
+        assert response.status_code == 200
+        assert response.json()["reply"]["provenance"] == "deterministic"
+        assert "official course channel" in response.json()["reply"]["answer"]
+    assert not provider.prompts
+    provider.result = StudentReply(answer="The exam is on 12 December.", insufficient_evidence=True,
+                                   provenance="provider_output")
+    response = student.post(url, headers=headers, json={"request_id": str(uuid4()), "message": "Help me study."})
+    assert response.status_code == 200
+    assert "12 December" not in response.text
+    assert response.json()["reply"]["provenance"] == "deterministic"
+
+
+def test_verified_memory_and_preference_personalize_chat_and_plans(workspace):
+    _, _, student, headers, course, path, contexts, provider, _, engine, _, student_id = workspace
+    with Session(engine) as db:
+        objective = LearningObjective(course_id=course["id"], text="Apply longest-prefix routing.")
+        db.add(objective)
+        db.flush()
+        for offset in (2, 1):
+            record_verified_attempt(db, student_id, course["id"], "student_learning", VerifiedAttempt(
+                attempt_id=uuid4(), objective_id=objective.id, outcome="incorrect",
+                misconception_code="prefix_confusion", observed_at=datetime.now(UTC) - timedelta(minutes=offset),
+                provenance="live",
+            ))
+        db.commit()
+    assert student.put(path + "/preferences", headers=headers, json={"study_style": "examples"}).status_code == 200
+    context = {"context_id": contexts[Activity.LECTURE_REVISION]}
+    created = student.post(path + "/conversations", headers=headers, json=context)
+    thread = path + "/conversations/" + created.json()["id"]
+    response = student.post(thread + "/messages", headers=headers,
+                            json={"request_id": str(uuid4()), "message": "Explain routing prefixes."})
+    assert response.status_code == 200
+    assert response.json()["knowledge_basis"] == "course_sources"
+    prompt = provider.prompts[-1]
+    assert prompt.preference == "examples"
+    assert prompt.learning_signals[0].recent_outcomes == ("incorrect", "incorrect")
+    assert prompt.learning_signals[0].recurring_misconceptions == ("prefix_confusion",)
+    assert "attempt_id" not in prompt.model_dump_json()
+
+    provider.result = StudentReply(answer="1. Compare a /16 route with a /24 route using a fictional packet.",
+                                   insufficient_evidence=True, provenance="provider_output")
+    result = student.post(path + "/plans", headers=headers, json=context)
+    assert result.status_code == 201, result.text
+    item = result.json()["items"][0]
+    assert item["activity_basis"] == "ai_assisted"
+    assert item["activity"] == "Compare a /16 route with a /24 route using a fictional packet."
+    assert item["difficulty"] == "foundational" and len(item["evidence_ids"]) == 2
+    assert provider.prompts[-1].practice_targets[0].recent_outcomes == ("incorrect", "incorrect")
+    assert student.get(path + "/plans", params=context).json()[0] == result.json()
+
+    assert student.put(path + "/preferences", headers=headers, json={"collect_memory": False}).status_code == 200
+    provider.result = None
+    assert student.post(thread + "/messages", headers=headers,
+                        json={"request_id": str(uuid4()), "message": "Explain routing again."}).status_code == 200
+    assert not provider.prompts[-1].learning_signals
+
+
+def test_revoked_material_is_excluded_from_followup_history(workspace):
+    owner, lecturer, student, headers, course, path, contexts, provider, grants, *_ = workspace
+    material = upload(owner, lecturer, course, file=("kestrel.docx", docx("Kestrel routes use a private worksheet."),
+                                                     MIME_TYPES["docx"])).json()
+    grants.add(material["id"])
+    created = student.post(path + "/conversations", headers=headers,
+                           json={"context_id": contexts[Activity.LECTURE_REVISION]})
+    url = path + "/conversations/" + created.json()["id"] + "/messages"
+    first = student.post(url, headers=headers, json={"request_id": str(uuid4()), "message": "Explain kestrel routes."})
+    assert first.status_code == 200 and first.json()["citations"]
+    grants.clear()
+    second = student.post(url, headers=headers, json={"request_id": str(uuid4()), "message": "Can you explain that?"})
+    assert second.status_code == 200
+    assert not provider.prompts[-1].history
+    assert "private worksheet" not in provider.prompts[-1].model_dump_json()

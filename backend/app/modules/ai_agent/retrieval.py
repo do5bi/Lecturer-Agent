@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from hashlib import sha256
+import re
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -54,8 +55,12 @@ def text_revision(title: str, content: str) -> str:
 
 
 def retrieve(db: Session, course: Course, enrollment: CourseEnrollment, contracts: StudentAgentContracts,
-             storage: MaterialStorage, question: str) -> list[Retrieved]:
+             storage: MaterialStorage, question: str, previous_question: str = "") -> list[Retrieved]:
     words = terms(question)
+    if previous_question and len(question.split()) <= 14 and re.search(
+        r"\b(?:it|that|this|those|again|another)\b", question, re.IGNORECASE,
+    ):
+        words |= terms(previous_question)
     candidates: list[tuple[int, Retrieved]] = []
     for source_id, title, content in course_sources(db, course):
         score = rank(words, title, content)

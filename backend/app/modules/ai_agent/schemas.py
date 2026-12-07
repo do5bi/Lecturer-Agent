@@ -48,6 +48,7 @@ class TurnView(BaseModel):
     id: int
     question: str
     reply: StudentReply | None
+    knowledge_basis: Literal["course_sources", "general_knowledge", "mixed", "guidance"] | None = None
     citations: list[Citation]
     created_at: UtcDateTime
 
@@ -99,6 +100,7 @@ class PlanItem(BaseModel):
     objective: str
     difficulty: Literal["foundational", "standard", "challenge"]
     activity: str
+    activity_basis: Literal["ai_assisted", "standard"] = "standard"
     material_titles: list[str]
     evidence_ids: list[int]
     provenance: Literal["live", "demo"] | None

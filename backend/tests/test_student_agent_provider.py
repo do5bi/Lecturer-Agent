@@ -7,7 +7,7 @@ import pytest
 from app.core.config import Settings
 from app.integrations.ollama import OllamaFailure, OllamaLecturerAgentProvider
 from app.integrations.student_ollama import OllamaStudentProvider
-from app.modules.ai_agent.provider import Evidence, StudentPrompt
+from app.modules.ai_agent.provider import Evidence, HistoryTurn, LearningSignal, StudentPrompt
 
 
 def prompt():
@@ -52,3 +52,33 @@ def test_student_ollama_preserves_structured_errors(error, expected):
     with pytest.raises(OllamaFailure) as failure:
         run(adapter(handler).respond, prompt())
     assert failure.value.code == expected
+
+
+def test_student_ollama_wire_allows_a_general_explanation_with_no_course_citations():
+    async def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "qwen3:4b", "size": 10}]})
+        body = json.loads(await request.aread())
+        context = json.loads(body["messages"][1]["content"])
+        assert body["model"] == "qwen3:4b"
+        assert "general knowledge" in body["messages"][0]["content"]
+        assert context["sources"] == []
+        assert context["history"][0]["answer"] == "Plants convert light into chemical energy."
+        assert context["learning_signals"][0]["recent_outcomes"] == ["incorrect"]
+        assert context["preference"] == "examples"
+        assert body["format"]["properties"]["citation_ids"]["maxItems"] == 0
+        content = {"answer": "General knowledge: a plant in shade receives less light.",
+                   "citation_ids": [], "insufficient_evidence": True, "limitations": []}
+        return httpx.Response(200, json={"done": True, "message": {
+            "role": "assistant", "content": json.dumps(content),
+        }})
+
+    request = StudentPrompt(course_id="fictional", question="Can you give an example?", sources=(),
+                            history=(HistoryTurn(question="Explain photosynthesis.",
+                                                 answer="Plants convert light into chemical energy."),),
+                            learning_signals=(LearningSignal(objective="Explain energy conversion",
+                                                             recent_outcomes=("incorrect",)),),
+                            preference="examples")
+    reply = run(adapter(handler).respond, request)
+    assert reply.provenance == "provider_output" and reply.insufficient_evidence
+    assert reply.citation_ids == ()

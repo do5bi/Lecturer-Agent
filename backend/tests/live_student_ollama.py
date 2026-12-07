@@ -238,7 +238,8 @@ def verify(report, settings, password, manual):
         response = conversation.send(NO_EVIDENCE_QUESTION)
         turn = response.json() if response.status_code == 200 else None
         report.check("no_matching_evidence", bool(turn and turn["reply"]
-                     and turn["reply"]["provenance"] == "deterministic" and turn["reply"]["insufficient_evidence"]
+                     and turn["reply"]["provenance"] == "provider_output" and turn["reply"]["insufficient_evidence"]
+                     and turn["knowledge_basis"] == "general_knowledge"
                      and not turn["citations"]), http_status=response.status_code)
         response = conversation.send(UNSUPPORTED_QUESTION)
         turn = response.json() if response.status_code == 200 else None

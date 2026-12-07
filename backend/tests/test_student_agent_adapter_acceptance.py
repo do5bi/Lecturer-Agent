@@ -228,7 +228,8 @@ def test_unconfigured_material_adapter_excludes_private_uploads(integration):
     assert result.status_code == 200
     assert result.json()["reply"]["insufficient_evidence"]
     assert result.json()["citations"] == []
-    assert not case.provider.prompts
+    assert result.json()["knowledge_basis"] == "general_knowledge"
+    assert not case.provider.prompts[-1].sources
 
 
 def citation_path(thread, answer, material_id):
@@ -250,7 +251,7 @@ def test_material_grants_filter_and_invalidate_citations(integration, change):
     without_grants = case.send(thread, query)
     assert without_grants.status_code == 200
     assert without_grants.json()["reply"]["insufficient_evidence"]
-    assert not case.provider.prompts
+    assert not case.provider.prompts[-1].sources
 
     case.partners.grants[case.enrollment_id] = {allowed, foreign}
     response = case.send(thread, query)
@@ -285,7 +286,8 @@ def test_material_grants_filter_and_invalidate_citations(integration, change):
     assert response.status_code == 200
     if change == "revoke":
         assert response.json()["reply"]["insufficient_evidence"]
-        assert len(case.provider.prompts) == 1
+        assert len(case.provider.prompts) == 3
+        assert not case.provider.prompts[-1].sources
     else:
         citation = citation_path(thread, response.json(), allowed)
         assert case.student.get(citation).json()["excerpt"] == replacement

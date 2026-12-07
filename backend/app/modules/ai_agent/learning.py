@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.identity import utc_now
 from app.modules.ai_agent.contracts import StudentAgentContracts
+from app.modules.ai_agent.provider import LearningSignal, PracticeTarget
 from app.modules.ai_agent.models import LearningPlan, Observation, Preferences, StudentAgent
 from app.modules.ai_agent.retrieval import granted_materials, objectives
 from app.modules.ai_agent.schemas import AgentInput, MisconceptionView, PlanItem, PlanView, PreferenceView
@@ -148,19 +149,46 @@ def detected_misconceptions(rows: list[Observation]) -> list[MisconceptionView]:
     return list(result.values())
 
 
-def create_plan(db: Session, agent_id: str, course_id: str, context_id: str | None,
-                context_revision: str, policy_revision: int) -> LearningPlan:
+def recent_learning(db: Session, agent_id: str, course_id: str):
     rows = db.scalars(observations(db, agent_id, course_id).order_by(Observation.id.desc()).limit(300)).all()
-    recent = defaultdict(list)
     live_objectives = {row.objective_id for row in rows if row.provenance == "live"}
+    rows = [row for row in rows if row.provenance == "live" or row.objective_id not in live_objectives]
+    recent = defaultdict(list)
+    recurring = defaultdict(list)
     for row in sorted(rows, key=lambda item: (item.observed_at, item.id), reverse=True):
-        if row.provenance == "demo" and row.objective_id in live_objectives:
-            continue
         if len(recent[row.objective_id]) < 3:
             recent[row.objective_id].append(row)
+    for item in detected_misconceptions(rows):
+        if item.state == "recurring":
+            recurring[str(item.objective_id)].append(item.code)
+    return recent, recurring
+
+
+def learning_context(db: Session, agent_id: str, course_id: str, question: str = ""):
+    prefs = preferences(db, agent_id)
+    if not prefs.collect_memory:
+        return prefs.study_style, ()
+    recent, recurring = recent_learning(db, agent_id, course_id)
+    if not recent:
+        return prefs.study_style, ()
+    related = terms(question)
+    course_objectives = db.scalars(objectives(db, course_id).where(LearningObjective.id.in_(recent))
+                                   .order_by(LearningObjective.id)).all()
+    course_objectives.sort(key=lambda obj: -rank(related, obj.text))
+    return prefs.study_style, tuple(
+        LearningSignal(objective=obj.text[:250], recent_outcomes=tuple(row.outcome for row in recent[obj.id]),
+                       recurring_misconceptions=tuple(recurring[obj.id][:3]))
+        for obj in course_objectives[:4]
+    )
+
+
+def plan_inputs(db: Session, agent_id: str, course_id: str):
+    prefs = preferences(db, agent_id)
+    recent, recurring = (recent_learning(db, agent_id, course_id) if prefs.collect_memory
+                         else (defaultdict(list), defaultdict(list)))
     course_objectives = db.scalars(objectives(db, course_id).order_by(LearningObjective.id).limit(200)).all()
     course_objectives.sort(key=lambda obj: -sum(row.outcome == "incorrect" for row in recent[obj.id]))
-    items = []
+    items, targets = [], []
     for obj in course_objectives[:5]:
         evidence = recent[obj.id]
         difficulty = "standard"
@@ -171,13 +199,14 @@ def create_plan(db: Session, agent_id: str, course_id: str, context_id: str | No
         items.append({"objective_id": obj.id, "difficulty": difficulty,
                       "evidence_ids": [row.id for row in evidence],
                       "provenance": evidence[0].provenance if evidence else None})
+        targets.append(PracticeTarget(
+            objective=obj.text[:250], difficulty=difficulty,
+            recent_outcomes=tuple(row.outcome for row in evidence),
+            recurring_misconceptions=tuple(recurring[obj.id][:3]),
+        ))
     if not items:
         raise HTTPException(409, "Add a course learning objective before generating a plan.")
-    plan = LearningPlan(agent_id=agent_id, context_id=context_id, context_revision=context_revision,
-                        policy_revision=policy_revision, items=items)
-    db.add(plan)
-    db.flush()
-    return plan
+    return items, tuple(targets), prefs.study_style
 
 
 PRACTICE = {
@@ -200,6 +229,7 @@ def plan_view(db: Session, plan: LearningPlan, enrollment, contracts: StudentAge
         words = terms(objective.text)
         ranked = sorted(((rank(words, material.title, material.description), material.title)
                          for material in materials), reverse=True)
-        items.append(PlanItem(**item, objective=objective.text, activity=PRACTICE[item["difficulty"]],
+        activity = item.get("activity", PRACTICE[item["difficulty"]])
+        items.append(PlanItem(**{**item, "activity": activity}, objective=objective.text,
                               material_titles=[title for score, title in ranked[:3] if score]))
     return PlanView(id=plan.id, items=items, created_at=plan.created_at)

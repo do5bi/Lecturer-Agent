@@ -136,7 +136,7 @@ $env:PYTHONPATH = (Get-Location).Path
 uv run --locked --managed-python python tests/live_student_ollama.py
 ```
 
-The runner checks for a grounded answer and opens its citations. It checks both the no-matching-evidence fallback and a model reply when the retrieved course sources are insufficient. It checks a syntactically valid but absent model tag without pulling a model. The default outage case injects a connection error in the test client's Ollama transport, then restores real transport and verifies a retry on the same app and conversation. A server already offline at startup is reported as an actual outage.
+The runner checks for a grounded answer and opens its citations. It checks both general tutoring without matching evidence and a model reply when the retrieved course sources are insufficient. It checks a syntactically valid but absent model tag without pulling a model. The default outage case injects a connection error in the test client's Ollama transport, then restores real transport and verifies a retry on the same app and conversation. A server already offline at startup is reported as an actual outage.
 
 To test a real server shutdown and restart in the same run, use a quiet local test machine and follow the two interactive prompts:
 
@@ -145,3 +145,9 @@ uv run --locked --managed-python python tests/live_student_ollama.py --manual-ou
 ```
 
 The JSON Lines report contains the model tag, case outcomes, selected HTTP and provider states, and end-to-end response times in seconds. It uses Ollama's `/api/ps` to confirm that the model is unloaded before the cold measurement and resident before the warm measurement. An already-resident or unconfirmed model skips the corresponding measurement. The report excludes questions, replies, citation excerpts and credentials. A failed case returns exit status 1. The runner does not run during default pytest collection and makes no changes to production authorization settings.
+
+## Tutoring and practice responses
+
+With a verified activity and Full assistance, the tutor can use general educational knowledge, greet the student, carry context across recent turns, and create original examples or practice feedback. Authorized course sources are preferred for course claims. The turn's `knowledge_basis` distinguishes course citations, general knowledge, mixed answers and deterministic guidance. `insufficient_evidence` describes course support. A useful general explanation can still have that flag set. Official dates and lecturer announcements require the official course channel.
+
+The inference prompt includes up to three same-conversation exchanges, the study preference, and a bounded summary of verified learning observations when memory is enabled. History with stale or revoked source dependencies is excluded. Responses are checked against current permissions and learning context before saving. Practice plans keep server-selected objectives, evidence IDs and difficulty. The model can propose an activity for each objective. Malformed output or unavailable generation uses the standard activity and labels it accordingly. Existing plans remain readable.

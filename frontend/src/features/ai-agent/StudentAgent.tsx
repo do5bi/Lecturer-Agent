@@ -107,7 +107,9 @@ function AgentWorkspace({ courseId, csrf, contextId = null }: Props) {
               <p><strong>You</strong> {turn.question}</p>
               <p><strong>Agent</strong> {turn.reply?.answer ?? 'The previous reply is no longer available.'}</p>
               {turn.reply?.provenance === 'demo' && <p>Demo response</p>}
-              {turn.reply?.insufficient_evidence && <p>Course evidence is insufficient.</p>}
+              {turn.knowledge_basis === 'general_knowledge' && <p>General knowledge</p>}
+              {turn.knowledge_basis === 'mixed' && <p>Course sources and general knowledge</p>}
+              {turn.knowledge_basis === 'course_sources' && <p>Course sources</p>}
               {turn.citations.length > 0 && <ul aria-label="Course citations">{turn.citations.map(source =>
                 <li key={source.id}>
                   <button disabled={busy} aria-expanded={evidence?.key === `${turn.id}:${source.id}`}
@@ -154,6 +156,7 @@ function AgentWorkspace({ courseId, csrf, contextId = null }: Props) {
         {plan && <ol>{plan.items.map(item => <li key={item.objective_id}>
           <strong>{item.objective}</strong> · {item.difficulty}{item.provenance === 'demo' ? ' · Demo evidence' : ''}
           <p>{item.activity}</p>
+          <small>{item.activity_basis === 'ai_assisted' ? 'AI-assisted practice' : 'Standard practice'}</small>
           {item.material_titles.length > 0 && <p>Materials: {item.material_titles.join(', ')}</p>}
         </li>)}</ol>}
       </section>
