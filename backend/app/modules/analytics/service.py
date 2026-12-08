@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import REPOSITORY_ROOT
 from app.core.identity import utc_now
 from app.modules.analytics import engine
-from app.modules.analytics.adapters import active_students, load_consent, load_evidence, load_graph, sync_from_module3
+from app.modules.analytics.adapters import active_students, course_consent, load_evidence, load_graph, sync_from_module3
 from app.modules.analytics.models import AnalyticsConcept, AnalyticsEvidence, Intervention, InterventionTarget
 from app.modules.lecturer.course_models import Course
 
@@ -51,7 +51,7 @@ def course_state(db: Session, course: Course, lecturer_id: str, cutoff: datetime
     graph = load_graph(db, course.id)
     enrolled = active_students(db, course.id)
     evidence = load_evidence(db, course.id, enrolled)
-    consent = load_consent(db, enrolled)
+    consent = course_consent(db, course.id, enrolled)
     view = engine.class_view(evidence, graph, enrolled, consent, cutoff, min_group)
     provenance = sorted(db.scalars(select(AnalyticsEvidence.provenance).where(
         AnalyticsEvidence.course_id == course.id).distinct()))
@@ -159,7 +159,7 @@ def impact(db: Session, item: Intervention, as_of: date | None) -> dict:
     enrolled = set(active_students(db, item.course_id))
     targets = [sid for sid in db.scalars(select(InterventionTarget.student_id)
                                          .where(InterventionTarget.intervention_id == item.id)) if sid in enrolled]
-    consent = load_consent(db, targets)
+    consent = course_consent(db, item.course_id, targets)
     sharing = [sid for sid in targets if consent.get(sid, engine.Consent()).share_progress]
     evidence = load_evidence(db, item.course_id, sharing)
     result = engine.impact(evidence, item.concept_id, sharing, item.created_at, cutoff)

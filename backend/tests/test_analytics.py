@@ -3,7 +3,7 @@
 All data here is fictional or SYNTHETIC.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -187,3 +187,53 @@ def test_api_roles_and_student_own_progress(demo):
     assert client.get(f"/api/v1/student/courses/{DEMO_COURSE_ID}/progress").status_code == 404
     login(client, DEV_EMAIL)
     assert client.get(f"/api/v1/student/courses/{DEMO_COURSE_ID}/progress").status_code == 403
+
+
+def test_module3_sharing_choice_is_course_scoped_and_revocable(store, monkeypatch, test_hash):
+    """Real Module 3 attempts reach analytics only while the student shares; turning it off removes them."""
+    from uuid import uuid4
+
+    from app.modules.ai_agent.learning import VerifiedAttempt, record_verified_attempt
+    from app.modules.analytics.models import AnalyticsConcept
+    from app.modules.analytics.seed import ensure_graph
+
+    settings, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    emails = ("maya.chen@example.test", "idris.rahman@example.test")
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)  # Concept graph only: no synthetic evidence.
+        db.execute(update(User).where(User.email.in_(emails)).values(password_hash=test_hash))
+        db.commit()
+        objective = db.scalar(select(AnalyticsConcept.objective_id).where(
+            AnalyticsConcept.course_id == DEMO_COURSE_ID, AnalyticsConcept.key == "mask"))
+        ids = dict(db.execute(select(User.email, User.id).where(User.email.in_(emails))).all())
+    agent = f"/api/v1/student/courses/{DEMO_COURSE_ID}/agent"
+
+    def share(client, email, value):
+        headers = login(client, email)
+        assert client.put(agent, headers=headers).status_code == 200
+        assert client.put(agent + "/preferences", headers=headers, json={
+            "study_style": None, "collect_memory": True, "share_lecturer": False, "share_analytics": value,
+        }).status_code == 200
+
+    with TestClient(create_app(settings)) as client:
+        for email in emails:
+            share(client, email, True)
+            with Session(db_engine) as db:
+                for outcome, code in (("incorrect", "prefix_to_mask_conversion"), ("correct", None)):
+                    record_verified_attempt(db, ids[email], DEMO_COURSE_ID, "student_learning", VerifiedAttempt(
+                        attempt_id=uuid4(), objective_id=objective, outcome=outcome, misconception_code=code,
+                        observed_at=datetime.now(UTC) - timedelta(hours=1), provenance="demo"))
+                db.commit()
+        login(client, DEV_EMAIL)
+        summary = client.get(f"/api/v1/analytics/courses/{DEMO_COURSE_ID}/summary").json()
+        assert summary["data_provenance"] == ["module3"]
+        assert summary["sharing"] == 2 and summary["common_errors"][0]["students"] == 2
+
+        share(client, emails[1], False)
+        login(client, DEV_EMAIL)
+        summary = client.get(f"/api/v1/analytics/courses/{DEMO_COURSE_ID}/summary").json()
+        assert summary["sharing"] == 1
+        assert summary["common_errors"] == []
+        assert {c["name"]: c["value"] for c in summary["concepts"]}["Subnet masks"] is None
