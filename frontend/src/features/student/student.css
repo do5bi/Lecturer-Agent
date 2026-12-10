@@ -1,0 +1,51 @@
+.student-main { padding-bottom: 28px; }
+.student-topbar { justify-content: space-between; }
+.student-header-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; margin-right: auto; }
+.student-main .course-back { margin-bottom: 10px; }
+.student-stack, .student-panel { display: grid; gap: 15px; min-width: 0; }
+.student-panel { align-content: start; overflow-wrap: anywhere; }
+.student-panel > p, .student-rows p, .student-rows small { color: var(--muted); }
+.student-panel p, .student-panel li { line-height: 1.55; }
+.student-grid, .student-agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.student-agent-grid { grid-template-columns: minmax(210px, 1fr) minmax(0, 2.4fr); }
+.student-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.student-mission-summary { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.student-mission-summary h3 { font-size: 14px; font-weight: 800; }
+.student-mission-summary > p { color: var(--muted); font-size: 13px; }
+.student-rows > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.student-rows > li:last-child { border-bottom: 0; }
+.student-link { color: var(--accent); font-weight: 800; }
+.student-link:hover, .student-link:focus-visible { text-decoration: underline; }
+.student-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.student-counts { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.student-counts dt { font-size: 12px; font-weight: 750; color: var(--muted); }
+.student-counts dd { font: 650 32px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+.student-course-nav { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 0 14px; }
+.student-course-nav a { display: grid; place-items: center; min-height: 41px; padding: 6px 10px; border-radius: 7px; color: var(--muted); font-size: 13px; font-weight: 770; }
+.student-course-nav a:hover { background: var(--hover); }
+.student-course-nav a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.student-topics details { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.student-topics summary { cursor: pointer; font-weight: 780; padding: 5px 0; }
+.student-topics summary svg { display: inline; margin-right: 3px; vertical-align: middle; }
+.student-topics details[open] > :not(summary) { margin-top: 8px; }
+.student-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.student-bullets, .student-feedback { padding-left: 1.3rem; list-style: disc; }
+.student-feedback { display: grid; gap: 12px; list-style: decimal; }
+.student-question { display: grid; gap: 6px; border: 1px solid var(--line); padding: 10px 13px; border-radius: 8px; }
+.student-question legend { font-weight: 780; padding-inline: 5px; }
+.student-workspace :is(input[type="radio"], input[type="checkbox"], meter) { accent-color: var(--accent); }
+.student-mastery { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.student-question { max-width: 100%; }
+.student-context { max-width: 420px; }
+.student-choice-list, .student-turns { display: grid; gap: 8px; min-width: 0; }
+.student-choice-list button[aria-pressed="true"] { background: var(--soft); border-color: var(--focus); }
+.student-turns > li { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.student-question-copy { background: var(--soft); padding: 8px 12px; border-radius: 8px; white-space: pre-wrap; }
+.student-agent-reply { display: grid; justify-items: start; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.student-agent-speaker { color: var(--accent); }
+.student-agent-reply .agent-response { width: 100%; max-width: 72ch; min-width: 0; }
+
+@media (max-width: 720px) {
+  .student-grid, .student-agent-grid { grid-template-columns: minmax(0, 1fr); }
+  .student-rows > li { align-items: flex-start; }
+}

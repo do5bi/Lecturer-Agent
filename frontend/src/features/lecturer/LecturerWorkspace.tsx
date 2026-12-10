@@ -3,7 +3,7 @@ import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Check, ChevronDown, ChevronsUpDown, CircleHelp, Command,
   LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, Search, Settings, X,
 } from 'lucide-react'
-import { useSession, type BrowserSession } from '../../app/session'
+import type { BrowserSession } from '../../app/session'
 import { errorMessage } from '../../app/api'
 import { Dashboard } from './Dashboard'
 import { RecommendationPage } from './TeachingDesk'
@@ -23,7 +23,6 @@ import { MaterialEditor } from './MaterialEditor'
 import { materialsFor, materialsPath } from './materialApi'
 import { clearCourseDraft, CourseFormPage, coursePath, coursesPath } from './CourseForms'
 import { useResource, type Course } from './courseApi'
-import { LecturerSignIn } from './LecturerSignIn'
 import { courseLocation, destinations, isCoursePath, navigation, overviewPath, selectRoute, updateWorkspaceQuery, useWorkspacePath, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Dialog, Pill } from './ui'
 import { AppearanceOptions, LecturerSettings, SaveFeedback } from './LecturerSettings'
@@ -126,29 +125,8 @@ function Upcoming({ path }: { path: string }) {
   </section>
 }
 
-type WorkspaceSession = BrowserSession & { user: BrowserSession['user'] & { role: 'lecturer' } }
-
-export function LecturerWorkspace() {
-  const auth = useSession()
-  useAppearance('system', auth.session?.user.role !== 'lecturer')
-  const [authError, setAuthError] = useState('')
-  if (!auth.session || auth.loading) {
-    return <LecturerSignIn signIn={auth.signIn} loading={auth.loading} notice={auth.sessionNotice || auth.sessionError} retry={auth.sessionNotice ? undefined : auth.retry} />
-  }
-  if (auth.session.user.role !== 'lecturer') {
-    return <main className="sign-in"><div className="panel sign-in-card">
-      <h1>A lecturer account is required</h1>
-      <p>Sign out to use a lecturer account in this workspace.</p>
-      {authError && <p className="course-error" role="alert">{authError}</p>}
-      <button className="button primary-button" onClick={() => void auth.signOut().catch(error => setAuthError(errorMessage(error)))}>Sign out</button>
-    </div></main>
-  }
-  return <AuthenticatedWorkspace key={auth.session.user.id} session={auth.session as WorkspaceSession}
-    signOut={auth.signOut} onProfile={auth.updateProfile} onPasswordChanged={auth.passwordChanged} />
-}
-
-function AuthenticatedWorkspace({ session, signOut, onProfile, onPasswordChanged }: {
-  session: WorkspaceSession
+export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChanged }: {
+  session: BrowserSession
   signOut: () => Promise<void>
   onProfile: (user: BrowserSession['user']) => void
   onPasswordChanged: () => void
