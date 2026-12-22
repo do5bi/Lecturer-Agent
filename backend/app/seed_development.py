@@ -29,6 +29,8 @@ OBJECTIVES = (
     "Calculate IPv4 network addresses, broadcast addresses, and usable host ranges.",
     "Select a prefix length that supports a given number of hosts.",
     "Explain how subnetting supports design and routing decisions.",
+    "Convert IPv4 octets between binary and decimal notation and apply a bitwise AND to an address and mask.",
+    "Identify the network and host portions of an IPv4 address and distinguish private from public ranges.",
 )
 
 

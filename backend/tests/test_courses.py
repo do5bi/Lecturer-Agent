@@ -197,4 +197,7 @@ def test_seed_is_idempotent_and_keeps_edits(store, monkeypatch):
         assert db.get(Course, DEMO_COURSE_ID).name == "Updated demo course"
         assert db.scalar(select(func.count()).select_from(User).where(User.email == DEV_EMAIL)) == 1
         assert db.scalar(select(func.count()).select_from(CourseTopic).where(CourseTopic.course_id == DEMO_COURSE_ID)) == 7
-        assert db.scalar(select(func.count()).select_from(LearningObjective).where(LearningObjective.course_id == DEMO_COURSE_ID)) == 3
+        assert db.scalar(select(func.count()).select_from(LearningObjective).where(LearningObjective.course_id == DEMO_COURSE_ID)) == 5
+        texts = set(db.scalars(select(LearningObjective.text).where(LearningObjective.course_id == DEMO_COURSE_ID)))
+        assert any(text.startswith("Convert IPv4 octets between binary and decimal") for text in texts)
+        assert any(text.startswith("Identify the network and host portions") for text in texts)

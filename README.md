@@ -27,13 +27,15 @@ npm.cmd ci
 
 ## Development sign-in
 
-After migrating, seed the fictional account and NET302 from the `backend` directory:
+After migrating, seed the fictional account and NET302 from the `backend` directory. Set `LECTURER_AGENT_DEV_PASSWORD` first: without it, the seed waits at a hidden password prompt, and a noninteractive shell appears to hang.
 
 ```powershell
+$env:LECTURER_AGENT_DEV_PASSWORD = Read-Host 'Local demo password (12-128 characters)'
 uv run --locked --managed-python python -m app.seed_development
+Remove-Item Env:LECTURER_AGENT_DEV_PASSWORD
 ```
 
-Choose a local password of 12–128 characters when prompted and sign in as `lecturer@example.test` at the frontend URL. For noninteractive setup, pass the password through the process-only `LECTURER_AGENT_DEV_PASSWORD` environment variable. Keep that value out of Git. Rerunning the seed preserves the existing password, course edits, and archive states.
+Choose a local password of 12–128 characters when prompted and sign in as `lecturer@example.test` at the frontend URL. For noninteractive setup, pass the password through the process-only `LECTURER_AGENT_DEV_PASSWORD` environment variable. Keep that value out of Git. Rerunning the seed preserves the existing password, course edits, and archive states. NET302 objectives are created only with a new course, so recreate the local database to pick up newly added demo objectives.
 
 Course Management persists courses, weekly topics, and learning objectives in SQLite. The demo login is for local development. Keep the application on loopback until deployment access controls and rate limits are configured. The local launcher disables raw access logging. Redact query strings at the production ingress to protect private searches.
 
