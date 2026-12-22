@@ -13,7 +13,7 @@ from app.modules.lecturer.policy_schemas import Activity
 from app.modules.lecturer.policy_service import get_effective_policy
 from app.modules.student.access import Student, StudentWrite, course_access, enrollments, visible_materials
 from app.modules.student.models import Assignment, PracticeAttempt
-from app.modules.student.practice import ITEMS, QUIZ_ID, catalog
+from app.modules.student.practice import ITEMS, QUIZ_ID, catalog, record_evidence
 from app.modules.student.schemas import (
     AnswerSheet, Attempt, CourseDetail, CourseSummary, Dashboard, Mission, MissionDetail,
     QuestionFeedback, Quiz, Resource, Submission,
@@ -188,5 +188,6 @@ def submit_attempt(course_id: UUID, quiz_id: UUID, body: AnswerSheet, db: DbSess
                               score=sum(row.selected == row.correct for row in feedback), total=len(feedback),
                               feedback=[row.model_dump(mode="json") for row in feedback], submitted_at=utc_now())
     db.add(attempt)
+    record_evidence(db, student.user.id, course.id, attempt.id, attempt.submitted_at, body.answers)
     db.commit()
     return attempt
