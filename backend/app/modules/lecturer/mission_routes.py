@@ -7,7 +7,7 @@ from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.integrations.student_delivery import cancel_delivery, deliver_mission
+from app.integrations.student_delivery import cancel_delivery, deliver_mission, mission_progress
 
 from app.api.auth import Lecturer, LecturerWrite
 from app.core.database import DbSession
@@ -177,6 +177,28 @@ def list_missions(
 def create_mission(body: MissionInput, db: DbSession, lecturer: LecturerWrite):
     course = editable_course(db, body.course_id, lecturer.user.id)
     return save_mission(db, LearningMission(status="draft"), course, body)
+
+
+class StudentMissionStatus(BaseModel):
+    student: str
+    status: Literal["assigned", "in_progress", "completed", "cancelled"]
+    updated_at: UtcDateTime
+
+
+class MissionProgress(BaseModel):
+    counts: dict[str, int]
+    students: list[StudentMissionStatus]
+
+
+@router.get("/{mission_id}/progress", response_model=MissionProgress)
+def read_mission_progress(mission_id: UUID, db: DbSession, lecturer: Lecturer):
+    """Status per enrolled student for the current publication. No submission text."""
+    mission, _, _ = get_mission(db, mission_id, lecturer.user.id)
+    students = [StudentMissionStatus(student=name, status=state, updated_at=at)
+                for name, state, at in mission_progress(db, mission)]
+    counts = {state: sum(item.status == state for item in students)
+              for state in ("assigned", "in_progress", "completed", "cancelled")}
+    return MissionProgress(counts=counts, students=students)
 
 
 @router.get("/{mission_id}", response_model=MissionDetail)

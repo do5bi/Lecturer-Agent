@@ -50,3 +50,23 @@ def cancel_delivery(db: Session, mission: LearningMission) -> None:
         Assignment.mission_id == mission.id, Assignment.published_at == mission.published_at,
         Assignment.state.in_(("assigned", "in_progress")),
     ).values(state="cancelled", cancelled_at=mission.archived_at))
+
+
+def mission_progress(db: Session, mission: LearningMission) -> list[tuple[str, str, object]]:
+    """Each actively enrolled student's state for the current publication, by name.
+
+    Returns (display name, state, time of the latest change). Submission text is never read here.
+    """
+    if mission.published_at is None:
+        return []
+    rows = db.execute(
+        select(User.display_name, Assignment.state, Assignment.published_at, Assignment.started_at,
+               Assignment.completed_at, Assignment.cancelled_at)
+        .join(CourseEnrollment, CourseEnrollment.id == Assignment.enrollment_id)
+        .join(User, User.id == CourseEnrollment.student_id)
+        .where(Assignment.mission_id == mission.id, Assignment.published_at == mission.published_at,
+               CourseEnrollment.status == "active")
+        .order_by(User.display_name, Assignment.id)
+    ).all()
+    return [(name, state, cancelled or completed or started or published)
+            for name, state, published, started, completed, cancelled in rows]

@@ -33,6 +33,9 @@
 .mission-detail-copy p { white-space: pre-wrap; font-size: 14px; line-height: 1.55; }
 .mission-detail-copy ul { list-style: disc; padding-inline-start: 18px; font-size: 14px; }
 .mission-detail-copy li + li { margin-top: 5px; }
+.mission-progress table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.mission-progress th, .mission-progress td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); text-align: start; }
+.mission-progress th { font-size: 12px; font-weight: 780; color: var(--muted); }
 .dashboard-published { font-weight: 790; font-size: 14px; }
 .dashboard-mission-group h3 { margin: 8px 0 4px; font-size: 13px; font-weight: 780; color: var(--muted); }
 .dashboard-mission-group li { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 36px; border-bottom: 1px solid var(--line); font-size: 13px; }
