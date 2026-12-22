@@ -26,7 +26,21 @@ MaterialGrants = Callable[[Session, CourseEnrollment], Collection[str]]
 
 
 @dataclass(frozen=True)
+class CheckQuestion:
+    """One graded practice question, without its answer key."""
+    question_id: str
+    prompt: str
+    options: tuple[str, ...]
+
+
+# Return an unanswered practice question whose wrong options test this misconception code,
+# or None. The caller grades nothing: the practice service owns the answer key.
+CheckQuestionPicker = Callable[[Session, CourseEnrollment, str], CheckQuestion | None]
+
+
+@dataclass(frozen=True)
 class StudentAgentContracts:
     resolve_activity: ActivityResolver | None = None
     material_grants: MaterialGrants | None = None
+    check_question: CheckQuestionPicker | None = None
     demo: bool = False

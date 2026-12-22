@@ -44,6 +44,12 @@ class Citation(BaseModel):
     location: str | None
 
 
+class CheckQuestionView(BaseModel):
+    question_id: str
+    prompt: str
+    options: list[str]
+
+
 class TurnView(BaseModel):
     id: int
     question: str
@@ -51,6 +57,8 @@ class TurnView(BaseModel):
     knowledge_basis: Literal["course_sources", "general_knowledge", "mixed", "guidance"] | None = None
     citations: list[Citation]
     created_at: UtcDateTime
+    # Offered only in the reply to a new message and never stored: a suspicion is not evidence.
+    check: CheckQuestionView | None = None
 
 
 StudyStyle = Literal["examples", "concise", "step_by_step"]

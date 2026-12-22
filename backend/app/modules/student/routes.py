@@ -13,9 +13,10 @@ from app.modules.lecturer.policy_schemas import Activity
 from app.modules.lecturer.policy_service import get_effective_policy
 from app.modules.student.access import Student, StudentWrite, course_access, enrollments, visible_materials
 from app.modules.student.models import Assignment, PracticeAttempt
+from app.modules.student.check_questions import grade_check
 from app.modules.student.practice import catalog, items_for, record_evidence
 from app.modules.student.schemas import (
-    AnswerSheet, Attempt, CourseDetail, CourseSummary, Dashboard, Mission, MissionDetail,
+    AnswerSheet, Attempt, CheckAnswer, CheckResult, CourseDetail, CourseSummary, Dashboard, Mission, MissionDetail,
     QuestionFeedback, Quiz, Resource, Submission,
 )
 
@@ -166,6 +167,19 @@ def practice_attempts(course_id: UUID, db: DbSession, student: Student):
     _, enrollment = course_access(db, course_id, student)
     return db.scalars(select(PracticeAttempt).where(PracticeAttempt.enrollment_id == enrollment.id)
                       .order_by(PracticeAttempt.submitted_at.desc(), PracticeAttempt.id).limit(50)).all()
+
+
+@router.post("/courses/{course_id}/practice/checks", response_model=CheckResult)
+def answer_check(course_id: UUID, body: CheckAnswer, db: DbSession, student: StudentWrite):
+    """Grade one check question offered in the agent chat. Only this graded answer becomes evidence."""
+    course, _ = course_access(db, course_id, student, write=True)
+    if not catalog(course.id):
+        raise HTTPException(404, "Practice is not available for this course.")
+    item, recorded = grade_check(db, student.user.id, course.id, str(body.attempt_id), body.question_id,
+                                 body.selected, utc_now())
+    db.commit()
+    return CheckResult(question_id=body.question_id, selected=body.selected, correct=item.correct,
+                       is_correct=body.selected == item.correct, explanation=item.explanation, recorded=recorded)
 
 
 @router.post("/courses/{course_id}/practice/{quiz_id}/attempts", response_model=Attempt)

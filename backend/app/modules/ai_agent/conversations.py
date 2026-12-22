@@ -9,16 +9,39 @@ from app.core.identity import UserSession, utc_now
 from app.integrations.ollama import OllamaFailure
 from app.modules.ai_agent.contracts import StudentAgentContracts
 from app.modules.ai_agent.learning import learning_context
+from app.modules.ai_agent.misconception_classifier import classifier
 from app.modules.ai_agent.models import Conversation, Turn
 from app.modules.ai_agent.policy import resolve_policy
 from app.modules.ai_agent.provider import (
     HistoryTurn, INLINE_CITATION, OFFICIAL_DETAILS_REPLY, StudentPrompt, StudentProvider, StudentReply, official_details,
 )
 from app.modules.ai_agent.retrieval import retrieve, sources_current
-from app.modules.ai_agent.schemas import MessageInput, TurnView
+from app.modules.ai_agent.schemas import CheckQuestionView, MessageInput, TurnView
 from app.modules.ai_agent.service import active_agent
 from app.modules.ai_agent.subnet_facts import check_reply, strip_fact_mentions, subnet_facts
-from app.modules.lecturer.policy_schemas import Assistance
+from app.modules.lecturer.policy_schemas import Activity, Assistance
+
+
+# Activities where a check question may follow a chat message. Graded work and protected
+# assessments are excluded, whatever the assistance level.
+CHECK_ACTIVITIES = frozenset({Activity.LECTURE_REVISION, Activity.PRACTICE_QUIZZES, Activity.POST_ASSESSMENT_REVIEW})
+
+
+def check_question(db: Session, contracts: StudentAgentContracts, enrollment, activity: Activity,
+                   message: str) -> CheckQuestionView | None:
+    """Offer one unanswered practice question when the classifier confidently suspects a misconception.
+
+    The suspicion stays in memory for this response only. It is never stored, logged or shown to a lecturer.
+    """
+    if activity not in CHECK_ACTIVITIES or contracts.check_question is None or official_details(message):
+        return None
+    diagnosis = classifier().diagnose(message)
+    if diagnosis is None:
+        return None
+    question = contracts.check_question(db, enrollment, diagnosis.code)
+    if question is None:
+        return None
+    return CheckQuestionView(question_id=question.question_id, prompt=question.prompt, options=list(question.options))
 
 
 def owned_conversation(db: Session, agent_id: str, conversation_id: str) -> Conversation:
@@ -80,6 +103,7 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
         return turn_view(db, course, enrollment, contracts, previous, context, policy)
 
     refs, personalization = [], None
+    check = check_question(db, contracts, enrollment, context.activity, body.message)
     if official_details(body.message):
         reply = StudentReply(answer=OFFICIAL_DETAILS_REPLY, insufficient_evidence=True, provenance="deterministic")
     elif policy.effective.level == Assistance.CONCEPTUAL:
@@ -127,8 +151,13 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
             # OllamaFailure messages are fixed, user-safe texts, such as "Ollama is offline. Start Ollama…".
             detail = str(exc) if isinstance(exc, OllamaFailure) else "The student AI provider could not return a validated answer."
-            raise HTTPException(code, detail) from None
-        if facts and check_reply(reply.answer, facts):
+            if not (facts or check):
+                raise HTTPException(code, detail) from None
+            # Computed facts and a check question need no model, so the student still gets them.
+            note = f"The tutor model is unavailable right now. {detail}"
+            reply = StudentReply(answer=" ".join(filter(None, (note, facts.fallback() if facts else ""))),
+                                 insufficient_evidence=True, provenance="deterministic")
+        if reply.provenance != "deterministic" and facts and check_reply(reply.answer, facts):
             # Retry once with a correction. A second contradiction, or a failed retry, gets the computed answer.
             try:
                 reply = from_thread.run(generate, provider, prompt.model_copy(update={"fact_retry": True}), timeout)
@@ -170,4 +199,6 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
     db.flush()
     result = turn_view(db, course, enrollment, contracts, turn, latest, current_policy)
     db.commit()
+    if check is not None and result.reply is not None:
+        result = result.model_copy(update={"check": check})
     return result

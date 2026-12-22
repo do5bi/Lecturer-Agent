@@ -27,6 +27,7 @@ from app.modules.lecturer.recommendation_routes import router as recommendation_
 from app.modules.lecturer.workspace_routes import router as workspace_router
 from app.modules.student.routes import router as student_router
 from app.modules.student.agent_context import resolve_activity
+from app.modules.student.check_questions import pick_check_question
 
 
 def create_app(
@@ -65,7 +66,7 @@ def create_app(
     if student_contracts is None:
         student_contracts = (
             StudentAgentContracts(demo=True) if settings.student_agent_demo
-            else StudentAgentContracts(resolve_activity=resolve_activity)
+            else StudentAgentContracts(resolve_activity=resolve_activity, check_question=pick_check_question)
         )
     application.state.student_contracts = student_contracts
     if student_provider is None and settings.ai_provider == "mock":

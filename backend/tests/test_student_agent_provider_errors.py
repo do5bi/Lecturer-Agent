@@ -31,7 +31,16 @@ def test_offline_ollama_returns_a_clear_message(store, monkeypatch, test_hash):
         assert client.put(AGENT, headers=headers).status_code == 200
         conversation = client.post(AGENT + "/conversations", headers=headers, json={"title": "Masks", "context_id": topic})
         assert conversation.status_code == 201, conversation.text
-        reply = client.post(f"{AGENT}/conversations/{conversation.json()['id']}/messages", headers=headers,
-                            json={"request_id": str(uuid4()), "message": "I think a /27 mask is 255.255.255.27. Is that right?"})
-    assert reply.status_code == 503
-    assert reply.json()["detail"] == "Ollama is offline. Start Ollama on this computer and try again."
+        url = f"{AGENT}/conversations/{conversation.json()['id']}/messages"
+        plain = client.post(url, headers=headers, json={"request_id": str(uuid4()), "message": "How does routing work?"})
+        subnet = client.post(url, headers=headers, json={"request_id": str(uuid4()),
+                                                         "message": "I think a /27 mask is 255.255.255.27. Is that right?"})
+    assert plain.status_code == 503
+    assert plain.json()["detail"] == "Ollama is offline. Start Ollama on this computer and try again."
+    # Computed facts and a check question need no model, so the student still gets a correct answer.
+    assert subnet.status_code == 200, subnet.text
+    answer = subnet.json()["reply"]["answer"]
+    assert answer.startswith("The tutor model is unavailable right now. Ollama is offline.")
+    assert "A /27 mask is 255.255.255.224, not 255.255.255.27." in answer
+    assert subnet.json()["reply"]["provenance"] == "deterministic"
+    assert subnet.json()["check"]["question_id"].endswith(":mask-27")
