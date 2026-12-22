@@ -3,7 +3,7 @@
 All data here is fictional or SYNTHETIC.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -112,6 +112,31 @@ def test_module3_event_maps_to_evidence_shape():
     assert row["misconception"] == "prefix_confusion" and row["ts"] == datetime(2026, 12, 2, 10, 30)
 
 
+def test_module3_event_question_id_and_source_are_read_when_present():
+    event = {"event_id": "e2", "subject": "agent", "objective_id": "o", "outcome": "correct", "misconception_code": None,
+             "occurred_at": "2026-12-02T10:30:00Z", "question_id": "quiz-1:network", "source": "quiz"}
+    row = map_module3_event(event, "student-1", "concept-1")
+    assert row["question_id"] == "quiz-1:network" and row["source"] == "quiz"
+    assert map_module3_event({**event, "source": "chat"}, "student-1", "concept-1")["source"] == "practice"
+    assert map_module3_event({**event, "source": None}, "student-1", "concept-1")["source"] == "practice"
+
+
+def test_all_four_concepts_map_to_net302_objectives(store, monkeypatch):
+    from app.modules.analytics.models import AnalyticsConcept
+    from app.modules.analytics.seed import ensure_graph
+
+    _, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)
+        db.commit()
+        mapped = dict(db.execute(select(AnalyticsConcept.key, AnalyticsConcept.objective_id)
+                                 .where(AnalyticsConcept.course_id == DEMO_COURSE_ID)).all())
+    assert set(mapped) == {"binary", "ip", "mask", "subnet"}
+    assert all(mapped.values()) and len(set(mapped.values())) == 4
+
+
 @pytest.fixture
 def demo(store, monkeypatch, test_hash):
     settings, db_engine = store
@@ -180,6 +205,7 @@ def test_api_roles_and_student_own_progress(demo):
     own = client.get(f"/api/v1/student/courses/{DEMO_COURSE_ID}/progress", params={"as_of": "2026-10-25"})
     assert own.status_code == 200
     data = own.json()
+    assert data["data_provenance"] == ["synthetic"]
     assert data["status"] == "need_support"
     assert {item["name"]: item["level"] for item in data["concepts"]}["Subnet masks"] == "weak"
     assert any("Subnet masks" in tip for tip in data["suggestions"])
@@ -187,3 +213,157 @@ def test_api_roles_and_student_own_progress(demo):
     assert client.get(f"/api/v1/student/courses/{DEMO_COURSE_ID}/progress").status_code == 404
     login(client, DEV_EMAIL)
     assert client.get(f"/api/v1/student/courses/{DEMO_COURSE_ID}/progress").status_code == 403
+
+
+def test_module3_sharing_choice_is_course_scoped_and_revocable(store, monkeypatch, test_hash):
+    """Real Module 3 attempts reach analytics only while the student shares; turning it off removes them."""
+    from uuid import uuid4
+
+    from app.modules.ai_agent.learning import VerifiedAttempt, record_verified_attempt
+    from app.modules.analytics.models import AnalyticsConcept
+    from app.modules.analytics.seed import ensure_graph
+
+    settings, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    emails = ("maya.chen@example.test", "idris.rahman@example.test")
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)  # Concept graph only: no synthetic evidence.
+        db.execute(update(User).where(User.email.in_(emails)).values(password_hash=test_hash))
+        db.commit()
+        objective = db.scalar(select(AnalyticsConcept.objective_id).where(
+            AnalyticsConcept.course_id == DEMO_COURSE_ID, AnalyticsConcept.key == "mask"))
+        ids = dict(db.execute(select(User.email, User.id).where(User.email.in_(emails))).all())
+    agent = f"/api/v1/student/courses/{DEMO_COURSE_ID}/agent"
+
+    def share(client, email, value):
+        headers = login(client, email)
+        assert client.put(agent, headers=headers).status_code == 200
+        assert client.put(agent + "/preferences", headers=headers, json={
+            "study_style": None, "collect_memory": True, "share_lecturer": False, "share_analytics": value,
+        }).status_code == 200
+
+    with TestClient(create_app(settings)) as client:
+        for email in emails:
+            share(client, email, True)
+            with Session(db_engine) as db:
+                for outcome, code in (("incorrect", "prefix_to_mask_conversion"), ("correct", None)):
+                    record_verified_attempt(db, ids[email], DEMO_COURSE_ID, "student_learning", VerifiedAttempt(
+                        attempt_id=uuid4(), objective_id=objective, outcome=outcome, misconception_code=code,
+                        observed_at=datetime.now(UTC) - timedelta(hours=1), provenance="demo",
+                        question_id=f"quiz-1:{outcome}", source="quiz"))
+                db.commit()
+        login(client, DEV_EMAIL)
+        summary = client.get(f"/api/v1/analytics/courses/{DEMO_COURSE_ID}/summary").json()
+        assert summary["data_provenance"] == ["module3"]
+        assert summary["sharing"] == 2 and summary["common_errors"][0]["students"] == 2
+        with Session(db_engine) as db:
+            from app.modules.analytics.models import AnalyticsEvidence
+            rows = db.scalars(select(AnalyticsEvidence)).all()
+        assert {(row.question_id, row.source) for row in rows} == {("quiz-1:incorrect", "quiz"), ("quiz-1:correct", "quiz")}
+
+        share(client, emails[1], False)
+        login(client, DEV_EMAIL)
+        summary = client.get(f"/api/v1/analytics/courses/{DEMO_COURSE_ID}/summary").json()
+        assert summary["sharing"] == 1
+        assert summary["common_errors"] == []
+        assert {c["name"]: c["value"] for c in summary["concepts"]}["Subnet masks"] is None
+
+
+def test_student_progress_shows_latest_module3_attempts_without_the_lecturer(store, monkeypatch, test_hash):
+    """The student's own view refreshes from Module 3, and still honors analytics sharing."""
+    from uuid import uuid4
+
+    from app.modules.ai_agent.learning import VerifiedAttempt, record_verified_attempt
+    from app.modules.analytics.models import AnalyticsConcept
+    from app.modules.analytics.seed import ensure_graph
+
+    settings, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    email = "maya.chen@example.test"
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)
+        db.execute(update(User).where(User.email == email).values(password_hash=test_hash))
+        db.commit()
+        objective = db.scalar(select(AnalyticsConcept.objective_id).where(
+            AnalyticsConcept.course_id == DEMO_COURSE_ID, AnalyticsConcept.key == "mask"))
+        student_id = db.scalar(select(User.id).where(User.email == email))
+    base = f"/api/v1/student/courses/{DEMO_COURSE_ID}"
+
+    def mask_attempts(client):
+        data = client.get(base + "/progress").json()
+        return data["data_provenance"], {c["name"]: c["attempts"] for c in data["concepts"]}["Subnet masks"]
+
+    with TestClient(create_app(settings)) as client:
+        headers = login(client, email)
+        assert client.put(base + "/agent", headers=headers).status_code == 200
+        preferences = {"study_style": None, "collect_memory": True, "share_lecturer": False, "share_analytics": False}
+        assert client.put(base + "/agent/preferences", headers=headers, json=preferences).status_code == 200
+        with Session(db_engine) as db:
+            for _ in range(2):
+                record_verified_attempt(db, student_id, DEMO_COURSE_ID, "student_learning", VerifiedAttempt(
+                    attempt_id=uuid4(), objective_id=objective, outcome="incorrect", misconception_code="wrong_block_size",
+                    observed_at=datetime.now(UTC) - timedelta(minutes=5), provenance="demo"))
+            db.commit()
+        assert mask_attempts(client) == ([], 0)  # Not shared with analytics: nothing is released.
+        assert client.put(base + "/agent/preferences", headers=headers,
+                          json={**preferences, "share_analytics": True}).status_code == 200
+        assert mask_attempts(client) == (["module3"], 2)  # No lecturer visit needed.
+
+
+def test_intervention_impact_on_real_practice_evidence(store, monkeypatch, test_hash):
+    """No synthetic data: wrong quiz answers, lecturer approval, fresh questions, then impact."""
+    from uuid import uuid4
+
+    from app.modules.analytics.models import AnalyticsEvidence
+    from app.modules.analytics.seed import ensure_graph
+    from app.modules.student.practice import QUIZ_3_ID, QUIZ_ID, QUIZZES
+
+    settings, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    students = ("maya.chen@example.test", "idris.rahman@example.test")
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)  # Concept graph only.
+        db.execute(update(User).where(User.email.in_(students + (DEV_EMAIL,))).values(password_hash=test_hash))
+        db.commit()
+    base = f"/api/v1/student/courses/{DEMO_COURSE_ID}"
+    analytics = f"/api/v1/analytics/courses/{DEMO_COURSE_ID}"
+
+    def take(client, headers, quiz_id, overrides=None):
+        answers = {item.question.id: item.correct for item in QUIZZES[quiz_id][1]} | (overrides or {})
+        response = client.post(f"{base}/practice/{quiz_id}/attempts", headers=headers,
+                               json={"attempt_id": str(uuid4()), "answers": answers})
+        assert response.status_code == 200, response.text
+
+    with TestClient(create_app(settings)) as client:
+        for email in students:  # Before: the same mask question twice, wrong (16 hosts -> wrong_block_size).
+            headers = login(client, email)
+            assert client.put(base + "/agent", headers=headers).status_code == 200
+            assert client.put(base + "/agent/preferences", headers=headers, json={
+                "study_style": None, "collect_memory": True, "share_lecturer": False, "share_analytics": True,
+            }).status_code == 200
+            take(client, headers, QUIZ_ID, {"hosts": 0})
+            take(client, headers, QUIZ_ID, {"hosts": 0})
+
+        headers = login(client, DEV_EMAIL)
+        insights = client.get(analytics + "/insights").json()["insights"]
+        mask = next(item for item in insights if item["concept"]["name"] == "Subnet masks")
+        approved = client.post("/api/v1/analytics/interventions", headers=headers,
+                               json={"course_id": DEMO_COURSE_ID, "insight_id": mask["id"]})
+        assert approved.status_code == 201, approved.text
+        intervention = approved.json()
+        assert intervention["targets"] == 2
+
+        for email in students:  # After: three fresh mask questions from the third quiz, all correct.
+            take(client, login(client, email), QUIZ_3_ID)
+
+        login(client, DEV_EMAIL)
+        impact = client.get(f"/api/v1/analytics/interventions/{intervention['id']}/impact").json()
+        assert client.get(analytics + "/summary").json()["data_provenance"] == ["module3"]
+    assert impact["paired"] == 2, impact["students"]
+    assert all(row["fresh_attempts"] == 3 and row["pre"] == 0 and row["post"] == 1 for row in impact["students"])
+    assert impact["class_pre"] == 0 and impact["class_post"] == 1 and impact["normalized_gain"] == 1
+    with Session(db_engine) as db:
+        assert {row.provenance for row in db.scalars(select(AnalyticsEvidence))} == {"module3"}

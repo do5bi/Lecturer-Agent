@@ -121,7 +121,9 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             reply = from_thread.run(generate, provider, prompt, request.app.state.settings.ollama_timeout_seconds)
         except (OllamaFailure, TimeoutError, ValidationError) as exc:
             code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
-            raise HTTPException(code, "The student AI provider could not return a validated answer.") from None
+            # OllamaFailure messages are fixed, user-safe texts, such as "Ollama is offline. Start Ollama…".
+            detail = str(exc) if isinstance(exc, OllamaFailure) else "The student AI provider could not return a validated answer."
+            raise HTTPException(code, detail) from None
         if INLINE_CITATION.search(reply.answer) or not set(reply.citation_ids) <= {item.evidence.id for item in sources}:
             raise HTTPException(503, "The student AI provider returned unverified citations.")
         if official_details(reply.answer):

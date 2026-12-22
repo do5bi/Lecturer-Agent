@@ -45,7 +45,7 @@ Paths below extend `/api/v1/student/courses/{course_id}/agent`. Every operation 
 | DELETE /memory/{observation_id} | Remove the observation from learning and sharing. A minimal deduplication tombstone prevents the same source attempt from recreating erased memory. |
 | GET, POST /plans | GET accepts a `context_id` query parameter. POST takes `{"context_id":"<UUID>"}`. Full assistance in a verified revision or practice activity is required. Plans rank objectives by recent difficulty, suggest permitted materials and update as observations change. These are practice proposals. |
 
-The embeddable React component is `StudentAgent` in `frontend/src/features/ai-agent/StudentAgent.tsx`. Module 2 can pass the authorized course UUID, session CSRF token and current server-owned activity context UUID. The shared app also mounts a standalone agent view at `/student/courses/{course_id}/agent` for the fictional demo and future shell integration.
+The student workspace mounts `StudentAgent` from `frontend/src/features/student/StudentAgent.tsx` at `/student/courses/{course_id}/agent`. It uses Module 3's typed client in `frontend/src/features/ai-agent/agentApi.ts` with the authorized course UUID, session CSRF token, and selected lecture-topic UUID.
 
 ## Backend contracts for teammates
 
@@ -75,28 +75,15 @@ The shared app registers adapters through `create_app(student_contracts=StudentA
 }
 ```
 
+Events may also carry two optional fields. `question_id` is a stable, cross-student question identifier, such as `<quiz UUID>:<question key>`. `source` is the activity type: `quiz`, `assignment`, `lab` or `practice`. Both are `null` for producers that do not send them. They are stored as `question_id` and `activity_source` on the observation, because the existing `source` column records the intake channel. `misconception_code` must come from `learning.MISCONCEPTION_CODES`. Add a code there before a producer uses it.
+
 Live activity record classification, learner-material grants, and consumer wiring belong to the relevant owners. In the default application, unresolved activity fails closed and sharing is off until the learner enables it. The current application does not expose cross-module services as browser endpoints. The integration tests exercise both producer and consumer contracts through fictional adapters.
 
 ## Demo and verification
 
-Use a **fresh, dedicated SQLite database** under `.local/`. Run the following from the repository root in PowerShell with the repository's normal uv settings.
+Follow the [Student Learning demo setup](student-learning.md) with a dedicated local database. Sign in as a fictional NET302 student and open **Personal Agent**. Activate the agent, choose a lecture topic, and start a conversation. Select `LECTURER_AGENT_AI_PROVIDER=ollama` to use the installed `qwen3:4b` model, or `mock` for labeled deterministic replies. Leave `LECTURER_AGENT_STUDENT_AGENT_DEMO` unset for NET302. That switch selects the standalone backend fixture used by the imported Module 3 tests.
 
-```powershell
-$env:LECTURER_AGENT_DATABASE_URL = 'sqlite:///./.local/student-agent-demo.sqlite3'
-$env:LECTURER_AGENT_STUDENT_AGENT_DEMO = 'true'
-$env:LECTURER_AGENT_AI_PROVIDER = 'mock'
-$env:STUDENT_AGENT_DEMO_PASSWORD = Read-Host 'Local fictional password (at least 12 characters)'
-Push-Location backend
-uv run --locked --managed-python alembic upgrade head
-$env:PYTHONPATH = (Get-Location).Path
-uv run --locked --managed-python python tests/student_agent_demo.py
-Remove-Item Env:STUDENT_AGENT_DEMO_PASSWORD
-uv run --locked --managed-python uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
-```
-
-Run Vite normally in a second terminal. Open `http://127.0.0.1:5173/student/courses/4e865cb6-3fbd-46c6-a3d1-31787a6de725/agent` and sign in as `student-agent@example.test`. Create a conversation, ask how routing uses destination prefixes, open a source, reload, generate a plan, and review the seeded fictional misconception. Demo mode authorizes only the seeded fictional account and course. Change the provider to `ollama` and restart to try real Windows inference with the installed `qwen3:4b` model. Keep the dedicated database for that run.
-
-Run `uv run --locked --managed-python pytest -q` and `uv run --locked --managed-python alembic check` against a migrated database. Run `npm run build` and then `node frontend/tests/student-agent-browser.mjs` from the repository root with Playwright installed in the local toolkit. The browser runner supports `STUDENT_AGENT_TEST_PYTHON`, `PLAYWRIGHT_MODULE` and `PLAYWRIGHT_CHROMIUM_PATH` overrides and uses disposable data, mock AI, and loopback ports 8023 and 5193. The live Ollama quality check is a separate local check.
+Run `uv run --locked --managed-python pytest -q` and `uv run --locked --managed-python alembic check` against a migrated database. From the repository root, run `node frontend/tests/student-browser.mjs` to verify the integrated browser workflow. It uses the real Module 3 API with the labeled mock provider and a disposable database. The live Ollama quality check is a separate local check.
 
 ## Adapter acceptance and owner handoff
 
@@ -184,16 +171,7 @@ For tutoring, the production adapter retries a recognizable reasoning leak, a to
 | Ollama's final answer differs from the API answer on the same call | Inspect the parser and policy result. The report marks `parsed_answer_matches`. |
 | A new turn has the wrong input, or a retry invokes Ollama again | Inspect `wire_correct`, `new_turn`, `replay_correct`, and `persisted_turns_match`. |
 
-To check the real browser path, build the frontend, then run the existing Playwright runner with its live diagnostic flag from the repository root. Use the Playwright and Python path overrides in the demo section if needed.
-
-```powershell
-Push-Location frontend
-npm run build
-Pop-Location
-node frontend/tests/student-agent-browser.mjs --diagnose-live
-```
-
-This runs the same fictional conversation through the UI and compares each browser POST with the typed message and each rendered answer with its own API response. It writes a separate JSON report under `.local/`. If the API response is already wrong, the browser check can still pass. The two runners are opt-in and the normal test commands continue to use fixtures.
+To try the live browser path, start the shared application with Ollama enabled and use the fictional course and topic from the demo steps. Reload the conversation to verify that its reply is saved.
 
 ## Compact model and integration acceptance
 
@@ -214,12 +192,4 @@ The fictional course contains routing and longest-prefix evidence. A subnetting 
 
 Module 4's published `feature/module-4-learning-analytics` consumer reads the current v1 snapshot. A disposable assembly with Module 3 verified stable IDs, idempotent snapshot replacement and removal on consent withdrawal. For the team integration, combine both router registrations and retain both metadata imports. Both Alembic lines descend from `0009_lecturer_workspace`. Use an agreed Alembic merge revision with both existing heads as parents if either line may already have been applied. This keeps the published revision IDs valid and creates one application head. Update the shared foundation test to check that agreed head. No additional Module 3 schema change is required.
 
-Module 2's published branch still needs to supply trusted activity contexts and verified practice attempts. Module 1 still needs to provide authorized learner material grants. Module 3 stays fail-closed while those inputs are absent. Module 4 can consume the current attempt-based events. A stable cross-student question identifier for its fresh-question metric requires a verified Module 2 source and an agreed persistence contract.
-
-### Develop integration order
-
-1. Import the verified Module 3 changes onto its feature branch from the published base `40a2ef2`. Assemble Module 3 with Module 4 on a disposable branch from `develop` before opening the integration PR.
-2. Resolve the shared app registration by keeping `student_agent_router`, `analytics_router`, and `analytics_student_router` in the same router loop. Preserve the Student Agent path check and the analytics paths in the no-store middleware.
-3. Retain both model imports in `backend/migrations/env.py`. On the combined branch, create a no-op Alembic merge revision with parents `0011_student_learning` and `0010_learning_analytics`, and update the shared foundation test to expect that head. Run `alembic upgrade head` and `alembic check` against fresh databases and databases already at either parent.
-4. Have the owners wire their production implementations into `StudentAgentContracts`. Module 1 provides current learner and AI grants. Module 2 provides trusted activity contexts and verified attempts. Keep fictional adapters in the test harness. With the real adapters absent, the tutor must deny unresolved activities and omit private materials.
-5. Verify the Module 4 snapshot consumer in the assembled app by repeating a snapshot and withdrawing consent. Run the shared foundation, adapter acceptance and analytics suites before merging to `develop`. Keep the Windows live tutoring check as a separate release gate.
+Module 2 supplies trusted lecture-revision contexts through the shared app. Verified practice ingestion and learner material grants for AI still require their owner contracts. The agent rejects unresolved activities and omits documents without an AI-specific grant. When bringing in Module 4, reconcile `develop`'s migration head with `0012_module2_module3`, and verify snapshot replacement after consent withdrawal.

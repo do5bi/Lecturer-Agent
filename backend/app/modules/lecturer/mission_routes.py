@@ -7,6 +7,8 @@ from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.integrations.student_delivery import cancel_delivery, deliver_mission
+
 from app.api.auth import Lecturer, LecturerWrite
 from app.core.database import DbSession
 from app.core.identity import utc_now
@@ -148,6 +150,8 @@ def save_mission(db: Session, mission: LearningMission, course: Course, body: Mi
     db.add(mission)
     db.flush()
     db.add_all(MissionObjective(mission_id=mission.id, course_id=course.id, objective_id=item.id) for item in objectives)
+    if mission.status == "published":
+        deliver_mission(db, mission)
     result = mission_detail(mission, course, topic, objectives)
     db.commit()
     return result
@@ -209,6 +213,10 @@ def transition(db: Session, mission_id: UUID, lecturer_id: str, target: MissionS
         mission.status = target
         mission.archived_at = now if target == "archived" else None
         mission.updated_at = now
+        if target == "published":
+            deliver_mission(db, mission)
+        elif target == "archived":
+            cancel_delivery(db, mission)
     result = mission_detail(mission, course, topic, objectives)
     db.commit()
     return result

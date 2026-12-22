@@ -8,6 +8,7 @@ import {
   approveIntervention, courseEndpoint, impactEndpoint, levelLabels, levelTone, percent,
   type Impact, type Insight, type Insights, type Intervention, type KnowledgeMap, type Level, type MapNode, type Snapshot, type Summary,
 } from './analyticsApi'
+import { provenanceBadge } from './provenance'
 import './analytics.css'
 
 type Props = {
@@ -45,7 +46,7 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
   const [busy, setBusy] = useState(false)
   const [approveError, setApproveError] = useState('')
   const [selectedIntervention, setSelectedIntervention] = useState<string | null>(null)
-  const synthetic = summary.state === 'ready' && summary.data.data_provenance.includes('synthetic')
+  const badge = summary.state === 'ready' ? provenanceBadge(summary.data.data_provenance) : null
   const archived = course.status === 'archived'
 
   async function approve() {
@@ -70,7 +71,7 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
       <div>
         <h1 id="workspace-title" tabIndex={-1}>Learning Analytics</h1>
         <p className="analytics-meta"><strong>{course.code} · {course.name}</strong>
-          {synthetic && <Pill tone="watch"><FlaskConical size={12} aria-hidden="true" /> Synthetic demo data</Pill>}</p>
+          {badge && <Pill tone="watch"><FlaskConical size={12} aria-hidden="true" /> {badge}</Pill>}</p>
       </div>
       <div className="snapshot-picker" role="group" aria-label="Replay estimates as of">
         {snapshots.state === 'ready' && snapshots.data.map(item => <button type="button" key={item.as_of}

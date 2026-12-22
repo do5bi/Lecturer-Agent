@@ -82,17 +82,13 @@ Module 4 reads Module 3 through `insights.analytics_snapshot(db, lecturer_id, co
 }
 ```
 
-Requests to Module 3:
+Module 3 events may carry an optional `question_id` (stable across students) and `source` (`quiz`, `assignment`, `lab` or `practice`). The adapter uses both when present. A missing `question_id` makes every attempt its own question, so the impact view cannot exclude repeated questions. A missing or unknown `source` maps to `practice`. Module 3 validates `misconception_code` against its fixed `MISCONCEPTION_CODES`, so counts group correctly. Module 2's practice quiz sends these fields.
 
-1. **Add `question_id`** to the v1 event: a stable identifier of the question asked, shared across students. Without it, every attempt counts as a new question, so the impact view cannot exclude repeated questions.
-2. Optionally add `source` (`quiz`, `assignment`, `lab`). Until then, events map to `practice`.
-3. Keep `misconception_code` to a controlled vocabulary, such as `prefix_to_mask_conversion` or `wrong_block_size`, so that counts group correctly.
-
-Students present in the snapshot have opted in through Module 3's `share_analytics`, so the adapter records their Module 4 consent. Events missing from a newer snapshot are removed.
+Module 3's `share_analytics` decides sharing per course. A student with a Module 3 agent in a course counts as sharing there only while the latest snapshot released evidence for them. Turning sharing off removes their events and their sharing status at the next sync. The global `analytics_consent` table is used only for students without a Module 3 agent in the course, such as the synthetic demo.
 
 ### Module 1
 
-The sidebar entry and route are wired in `routes.tsx` and `LecturerWorkspace.tsx`, with a few lines each. To link a concept to a course objective, set `analytics_concepts.objective_id`; the seed links Subnet masks and Subnetting to the matching NET302 objectives.
+The sidebar entry and route are wired in `routes.tsx` and `LecturerWorkspace.tsx`, with a few lines each. To link a concept to a course objective, set `analytics_concepts.objective_id`; the seed links all four concepts to the matching NET302 objectives through `OBJECTIVE_HINTS` in `seed.py`.
 
 ### Module 2
 

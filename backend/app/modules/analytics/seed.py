@@ -29,7 +29,12 @@ from app.modules.lecturer.course_models import LearningObjective
 TERM_START = datetime(2026, 9, 7, 10, 0)  # A Monday: weeks run Monday to Sunday.
 CONCEPTS = (("binary", "Binary numbers"), ("ip", "IP addressing"), ("mask", "Subnet masks"), ("subnet", "Subnetting"))
 EDGES = (("binary", "ip"), ("binary", "mask"), ("ip", "subnet"), ("mask", "subnet"))
-OBJECTIVE_HINTS = {"mask": "Select a prefix length", "subnet": "Calculate IPv4 network addresses"}
+OBJECTIVE_HINTS = {
+    "binary": "Convert IPv4 octets between binary",
+    "ip": "Identify the network and host portions",
+    "mask": "Select a prefix length",
+    "subnet": "Calculate IPv4 network addresses",
+}
 MASK_ERR, BLOCK_ERR = "prefix_to_mask_conversion", "wrong_block_size"
 
 # (week, day, concept, question, correct, misconception, source)

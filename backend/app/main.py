@@ -25,6 +25,8 @@ from app.modules.lecturer.mission_routes import router as mission_router
 from app.modules.lecturer.policy_routes import router as policy_router
 from app.modules.lecturer.recommendation_routes import router as recommendation_router
 from app.modules.lecturer.workspace_routes import router as workspace_router
+from app.modules.student.routes import router as student_router
+from app.modules.student.agent_context import resolve_activity
 
 
 def create_app(
@@ -47,7 +49,7 @@ def create_app(
 
     application = FastAPI(
         title="Lecturer Agent API",
-        summary="Shared identity and Lecturer Management",
+        summary="Shared identity, Lecturer Management and Student Learning",
         version="0.4.4",
         openapi_url="/api/v1/openapi.json",
         redoc_url=None,
@@ -60,17 +62,22 @@ def create_app(
         application.state.lecturer_provider = MockLecturerAgentProvider()
     elif lecturer_provider is None and settings.ai_provider == "ollama":
         application.state.lecturer_provider = OllamaLecturerAgentProvider(settings)
-    application.state.student_contracts = student_contracts or StudentAgentContracts(demo=settings.student_agent_demo)
-    application.state.student_provider = student_provider
+    if student_contracts is None:
+        student_contracts = (
+            StudentAgentContracts(demo=True) if settings.student_agent_demo
+            else StudentAgentContracts(resolve_activity=resolve_activity)
+        )
+    application.state.student_contracts = student_contracts
     if student_provider is None and settings.ai_provider == "mock":
-        application.state.student_provider = MockStudentProvider()
+        student_provider = MockStudentProvider()
     elif student_provider is None and settings.ai_provider == "ollama":
         exchange = application.state.lecturer_provider
         if not isinstance(exchange, OllamaLecturerAgentProvider):
             exchange = OllamaLecturerAgentProvider(settings)
         if settings.student_ollama_model is not None:
             exchange = exchange.for_model(settings.student_ollama_model)
-        application.state.student_provider = OllamaStudentProvider(exchange)
+        student_provider = OllamaStudentProvider(exchange)
+    application.state.student_provider = student_provider
     application.state.material_storage = LocalMaterialStorage.from_setting(settings.material_storage_dir)
 
     @application.exception_handler(RequestValidationError)
@@ -95,7 +102,8 @@ def create_app(
 
     # Allow full valid JSON fields even when clients escape supplementary Unicode.
     for json_router in (auth_router, course_router, enrollment_router, mission_router, policy_router,
-                        recommendation_router, agent_router, workspace_router, student_agent_router, analytics_router, analytics_student_router):
+                        recommendation_router, agent_router, workspace_router, student_router, student_agent_router,
+                        analytics_router, analytics_student_router):
         application.include_router(json_router, prefix="/api/v1", max_body_size=256 * 1024)
     # Material writes use a separate authenticated streaming limit for multipart data.
     application.include_router(material_router, prefix="/api/v1")
