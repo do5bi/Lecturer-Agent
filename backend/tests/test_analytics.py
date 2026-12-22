@@ -268,3 +268,45 @@ def test_module3_sharing_choice_is_course_scoped_and_revocable(store, monkeypatc
         assert summary["sharing"] == 1
         assert summary["common_errors"] == []
         assert {c["name"]: c["value"] for c in summary["concepts"]}["Subnet masks"] is None
+
+
+def test_student_progress_shows_latest_module3_attempts_without_the_lecturer(store, monkeypatch, test_hash):
+    """The student's own view refreshes from Module 3, and still honors analytics sharing."""
+    from uuid import uuid4
+
+    from app.modules.ai_agent.learning import VerifiedAttempt, record_verified_attempt
+    from app.modules.analytics.models import AnalyticsConcept
+    from app.modules.analytics.seed import ensure_graph
+
+    settings, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    email = "maya.chen@example.test"
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)
+        db.execute(update(User).where(User.email == email).values(password_hash=test_hash))
+        db.commit()
+        objective = db.scalar(select(AnalyticsConcept.objective_id).where(
+            AnalyticsConcept.course_id == DEMO_COURSE_ID, AnalyticsConcept.key == "mask"))
+        student_id = db.scalar(select(User.id).where(User.email == email))
+    base = f"/api/v1/student/courses/{DEMO_COURSE_ID}"
+
+    def mask_attempts(client):
+        data = client.get(base + "/progress").json()
+        return data["data_provenance"], {c["name"]: c["attempts"] for c in data["concepts"]}["Subnet masks"]
+
+    with TestClient(create_app(settings)) as client:
+        headers = login(client, email)
+        assert client.put(base + "/agent", headers=headers).status_code == 200
+        preferences = {"study_style": None, "collect_memory": True, "share_lecturer": False, "share_analytics": False}
+        assert client.put(base + "/agent/preferences", headers=headers, json=preferences).status_code == 200
+        with Session(db_engine) as db:
+            for _ in range(2):
+                record_verified_attempt(db, student_id, DEMO_COURSE_ID, "student_learning", VerifiedAttempt(
+                    attempt_id=uuid4(), objective_id=objective, outcome="incorrect", misconception_code="wrong_block_size",
+                    observed_at=datetime.now(UTC) - timedelta(minutes=5), provenance="demo"))
+            db.commit()
+        assert mask_attempts(client) == ([], 0)  # Not shared with analytics: nothing is released.
+        assert client.put(base + "/agent/preferences", headers=headers,
+                          json={**preferences, "share_analytics": True}).status_code == 200
+        assert mask_attempts(client) == (["module3"], 2)  # No lecturer visit needed.

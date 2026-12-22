@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.api.auth import CurrentIdentity, Lecturer, LecturerWrite
 from app.core.database import DbSession
 from app.modules.analytics import service
+from app.modules.analytics.adapters import sync_from_module3
 from app.modules.analytics.models import Intervention
 from app.modules.lecturer.course_models import Course
 from app.modules.lecturer.course_routes import owned_course
@@ -118,4 +119,7 @@ def own_progress(course_id: UUID, db: DbSession, identity: CurrentIdentity, as_o
         CourseEnrollment.status == "active"))
     if course is None:
         raise HTTPException(404, "Course not found.")
+    # Refresh the Module 3 cache first, so the student sees their latest attempts without waiting for
+    # the lecturer. The snapshot applies the same consent rules as the lecturer view.
+    sync_from_module3(db, course.lecturer_id, course.id)
     return utc_json(service.student_progress(db, course, identity.user.id, service.cutoff_for(as_of)))
