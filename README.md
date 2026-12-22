@@ -115,7 +115,7 @@ Set `LECTURER_AGENT_MATERIAL_MAX_UPLOAD_BYTES` to change the size limit and `LEC
 
 Open **Students** in the lecturer sidebar or use the **Students** tab on a course. Enroll an existing student by exact email. An enrollment can be removed and restored, with its history retained. Archived courses allow roster and profile reads. Restore the course to make changes.
 
-The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts and shows when authorized learning analytics are unavailable.
+The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts. A student profile links to Learning Missions for mission status and to Learning Analytics for class estimates, which never show a student's name.
 
 ## Student Learning
 
@@ -125,7 +125,7 @@ Use the shared sign-in with a student account. Active students go to `/student`,
 
 Open **Learning Missions** in the sidebar or from a course. Save a draft, then publish it explicitly once instructions and a deadline are set. The editor uses your browser’s time zone and stores deadlines in UTC. Archiving retains the mission. Restoring returns it to draft.
 
-The lecturer dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Publication delivers private assignments to enrolled students. Students can submit a written response from their workspace. The lecturer mission API continues to manage the source mission and does not return student submissions or grades.
+The lecturer dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Publication delivers private assignments to enrolled students. Students can submit a written response from their workspace. A published mission shows each enrolled student's status, such as Completed. The lecturer mission API never returns a student's written response or a grade.
 
 ## Academic Policies
 
