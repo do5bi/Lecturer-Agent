@@ -52,18 +52,23 @@ def naive_utc(value: datetime) -> datetime:
     return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
 
 
+MODULE3_SOURCES = frozenset({"quiz", "assignment", "lab", "practice"})
+
+
 def map_module3_event(event: Mapping, student_id: str, concept_id: str) -> dict:
     """Map one Module 3 `objective.practice_observed` v1 event to an evidence row.
 
-    Module 3 v1 events carry no question identifier. Until they do, every attempt
-    counts as its own question, so the impact view may treat repeats as fresh.
+    `question_id` and `source` are optional in v1 events. Without a question ID, every
+    attempt counts as its own question, so the impact view may treat repeats as fresh.
+    A missing or unknown source maps to `practice`.
     """
     occurred = event["occurred_at"]
     if isinstance(occurred, str):
         occurred = datetime.fromisoformat(occurred.replace("Z", "+00:00"))
     event_id = str(event["event_id"])
     return {
-        "student_id": student_id, "concept_id": concept_id, "source": "practice",
+        "student_id": student_id, "concept_id": concept_id,
+        "source": event.get("source") if event.get("source") in MODULE3_SOURCES else "practice",
         "question_id": str(event.get("question_id") or f"m3:{event_id}")[:64],
         "correct": event["outcome"] == "correct", "misconception": event.get("misconception_code"),
         "ts": naive_utc(occurred), "provenance": "module3", "external_id": event_id,

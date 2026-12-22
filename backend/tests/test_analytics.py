@@ -112,6 +112,31 @@ def test_module3_event_maps_to_evidence_shape():
     assert row["misconception"] == "prefix_confusion" and row["ts"] == datetime(2026, 12, 2, 10, 30)
 
 
+def test_module3_event_question_id_and_source_are_read_when_present():
+    event = {"event_id": "e2", "subject": "agent", "objective_id": "o", "outcome": "correct", "misconception_code": None,
+             "occurred_at": "2026-12-02T10:30:00Z", "question_id": "quiz-1:network", "source": "quiz"}
+    row = map_module3_event(event, "student-1", "concept-1")
+    assert row["question_id"] == "quiz-1:network" and row["source"] == "quiz"
+    assert map_module3_event({**event, "source": "chat"}, "student-1", "concept-1")["source"] == "practice"
+    assert map_module3_event({**event, "source": None}, "student-1", "concept-1")["source"] == "practice"
+
+
+def test_all_four_concepts_map_to_net302_objectives(store, monkeypatch):
+    from app.modules.analytics.models import AnalyticsConcept
+    from app.modules.analytics.seed import ensure_graph
+
+    _, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)
+        db.commit()
+        mapped = dict(db.execute(select(AnalyticsConcept.key, AnalyticsConcept.objective_id)
+                                 .where(AnalyticsConcept.course_id == DEMO_COURSE_ID)).all())
+    assert set(mapped) == {"binary", "ip", "mask", "subnet"}
+    assert all(mapped.values()) and len(set(mapped.values())) == 4
+
+
 @pytest.fixture
 def demo(store, monkeypatch, test_hash):
     settings, db_engine = store
@@ -225,12 +250,17 @@ def test_module3_sharing_choice_is_course_scoped_and_revocable(store, monkeypatc
                 for outcome, code in (("incorrect", "prefix_to_mask_conversion"), ("correct", None)):
                     record_verified_attempt(db, ids[email], DEMO_COURSE_ID, "student_learning", VerifiedAttempt(
                         attempt_id=uuid4(), objective_id=objective, outcome=outcome, misconception_code=code,
-                        observed_at=datetime.now(UTC) - timedelta(hours=1), provenance="demo"))
+                        observed_at=datetime.now(UTC) - timedelta(hours=1), provenance="demo",
+                        question_id=f"quiz-1:{outcome}", source="quiz"))
                 db.commit()
         login(client, DEV_EMAIL)
         summary = client.get(f"/api/v1/analytics/courses/{DEMO_COURSE_ID}/summary").json()
         assert summary["data_provenance"] == ["module3"]
         assert summary["sharing"] == 2 and summary["common_errors"][0]["students"] == 2
+        with Session(db_engine) as db:
+            from app.modules.analytics.models import AnalyticsEvidence
+            rows = db.scalars(select(AnalyticsEvidence)).all()
+        assert {(row.question_id, row.source) for row in rows} == {("quiz-1:incorrect", "quiz"), ("quiz-1:correct", "quiz")}
 
         share(client, emails[1], False)
         login(client, DEV_EMAIL)
