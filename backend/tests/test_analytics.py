@@ -180,6 +180,7 @@ def test_api_roles_and_student_own_progress(demo):
     own = client.get(f"/api/v1/student/courses/{DEMO_COURSE_ID}/progress", params={"as_of": "2026-10-25"})
     assert own.status_code == 200
     data = own.json()
+    assert data["data_provenance"] == ["synthetic"]
     assert data["status"] == "need_support"
     assert {item["name"]: item["level"] for item in data["concepts"]}["Subnet masks"] == "weak"
     assert any("Subnet masks" in tip for tip in data["suggestions"])

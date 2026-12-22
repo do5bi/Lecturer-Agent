@@ -85,6 +85,7 @@ export type StudentProgressView = {
   as_of: string
   status: 'need_support' | 'on_track' | 'not_assessed'
   notice: string
+  data_provenance: string[]
   concepts: { id: string; name: string; mastery: number | null; level: Level; attempts: number }[]
   suggestions: string[]
 }

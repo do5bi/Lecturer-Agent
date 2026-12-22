@@ -176,8 +176,11 @@ def student_progress(db: Session, course: Course, student_id: str, cutoff: datet
         before, after = graph.name(cause.prerequisite_id), graph.name(cause.concept_id)
         tips.append(f"Try a few {before} questions first; they support {after}." if cause.kind == "likely_cause"
                     else f"Answer a fresh {before} question so your agent can tell whether it affects {after}.")
+    provenance = sorted(db.scalars(select(AnalyticsEvidence.provenance).where(
+        AnalyticsEvidence.course_id == course.id, AnalyticsEvidence.student_id == student_id).distinct()))
     return {"course_id": course.id, "as_of": cutoff, "status": engine.status(scores),
             "notice": "These are estimates from your practice, not grades. Only you see this view.",
+            "data_provenance": provenance,
             "concepts": [{"id": c.id, "name": c.name, "mastery": None if scores[c.id] is None else round(scores[c.id], 3),
                           "level": engine.level(scores[c.id]), "attempts": attempts[c.id]} for c in graph.concepts],
             "suggestions": tips}

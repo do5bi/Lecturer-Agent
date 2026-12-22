@@ -12,6 +12,7 @@ export function StudentProgress({ courseId, asOf }: { courseId: string; asOf?: s
   return <section className="student-progress" aria-labelledby="student-progress-title">
     <h2 id="student-progress-title">My progress</h2>
     <p className="analytics-hint">{data.notice}</p>
+    {data.data_provenance.includes('synthetic') && <p><Pill tone="watch">Synthetic demo data</Pill></p>}
     <ul className="mastery-bars" aria-label="My estimated mastery by concept">
       {data.concepts.map(item => <li key={item.id}>
         <span className="mastery-name">{item.name}</span>
