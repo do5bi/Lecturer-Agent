@@ -49,3 +49,4 @@
   .student-grid, .student-agent-grid { grid-template-columns: minmax(0, 1fr); }
   .student-rows > li { align-items: flex-start; }
 }
+.student-check { display: grid; gap: 8px; margin-top: 10px; padding: 10px 13px; border: 1px solid var(--focus); border-radius: 8px; }

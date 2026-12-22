@@ -32,6 +32,8 @@ class LearningMaterial(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     version: Mapped[int] = mapped_column(Integer, default=1)
     student_visible: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Separate, explicit lecturer approval for the student Personal Agent to read and cite this file.
+    agent_use: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     __mapper_args__ = {"version_id_col": version}
 

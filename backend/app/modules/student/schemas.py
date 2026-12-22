@@ -113,6 +113,23 @@ class Attempt(BaseModel):
     provenance: Literal["demo"] = "demo"
 
 
+class CheckAnswer(InputModel):
+    attempt_id: UUID
+    question_id: str = Field(min_length=3, max_length=120, pattern=r"^[0-9a-f-]{36}:[a-z0-9-]+$")
+    selected: StrictInt
+
+
+class CheckResult(BaseModel):
+    question_id: str
+    selected: int
+    correct: int
+    is_correct: bool
+    explanation: str
+    # False when the personal agent is off or the student turned learning memory off.
+    recorded: bool
+    provenance: Literal["demo"] = "demo"
+
+
 class Dashboard(BaseModel):
     courses: list[CourseSummary]
     missions: list[Mission]

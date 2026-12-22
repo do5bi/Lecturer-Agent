@@ -17,6 +17,7 @@ function MaterialForm({ material, courses, csrf, onSaved }: {
   const [topicId, setTopicId] = useState(material?.topic_id ?? (preferredCourse ? params.get('topic_id') ?? '' : ''))
   const [fileIssue, setFileIssue] = useState('')
   const [studentVisible, setStudentVisible] = useState(material?.student_visible ?? false)
+  const [agentUse, setAgentUse] = useState(material?.agent_use ?? false)
   const { busy, error, issues, run, editField } = useSubmission()
   const topics = useResource<CourseDetail>(courseId ? '/courses/' + courseId : null)
   const limits = useResource<{ max_upload_bytes: number }>('/materials/limits')
@@ -35,6 +36,7 @@ function MaterialForm({ material, courses, csrf, onSaved }: {
     if (file instanceof File && !file.name) form.delete('file')
     form.set('topic_id', validTopicId)
     form.set('student_visible', String(studentVisible))
+    form.set('agent_use', String(studentVisible && agentUse))
     void run(async () => {
       const saved = await saveMaterial(csrf, form, material?.id)
       onSaved(saved, material ? 'Material updated.' : 'Material uploaded.')
@@ -51,6 +53,7 @@ function MaterialForm({ material, courses, csrf, onSaved }: {
           setCourseId(event.target.value)
           setTopicId('')
           setStudentVisible(false)
+          setAgentUse(false)
         }}>
           <option value="">Choose a course</option>
           {currentCourse?.status === 'archived' && <option value={currentCourse.id}>{currentCourse.name} (archived)</option>}
@@ -72,14 +75,22 @@ function MaterialForm({ material, courses, csrf, onSaved }: {
         <input name="file" type="file" required={!material} accept={materialTypes.map(type => '.' + type).join(',')}
           aria-invalid={!!(fileIssue || issues.file)} onChange={event => {
             const file = event.currentTarget.files?.[0]
-            if (file && material) setStudentVisible(false)
+            if (file && material) { setStudentVisible(false); setAgentUse(false) }
             setFileIssue(file && maxBytes && file.size > maxBytes ? `Choose a file no larger than ${fileSize(maxBytes)}.` : '')
           }} />
       </Field>
     </div>
     <label className="material-visibility">
-      <input type="checkbox" checked={studentVisible} onChange={event => setStudentVisible(event.target.checked)} />
+      <input type="checkbox" checked={studentVisible} onChange={event => {
+        setStudentVisible(event.target.checked)
+        if (!event.target.checked) setAgentUse(false)
+      }} />
       <span>Share with active students in this course</span>
+    </label>
+    <label className="material-visibility">
+      <input type="checkbox" checked={studentVisible && agentUse} disabled={!studentVisible}
+        onChange={event => setAgentUse(event.target.checked)} />
+      <span>Let the student Personal Agent read and cite this material{studentVisible ? '' : ' (share it with students first)'}</span>
     </label>
     {material && <p className="material-current-file">Current file <strong>{material.original_filename}</strong>. Leave the file field empty to keep it.</p>}
     {currentCourse?.status === 'archived' && <p className="course-notice">Choose an active course to save this material.</p>}

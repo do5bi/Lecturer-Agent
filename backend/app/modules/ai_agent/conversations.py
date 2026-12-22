@@ -9,15 +9,56 @@ from app.core.identity import UserSession, utc_now
 from app.integrations.ollama import OllamaFailure
 from app.modules.ai_agent.contracts import StudentAgentContracts
 from app.modules.ai_agent.learning import learning_context
+from app.modules.ai_agent.misconception_classifier import classifier
 from app.modules.ai_agent.models import Conversation, Turn
 from app.modules.ai_agent.policy import resolve_policy
 from app.modules.ai_agent.provider import (
     HistoryTurn, INLINE_CITATION, OFFICIAL_DETAILS_REPLY, StudentPrompt, StudentProvider, StudentReply, official_details,
 )
 from app.modules.ai_agent.retrieval import retrieve, sources_current
-from app.modules.ai_agent.schemas import MessageInput, TurnView
+from app.modules.ai_agent.schemas import CheckQuestionView, MessageInput, TurnView
 from app.modules.ai_agent.service import active_agent
-from app.modules.lecturer.policy_schemas import Assistance
+from app.modules.ai_agent.subnet_facts import check_reply, mentioned_values, strip_fact_mentions, subnet_facts
+from app.modules.lecturer.policy_schemas import Activity, Assistance
+
+
+# Activities where a check question may follow a chat message. Graded work and protected
+# assessments are excluded, whatever the assistance level.
+CHECK_ACTIVITIES = frozenset({Activity.LECTURE_REVISION, Activity.PRACTICE_QUIZZES, Activity.POST_ASSESSMENT_REVIEW})
+
+
+# How many earlier turns of the conversation count as "already said" for a check question.
+CHECK_HISTORY_TURNS = 50
+
+
+def suspected_code(contracts: StudentAgentContracts, activity: Activity, message: str) -> str | None:
+    """The misconception code the classifier confidently suspects in this message, or None.
+
+    The suspicion stays in memory for this response only. It is never stored, logged or shown to a lecturer.
+    """
+    if activity not in CHECK_ACTIVITIES or contracts.check_question is None or official_details(message):
+        return None
+    diagnosis = classifier().diagnose(message)
+    return diagnosis.code if diagnosis else None
+
+
+def conversation_values(db: Session, conversation_id: str, *texts: str) -> frozenset[str]:
+    """Numeric values in these texts and in the conversation's earlier messages and replies."""
+    earlier = db.scalars(select(Turn).where(Turn.conversation_id == conversation_id)
+                         .order_by(Turn.id.desc()).limit(CHECK_HISTORY_TURNS)).all()
+    return mentioned_values(*texts, *(turn.question for turn in earlier),
+                            *((turn.reply or {}).get("answer") for turn in earlier))
+
+
+def check_question(db: Session, contracts: StudentAgentContracts, enrollment, code: str | None,
+                   mentioned: frozenset[str] = frozenset()) -> CheckQuestionView | None:
+    """One unanswered practice question for a suspected code that does not repeat what the chat said."""
+    if code is None:
+        return None
+    question = contracts.check_question(db, enrollment, code, mentioned)
+    if question is None:
+        return None
+    return CheckQuestionView(question_id=question.question_id, prompt=question.prompt, options=list(question.options))
 
 
 def owned_conversation(db: Session, agent_id: str, conversation_id: str) -> Conversation:
@@ -79,6 +120,7 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
         return turn_view(db, course, enrollment, contracts, previous, context, policy)
 
     refs, personalization = [], None
+    suspected = suspected_code(contracts, context.activity, body.message)
     if official_details(body.message):
         reply = StudentReply(answer=OFFICIAL_DETAILS_REPLY, insufficient_evidence=True, provenance="deterministic")
     elif policy.effective.level == Assistance.CONCEPTUAL:
@@ -113,17 +155,36 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
         }).values())
         personalization = learning_context(db, agent_id, course_id, body.message)
         preference, signals = personalization
+        # Subnet values come from the ipaddress module, never from the model.
+        facts = subnet_facts(body.message, previous=history[0].question if history else None)
         prompt = StudentPrompt(course_id=course_id, question=body.message,
                                sources=tuple(item.evidence for item in sources), history=tuple(reversed(history)),
-                               preference=preference, learning_signals=signals)
+                               preference=preference, learning_signals=signals, computed_facts=facts.lines())
+        timeout = request.app.state.settings.ollama_timeout_seconds
         db.rollback()
         try:
-            reply = from_thread.run(generate, provider, prompt, request.app.state.settings.ollama_timeout_seconds)
+            reply = from_thread.run(generate, provider, prompt, timeout)
         except (OllamaFailure, TimeoutError, ValidationError) as exc:
             code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
             # OllamaFailure messages are fixed, user-safe texts, such as "Ollama is offline. Start Ollama…".
             detail = str(exc) if isinstance(exc, OllamaFailure) else "The student AI provider could not return a validated answer."
-            raise HTTPException(code, detail) from None
+            if not facts and check_question(db, contracts, enrollment, suspected,
+                                            conversation_values(db, conversation_id, body.message)) is None:
+                raise HTTPException(code, detail) from None
+            # Computed facts and a check question need no model, so the student still gets them.
+            note = f"The tutor model is unavailable right now. {detail}"
+            reply = StudentReply(answer=" ".join(filter(None, (note, facts.fallback() if facts else ""))),
+                                 insufficient_evidence=True, provenance="deterministic")
+        if reply.provenance != "deterministic" and facts and check_reply(reply.answer, facts):
+            # Retry once with a correction. A second contradiction, or a failed retry, gets the computed answer.
+            try:
+                reply = from_thread.run(generate, provider, prompt.model_copy(update={"fact_retry": True}), timeout)
+            except (OllamaFailure, TimeoutError, ValidationError):
+                reply = None
+            if reply is None or check_reply(reply.answer, facts):
+                reply = StudentReply(answer=facts.fallback(), insufficient_evidence=True, provenance="deterministic")
+        if facts:
+            reply = reply.model_copy(update={"answer": strip_fact_mentions(reply.answer)})
         if INLINE_CITATION.search(reply.answer) or not set(reply.citation_ids) <= {item.evidence.id for item in sources}:
             raise HTTPException(503, "The student AI provider returned unverified citations.")
         if official_details(reply.answer):
@@ -132,6 +193,10 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             # Keep the public flag meaning "no verified course evidence". The
             # model can answer general questions without using it as a refusal.
             reply = reply.model_copy(update={"insufficient_evidence": True})
+
+    # Chosen after the reply, so the check never asks what the reply or the conversation already said.
+    check = check_question(db, contracts, enrollment, suspected,
+                           conversation_values(db, conversation_id, body.message, reply.answer))
 
     # Serialize sends and fail a stale send before disclosing or saving its reply.
     row = db.execute(update(Conversation).where(
@@ -156,4 +221,6 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
     db.flush()
     result = turn_view(db, course, enrollment, contracts, turn, latest, current_policy)
     db.commit()
+    if check is not None and result.reply is not None:
+        result = result.model_copy(update={"check": check})
     return result

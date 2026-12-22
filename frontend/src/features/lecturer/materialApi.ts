@@ -20,6 +20,7 @@ export type Material = {
   size_bytes: number
   uploaded_at: string
   student_visible: boolean
+  agent_use: boolean
 }
 
 export function materialsFor(courseId: string, topicId?: string) {

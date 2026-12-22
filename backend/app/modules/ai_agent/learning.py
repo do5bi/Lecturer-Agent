@@ -138,6 +138,13 @@ def record_verified_attempt(db: Session, student_id: str, course_id: str, source
     return row.id
 
 
+def answered_question_ids(db: Session, agent_id: str) -> set[str]:
+    """Question IDs this agent already holds a graded answer for, so a check question is not repeated."""
+    return set(db.scalars(select(Observation.question_id).where(
+        Observation.agent_id == agent_id, Observation.question_id.is_not(None), Observation.outcome != "erased",
+    )))
+
+
 def erase_observation(db: Session, agent_id: str, observation_id: int) -> None:
     lock_agent(db, agent_id)
     row = db.scalar(select(Observation).where(Observation.id == observation_id, Observation.agent_id == agent_id))

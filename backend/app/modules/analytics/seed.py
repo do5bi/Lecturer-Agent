@@ -146,17 +146,26 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Load SYNTHETIC Module 4 demo evidence.")
     parser.add_argument("--reset", action="store_true", help="also delete approved interventions for the demo course")
+    parser.add_argument("--graph-only", action="store_true",
+                        help="create the concept graph only, with no evidence, for a clean live demo")
     args = parser.parse_args()
     engine = build_engine(Settings().database_url)
     try:
         with Session(engine) as db:
             if db.get(Course, DEMO_COURSE_ID) is None:
                 raise SystemExit("Run `python -m app.seed_development` first to create the fictional NET302 course.")
-            students = dict(db.execute(select(User.email, User.id).where(User.email.in_(list(STORY)))).all())
-            count = seed_synthetic(db, DEMO_COURSE_ID, students, args.reset)
+            if args.graph_only:
+                ensure_graph(db, DEMO_COURSE_ID)
+                db.commit()
+            else:
+                students = dict(db.execute(select(User.email, User.id).where(User.email.in_(list(STORY)))).all())
+                count = seed_synthetic(db, DEMO_COURSE_ID, students, args.reset)
     finally:
         engine.dispose()
-    print(f"Loaded {count} SYNTHETIC evidence rows for {len(students)} fictional students.")
+    if args.graph_only:
+        print("Concept graph ready. No evidence loaded.")
+    else:
+        print(f"Loaded {count} SYNTHETIC evidence rows for {len(students)} fictional students.")
 
 
 if __name__ == "__main__":

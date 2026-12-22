@@ -59,7 +59,7 @@ def test_migration_and_foreign_key_enforcement(tmp_path, monkeypatch):
     try:
         with engine.connect() as connection:
             assert connection.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0014_observation_question_source"
+            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0015_material_agent_use"
     finally:
         engine.dispose()
 

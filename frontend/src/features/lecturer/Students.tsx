@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronRight, Search, UserPlus } from 'lucide-react'
 import { ConfirmCourseAction, coursePath, Field, useSubmission } from './CourseForms'
 import { useResource, type Course } from './courseApi'
+import { analyticsFor } from '../analytics/analyticsApi'
+import { missionsFor } from './missionApi'
 import { enrollFor, enrollPath, enrollmentRequest, profilePath, studentsFor, studentsPath,
   type Candidate, type Enrollment, type StudentProfileData } from './enrollmentApi'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
@@ -170,10 +172,9 @@ export function StudentProfile({ id, csrf }: { id: string; csrf: string }) {
         ))}</ol></section>
         <section><h2>Learning record</h2>
           <dl className="profile-availability">
-            <div><dt>Learning progress</dt><dd>No authorized progress data.</dd></div>
-            <div><dt>Learning support</dt><dd>Not yet assessed.</dd></div>
-            <div><dt>Assigned missions</dt><dd>Mission integration unavailable.</dd></div>
-            <div><dt>Personal AI Agent</dt><dd>Connection status unavailable.</dd></div>
+            <div><dt>Learning estimates</dt><dd>Never shown by name. See class estimates in <WorkspaceLink className="text-link" href={analyticsFor(item.course_id)}>Learning Analytics</WorkspaceLink>.</dd></div>
+            <div><dt>Assigned missions</dt><dd>Open a published mission in <WorkspaceLink className="text-link" href={missionsFor(item.course_id, 'published')}>Learning Missions</WorkspaceLink> to see each student’s status.</dd></div>
+            <div><dt>Personal AI Agent</dt><dd>Conversations are private to the student.</dd></div>
           </dl>
         </section>
       </div>

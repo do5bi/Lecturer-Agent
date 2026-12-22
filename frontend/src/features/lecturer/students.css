@@ -25,6 +25,7 @@
 .profile-enrollment dd { margin-top: 4px; font-size: 14px; font-weight: 740; overflow-wrap: anywhere; }
 .profile-sections h2, .enrollment-review h2 { font: 520 28px/1.1 var(--serif); margin-bottom: 8px; }
 .profile-sections p, .profile-availability dd { color: var(--muted); font-size: 14px; }
+.profile-availability .text-link { display: inline; margin: 0; font-size: inherit; }
 .profile-objectives li, .profile-history li, .profile-availability > div { padding-block: 8px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .profile-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .profile-history time { color: var(--muted); font-size: 12px; }

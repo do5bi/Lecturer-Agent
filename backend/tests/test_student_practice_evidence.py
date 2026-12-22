@@ -11,7 +11,7 @@ from app.core.identity import User
 from app.main import create_app
 from app.modules.ai_agent.learning import MISCONCEPTION_CODES
 from app.modules.ai_agent.models import Observation
-from app.modules.student.practice import QUIZ_2_ID, QUIZ_ID, QUIZZES
+from app.modules.student.practice import CHECK_BANK_ID, CHECK_ITEMS, QUIZ_2_ID, QUIZ_ID, QUIZZES
 from app.seed_development import DEMO_COURSE_ID, OBJECTIVES, seed
 from test_courses import PASSWORD, login, store, test_hash  # noqa: F401  (pytest fixtures)
 
@@ -20,11 +20,13 @@ COURSE = f"/api/v1/student/courses/{DEMO_COURSE_ID}"
 
 
 ALL_ITEMS = [(quiz_id, item) for quiz_id, (_, items) in QUIZZES.items() for item in items]
+# The quizzes plus the check-only questions offered after a chat message.
+BANK = ALL_ITEMS + [(CHECK_BANK_ID, item) for item in CHECK_ITEMS]
 
 
 def test_every_question_maps_to_an_objective_and_every_wrong_option_to_a_known_code():
-    assert len({f"{quiz_id}:{item.question.id}" for quiz_id, item in ALL_ITEMS}) == len(ALL_ITEMS)
-    for _, item in ALL_ITEMS:
+    assert len({f"{quiz_id}:{item.question.id}" for quiz_id, item in BANK}) == len(BANK)
+    for _, item in BANK:
         assert item.objective in OBJECTIVES
         wrong = set(range(len(item.question.options))) - {item.correct}
         assert set(item.misconceptions) == wrong
@@ -112,12 +114,16 @@ EXPECTED = {
     "mask-to-prefix": "/" + str(ipaddress.ip_network("0.0.0.0/255.255.248.0").prefixlen),
     "first-usable": str(next(ipaddress.ip_network("10.1.1.64/26").hosts())),
     "subnet-count": str(len(list(ipaddress.ip_network("192.0.2.0/24").subnets(new_prefix=28)))),
+    "mask-26": str(ipaddress.ip_network("0.0.0.0/26").netmask),
+    "mask-28": str(ipaddress.ip_network("0.0.0.0/28").netmask),
+    "mask-29": str(ipaddress.ip_network("0.0.0.0/29").netmask),
+    "mask-20": str(ipaddress.ip_network("0.0.0.0/20").netmask),
 }
 
 
 def test_every_answer_key_is_computed_correctly():
-    assert {item.question.id for _, item in ALL_ITEMS} == set(EXPECTED)
-    for _, item in ALL_ITEMS:
+    assert {item.question.id for _, item in BANK} == set(EXPECTED)
+    for _, item in BANK:
         options, expected = item.question.options, EXPECTED[item.question.id]
         if callable(expected):
             matches = expected(options)
@@ -146,3 +152,14 @@ def test_second_quiz_wrong_answer_reaches_module3(store, monkeypatch, test_hash)
     with Session(engine) as db:
         row = db.scalar(select(Observation).where(Observation.question_id == f"{QUIZ_2_ID}:binary-to-decimal"))
     assert (row.outcome, row.misconception_code, row.activity_source) == ("incorrect", "reversed_bit_order", "practice")
+
+
+def test_check_only_mask_questions_use_other_prefixes_and_valid_wrong_masks():
+    """Every wrong option is a different value, and none is the correct mask for that prefix."""
+    for item in CHECK_ITEMS:
+        prefix = int(item.question.id.split("-")[1])
+        assert prefix != 27 and f"/{prefix} prefix" in item.question.prompt
+        options = item.question.options
+        assert len(set(options)) == len(options)
+        correct = str(ipaddress.ip_network(f"0.0.0.0/{prefix}").netmask)
+        assert [o for o in options if o == correct] == [options[item.correct]]

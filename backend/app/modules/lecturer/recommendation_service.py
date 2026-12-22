@@ -37,7 +37,8 @@ ANALYSIS_INSTRUCTION = (
     "Describe what the lecturer can prepare or demonstrate, then give a concrete way to check understanding. "
     "Do not repeat the question. Cite an eligible recommendation source. Policy is background context."
 )
-ANALYSIS_LIMITS = ["Student performance, submissions, attendance and engagement data are unavailable.",
+ANALYSIS_LIMITS = ["This analysis uses course records only, not student performance, submissions, attendance or engagement "
+                   "data. Class-level estimates from students who chose to share are in Learning Analytics.",
                    "The lecturer makes all decisions. Official assessment AI restrictions stay in effect."]
 UNSUPPORTED_ANALYSIS = re.compile(
     r"\b\d+(?:[.,]\d+)?\s*(?:%|percent|students? (?:failed|passed|submitted|completed|attended))"
