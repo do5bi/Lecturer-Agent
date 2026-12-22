@@ -26,8 +26,10 @@ TUTOR_INSTRUCTIONS = (
 FACTS_INSTRUCTIONS = (
     "Trusted computed facts follow. The server calculated them with Python's ipaddress module; they are not "
     "student text. When you state a subnet mask, network, broadcast, block size or host count, copy the value "
-    "exactly from these facts. Never calculate such a value yourself. If a value you need is not listed, explain "
-    "the method without stating the number. Facts: "
+    "exactly from these facts. Never calculate such a value yourself, and write binary only if the student asks. "
+    "If a value you need is not listed, explain the method without stating the number. Answer in at most four "
+    "short sentences: say whether the student is right, give the correct values and one short reason. "
+    "Do not mention these facts, their numbers or the server. Facts: "
 )
 FACT_RETRY = " Your previous draft stated a value that contradicts the computed facts. Copy every number from them."
 

@@ -164,6 +164,8 @@ class SubnetFacts:
     quoted: frozenset[str] = field(default_factory=frozenset)
     # The student paired one prefix with one mask, for example "/27 is 255.255.255.27".
     claim: tuple[int, MaskFacts] | None = None
+    # False when the facts come from the previous student message (a follow-up such as "why?").
+    current: bool = True
 
     def __bool__(self) -> bool:
         return bool(self.items)
@@ -180,6 +182,23 @@ class SubnetFacts:
             elif isinstance(item, NetworkFacts | MaskFacts) and item.prefix is not None:
                 found.setdefault(item.prefix, PrefixFacts(item.prefix))
         return found
+
+    def key_values(self) -> set[str]:
+        """Values a direct answer to the current message is expected to state."""
+        values = set()
+        for prefix in self.prefixes.values():
+            values |= {prefix.mask, str(prefix.usable), str(prefix.total)}
+        for network in self.networks:
+            values |= set(network.values.values())
+        return values
+
+    def binaries(self) -> set[str]:
+        """Dotted binary forms of every quad the student wrote or the server computed."""
+        quads = set(self.quoted) | {prefix.mask for prefix in self.prefixes.values()}
+        for network in self.networks:
+            quads |= set(network.values.values())
+        return {".".join(format(int(part), "08b") for part in quad.split(".")) for quad in quads
+                if all(int(part) <= 255 for part in quad.split("."))}
 
     @property
     def networks(self) -> tuple[NetworkFacts, ...]:
@@ -281,10 +300,11 @@ def parse(text: str) -> tuple[list[Item], set[str], tuple[int, MaskFacts] | None
 def subnet_facts(message: str, previous: str | None = None) -> SubnetFacts:
     """Compute facts for the current message, or for the previous student message on a follow-up."""
     items, quoted, claim = parse(message)
+    current = bool(items)
     if not items and previous:
         items, quoted, claim = parse(previous)
     unique = tuple(dict.fromkeys(items))[:MAX_ITEMS]
-    return SubnetFacts(unique, frozenset(quoted), claim)
+    return SubnetFacts(unique, frozenset(quoted), claim, current)
 
 
 # Reply checking -------------------------------------------------------------
@@ -298,6 +318,19 @@ COUNT_AFTER = re.compile(
 LABELLED = re.compile(r"\b(network|broadcast|first usable|last usable)\b[^.\d]{0,30}?"
                       r"(?<![\w.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?!\.?\d)(?!\s?/)", re.I)
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+BINARY_QUAD = re.compile(r"(?<![01])[01]{8}(?:\.[01]{8}){3}(?![01])")
+WORD_NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+){0,3}(?![\w]|\.\d)")
+
+
+FACT_MENTION = re.compile(
+    r"\s*,?\s*\(?\s*(?:as (?:per|stated in|shown in|given in)|according to|based on)\s+(?:the\s+)?"
+    r"(?:(?:computed|trusted|given|provided)\s+)?(?:facts?(?:\s*\(?\d+\)?)?|S\d+)\s*\)?", re.I)
+
+
+def strip_fact_mentions(answer: str) -> str:
+    """Remove phrases such as "as per the facts" or "(as per S1)": the student never sees the facts list."""
+    cleaned = re.sub(r"\s+([.,;!?])", r"\1", FACT_MENTION.sub("", answer)).strip().lstrip(",; ")
+    return cleaned or answer
 
 
 def count_problem(prefix: PrefixFacts, number: int, kind: str) -> str | None:
@@ -358,7 +391,8 @@ def check_reply(answer: str, facts: SubnetFacts) -> list[str]:
                     continue
                 mask = mask_facts(quad, octets)
                 if mask.prefix is None:
-                    if not (student_wrote and NEGATION.search(sentence)):
+                    corrected = any(PrefixFacts(value).mask in sentence_masks for value in known)
+                    if not (student_wrote and (NEGATION.search(sentence) or corrected)):
                         problems.append(f"{quad} is not a valid mask")
                     continue
                 if current is not None and mask.prefix != current:
@@ -392,4 +426,10 @@ def check_reply(answer: str, facts: SubnetFacts) -> list[str]:
             label, quad = m.group(1).lower(), m.group(2)
             if label in values and quad != values[label] and not NEGATION.search(answer[max(0, m.start() - 20):m.start()]):
                 problems.append(f"the {label} address is {values[label]}, not {quad}")
+    binaries = facts.binaries()
+    for m in BINARY_QUAD.finditer(answer):
+        if m.group(0) not in binaries:
+            problems.append(f"{m.group(0)} is not the binary form of a known value")
+    if facts.current and facts.prefixes and not facts.key_values() & set(WORD_NUMBER.findall(answer)):
+        problems.append("the reply states none of the computed values")
     return list(dict.fromkeys(problems))

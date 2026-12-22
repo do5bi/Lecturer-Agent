@@ -119,7 +119,7 @@ FACTS_27 = subnet_facts("I think a /27 mask is 255.255.255.27. Is that right?")
     "A /27 leaves 5 host bits, so 32 addresses and 30 usable hosts. Subtract 2 addresses for network and broadcast.",
     "For comparison, a /26 mask is 255.255.255.192 with 62 usable hosts. Your /27 has 30 usable hosts.",
     "The block size is 32, so subnets start at .0, .32, .64 and so on.",
-    "Think about how many one bits the mask needs.",
+    "Not quite: the mask needs 27 one bits, which is 255.255.255.224.",
 ])
 def test_correct_replies_pass(reply):
     assert check_reply(reply, FACTS_27) == []
@@ -151,3 +151,40 @@ def test_wrong_network_or_broadcast_is_caught():
 
 def test_no_facts_means_no_check():
     assert check_reply("A /27 mask is 255.255.255.0.", subnet_facts("What is routing?")) == []
+
+
+def test_a_reply_must_state_a_computed_value_for_a_new_question():
+    facts = subnet_facts("I think 192.168.1.130/25 is in the network 192.168.1.0. Is that right?")
+    # qwen3:4b gave this reply, which says nothing the student can use.
+    assert "the reply states none of the computed values" in check_reply(
+        "No, that's not right. Let me explain why using the facts we have.", facts)
+    assert check_reply("No. With /25, 192.168.1.130 is in the 192.168.1.128 network.", facts) == []
+    # A follow-up such as "why?" may explain the method without restating a value.
+    assert check_reply("Because the one bits must be contiguous.", subnet_facts("Why?", previous=QUESTION_27)) == []
+
+
+QUESTION_27 = "I think a /27 mask is 255.255.255.27. Is that right?"
+
+
+def test_binary_in_a_reply_must_match_a_known_value():
+    facts = subnet_facts(QUESTION_27)
+    right = ("No. 255.255.255.27 is 11111111.11111111.11111111.00011011, and /27 is 255.255.255.224 "
+             "(11111111.11111111.11111111.11100000).")
+    assert check_reply(right, facts) == []
+    wrong = "No. A /27 mask is 255.255.255.224, which is 11111111.11111111.11111111.11000000."
+    assert "11111111.11111111.11111111.11000000 is not the binary form of a known value" in check_reply(wrong, facts)
+
+
+@pytest.mark.parametrize(("reply", "cleaned"), [
+    # Both phrases come from real qwen3:4b replies.
+    ("255.255.255.27 is invalid because its one bits are non-contiguous (as per S1).",
+     "255.255.255.27 is invalid because its one bits are non-contiguous."),
+    ("The mask 255.255.255.26 is invalid because its one bits are not contiguous, as per the facts.",
+     "The mask 255.255.255.26 is invalid because its one bits are not contiguous."),
+    ("It is invalid (as per fact 1), so use 255.255.255.224.", "It is invalid, so use 255.255.255.224."),
+    ("Based on the facts, /27 is 255.255.255.224.", "/27 is 255.255.255.224."),
+    ("A /27 mask is 255.255.255.224.", "A /27 mask is 255.255.255.224."),
+])
+def test_mentions_of_the_hidden_facts_are_removed(reply, cleaned):
+    from app.modules.ai_agent.subnet_facts import strip_fact_mentions
+    assert strip_fact_mentions(reply) == cleaned

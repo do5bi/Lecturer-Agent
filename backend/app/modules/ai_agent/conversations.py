@@ -17,7 +17,7 @@ from app.modules.ai_agent.provider import (
 from app.modules.ai_agent.retrieval import retrieve, sources_current
 from app.modules.ai_agent.schemas import MessageInput, TurnView
 from app.modules.ai_agent.service import active_agent
-from app.modules.ai_agent.subnet_facts import check_reply, subnet_facts
+from app.modules.ai_agent.subnet_facts import check_reply, strip_fact_mentions, subnet_facts
 from app.modules.lecturer.policy_schemas import Assistance
 
 
@@ -136,6 +136,8 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
                 reply = None
             if reply is None or check_reply(reply.answer, facts):
                 reply = StudentReply(answer=facts.fallback(), insufficient_evidence=True, provenance="deterministic")
+        if facts:
+            reply = reply.model_copy(update={"answer": strip_fact_mentions(reply.answer)})
         if INLINE_CITATION.search(reply.answer) or not set(reply.citation_ids) <= {item.evidence.id for item in sources}:
             raise HTTPException(503, "The student AI provider returned unverified citations.")
         if official_details(reply.answer):
