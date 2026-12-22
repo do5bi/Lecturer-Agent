@@ -75,6 +75,8 @@ The shared app registers adapters through `create_app(student_contracts=StudentA
 }
 ```
 
+Events may also carry two optional fields. `question_id` is a stable, cross-student question identifier, such as `<quiz UUID>:<question key>`. `source` is the activity type: `quiz`, `assignment`, `lab` or `practice`. Both are `null` for producers that do not send them. They are stored as `question_id` and `activity_source` on the observation, because the existing `source` column records the intake channel. `misconception_code` must come from `learning.MISCONCEPTION_CODES`. Add a code there before a producer uses it.
+
 Live activity record classification, learner-material grants, and consumer wiring belong to the relevant owners. In the default application, unresolved activity fails closed and sharing is off until the learner enables it. The current application does not expose cross-module services as browser endpoints. The integration tests exercise both producer and consumer contracts through fictional adapters.
 
 ## Demo and verification

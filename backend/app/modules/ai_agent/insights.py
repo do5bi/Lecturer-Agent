@@ -30,6 +30,8 @@ class LearningEvent(BaseModel):
     practice_plan_id: int | None
     occurred_at: UtcDateTime
     provenance: Literal["demo", "live"]
+    question_id: str | None = None
+    source: Literal["quiz", "assignment", "lab", "practice"] | None = None
 
 
 class LecturerInsight(BaseModel):
@@ -89,6 +91,6 @@ def analytics_snapshot(db: Session, lecturer_id: str, course_id: str) -> list[Le
                       objective_id=row.objective_id, subject=subject, outcome=row.outcome,
                       misconception_code=row.misconception_code, practice_plan_id=row.practice_plan_id,
                       occurred_at=row.observed_at,
-                      provenance=row.provenance)
+                      provenance=row.provenance, question_id=row.question_id, source=row.activity_source)
         for subject, row in db.execute(shared_rows(course_id, lecturer_id, "analytics"))
     ]

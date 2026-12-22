@@ -4,7 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,22 @@ from app.modules.lecturer.agent_retrieval import rank, terms
 from app.modules.lecturer.course_models import LearningObjective
 
 
+# Controlled misconception vocabulary. Producers must use one of these codes so that
+# consumers group the same error under one label. Add a code here before using it.
+MISCONCEPTION_CODES = frozenset({
+    "prefix_confusion",
+    "prefix_to_mask_conversion",
+    "wrong_block_size",
+    "host_address_as_network",
+    "broadcast_as_network",
+    "network_as_broadcast",
+    "host_address_as_broadcast",
+    "prefix_as_host_count",
+    "counts_reserved_addresses",
+})
+ActivitySource = Literal["quiz", "assignment", "lab", "practice"]
+
+
 class VerifiedAttempt(AgentInput):
     attempt_id: UUID
     objective_id: UUID
@@ -27,6 +43,16 @@ class VerifiedAttempt(AgentInput):
     observed_at: AwareDatetime
     provenance: Literal["demo", "live"]
     practice_plan_id: int | None = Field(default=None, gt=0)
+    # Optional, so producers written before these fields keep working.
+    question_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9:._-]{0,63}$")
+    source: ActivitySource | None = None
+
+    @field_validator("misconception_code")
+    @classmethod
+    def known_misconception(cls, value: str | None) -> str | None:
+        if value is not None and value not in MISCONCEPTION_CODES:
+            raise ValueError("Unknown misconception code. Add it to MISCONCEPTION_CODES first.")
+        return value
 
 
 def lock_agent(db: Session, agent_id: str) -> None:
@@ -80,8 +106,9 @@ def record_verified_attempt(db: Session, student_id: str, course_id: str, source
         if existing.outcome == "erased":
             return None
         if (existing.outcome, existing.misconception_code, existing.observed_at,
-            existing.provenance, existing.practice_plan_id) != (
+            existing.provenance, existing.practice_plan_id, existing.question_id, existing.activity_source) != (
             attempt.outcome, attempt.misconception_code, timestamp, attempt.provenance, attempt.practice_plan_id,
+            attempt.question_id, attempt.source,
         ):
             raise HTTPException(409, "Attempt already recorded with different evidence.")
         return existing.id
@@ -94,7 +121,8 @@ def record_verified_attempt(db: Session, student_id: str, course_id: str, source
     row = Observation(agent_id=agent.id, objective_id=objective_id, source=source,
                       attempt_id=str(attempt.attempt_id), outcome=attempt.outcome,
                       misconception_code=attempt.misconception_code, observed_at=timestamp,
-                      provenance=attempt.provenance, practice_plan_id=attempt.practice_plan_id)
+                      provenance=attempt.provenance, practice_plan_id=attempt.practice_plan_id,
+                      question_id=attempt.question_id, activity_source=attempt.source)
     db.add(row)
     invalidate_plans(db, agent.id)
     db.flush()

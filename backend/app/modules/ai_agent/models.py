@@ -70,6 +70,9 @@ class Observation(Base):
     observed_at: Mapped[datetime] = mapped_column(DateTime)
     provenance: Mapped[str] = mapped_column(String(12))
     practice_plan_id: Mapped[int | None] = mapped_column(ForeignKey("student_agent_plans.id", ondelete="SET NULL"))
+    # Optional producer details. `source` above is the intake channel; this is the activity type.
+    question_id: Mapped[str | None] = mapped_column(String(64))
+    activity_source: Mapped[str | None] = mapped_column(String(16))
 
 
 class LearningPlan(Base):
