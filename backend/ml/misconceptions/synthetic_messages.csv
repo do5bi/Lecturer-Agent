@@ -1,0 +1,1153 @@
+text,label,family
+ok so a /28 mask is 255.255.255.28?,prefix_to_mask_conversion,prefix_to_mask_conversion:1
+Pretty sure the mask for /28 is 255.255.255.28?,prefix_to_mask_conversion,prefix_to_mask_conversion:1
+So a /29 mask is 255.255.255.29. Is that right?,prefix_to_mask_conversion,prefix_to_mask_conversion:1
+Pretty sure the mask for /29 is 255.255.255.29,prefix_to_mask_conversion,prefix_to_mask_conversion:1
+"a /25 mask is 255.255.255.25, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:1
+My answer: the mask for /29 is 255.255.255.29?,prefix_to_mask_conversion,prefix_to_mask_conversion:1
+So a /29 mask is 255.255.255.29. Is that right?,prefix_to_mask_conversion,prefix_to_mask_conversion:1
+I think the mask for /29 is 255.255.255.29?,prefix_to_mask_conversion,prefix_to_mask_conversion:1
+My answer: /28 written as a mask is 255.255.255.28. Correct?,prefix_to_mask_conversion,prefix_to_mask_conversion:2
+I converted /29 into 255.255.255.29,prefix_to_mask_conversion,prefix_to_mask_conversion:2
+/27 written as a mask is 255.255.255.27,prefix_to_mask_conversion,prefix_to_mask_conversion:2
+ok so I converted /26 into 255.255.255.26,prefix_to_mask_conversion,prefix_to_mask_conversion:2
+I think /26 written as a mask is 255.255.255.26?,prefix_to_mask_conversion,prefix_to_mask_conversion:2
+"I converted /26 into 255.255.255.26, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:2
+Pretty sure /26 written as a mask is 255.255.255.26. Is that right?,prefix_to_mask_conversion,prefix_to_mask_conversion:2
+ok so I converted /26 into 255.255.255.26?,prefix_to_mask_conversion,prefix_to_mask_conversion:2
+the subnet mask of a /25 network is 255.255.255.0,prefix_to_mask_conversion,prefix_to_mask_conversion:3
+I think for /28 the mask should be 255.255.255.252 I think.,prefix_to_mask_conversion,prefix_to_mask_conversion:3
+"Wait, the subnet mask of a /28 network is 255.255.255.224",prefix_to_mask_conversion,prefix_to_mask_conversion:3
+Pretty sure for /28 the mask should be 255.255.255.252 I think.,prefix_to_mask_conversion,prefix_to_mask_conversion:3
+Pretty sure the subnet mask of a /29 network is 255.255.255.240?,prefix_to_mask_conversion,prefix_to_mask_conversion:3
+Pretty sure for /25 the mask should be 255.255.255.224,prefix_to_mask_conversion,prefix_to_mask_conversion:3
+Pretty sure the subnet mask of a /27 network is 255.255.255.240. Correct?,prefix_to_mask_conversion,prefix_to_mask_conversion:3
+"for /25 the mask should be 255.255.254.0, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:3
+ok so 255.255.255.240 is the same thing as /26. Correct?,prefix_to_mask_conversion,prefix_to_mask_conversion:4
+So 255.255.255.254 equals a /29 prefix I think.,prefix_to_mask_conversion,prefix_to_mask_conversion:4
+"255.255.255.192 is the same thing as /28, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:4
+My answer: 255.255.255.0 equals a /25 prefix,prefix_to_mask_conversion,prefix_to_mask_conversion:4
+I think 255.255.255.192 is the same thing as /28?,prefix_to_mask_conversion,prefix_to_mask_conversion:4
+My answer: 255.255.255.192 equals a /28 prefix,prefix_to_mask_conversion,prefix_to_mask_conversion:4
+255.255.255.240 is the same thing as /27. Correct?,prefix_to_mask_conversion,prefix_to_mask_conversion:4
+ok so 255.255.255.224 equals a /26 prefix,prefix_to_mask_conversion,prefix_to_mask_conversion:4
+you just put the prefix number in the last octet so /25 becomes 255.255.255.25. Correct?,prefix_to_mask_conversion,prefix_to_mask_conversion:5
+"ok so the last octet of the mask is the prefix, like 255.255.255.25 for /25 I think.",prefix_to_mask_conversion,prefix_to_mask_conversion:5
+ok so you just put the prefix number in the last octet so /29 becomes 255.255.255.29. Is that right?,prefix_to_mask_conversion,prefix_to_mask_conversion:5
+"My answer: the last octet of the mask is the prefix, like 255.255.255.26 for /26, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:5
+My answer: you just put the prefix number in the last octet so /26 becomes 255.255.255.26. Correct?,prefix_to_mask_conversion,prefix_to_mask_conversion:5
+"So the last octet of the mask is the prefix, like 255.255.255.27 for /27, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:5
+I think you just put the prefix number in the last octet so /26 becomes 255.255.255.26,prefix_to_mask_conversion,prefix_to_mask_conversion:5
+"I think the last octet of the mask is the prefix, like 255.255.255.25 for /25. Is that right?",prefix_to_mask_conversion,prefix_to_mask_conversion:5
+"So a /20 uses the mask 255.255.20.0, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:6
+ok so /18 means 255.255.18.0 as the netmask,prefix_to_mask_conversion,prefix_to_mask_conversion:6
+"Wait, a /23 uses the mask 255.255.23.0?",prefix_to_mask_conversion,prefix_to_mask_conversion:6
+I think /19 means 255.255.19.0 as the netmask,prefix_to_mask_conversion,prefix_to_mask_conversion:6
+"Wait, a /19 uses the mask 255.255.19.0?",prefix_to_mask_conversion,prefix_to_mask_conversion:6
+"I think /23 means 255.255.23.0 as the netmask, right?",prefix_to_mask_conversion,prefix_to_mask_conversion:6
+My answer: a /17 uses the mask 255.255.17.0,prefix_to_mask_conversion,prefix_to_mask_conversion:6
+ok so /22 means 255.255.22.0 as the netmask,prefix_to_mask_conversion,prefix_to_mask_conversion:6
+So a /28 has 16 usable hosts,counts_reserved_addresses,counts_reserved_addresses:1
+So /28 gives 16 usable host addresses,counts_reserved_addresses,counts_reserved_addresses:1
+So a /27 has 32 usable hosts. Is that right?,counts_reserved_addresses,counts_reserved_addresses:1
+"Wait, /29 gives 8 usable host addresses, right?",counts_reserved_addresses,counts_reserved_addresses:1
+"Wait, a /25 has 128 usable hosts. Is that right?",counts_reserved_addresses,counts_reserved_addresses:1
+"Wait, /26 gives 64 usable host addresses. Is that right?",counts_reserved_addresses,counts_reserved_addresses:1
+"I think a /27 has 32 usable hosts, right?",counts_reserved_addresses,counts_reserved_addresses:1
+So /28 gives 16 usable host addresses,counts_reserved_addresses,counts_reserved_addresses:1
+I can give all 32 addresses in a /27 to computers,counts_reserved_addresses,counts_reserved_addresses:2
+Pretty sure every one of the 64 addresses in a /26 can be a host?,counts_reserved_addresses,counts_reserved_addresses:2
+My answer: I can give all 16 addresses in a /28 to computers?,counts_reserved_addresses,counts_reserved_addresses:2
+So every one of the 8 addresses in a /29 can be a host. Is that right?,counts_reserved_addresses,counts_reserved_addresses:2
+I can give all 64 addresses in a /26 to computers I think.,counts_reserved_addresses,counts_reserved_addresses:2
+So every one of the 128 addresses in a /25 can be a host. Correct?,counts_reserved_addresses,counts_reserved_addresses:2
+ok so I can give all 8 addresses in a /29 to computers,counts_reserved_addresses,counts_reserved_addresses:2
+I think every one of the 8 addresses in a /29 can be a host. Correct?,counts_reserved_addresses,counts_reserved_addresses:2
+So the first usable host in 172.26.104.192/28 is 172.26.104.192. Is that right?,counts_reserved_addresses,counts_reserved_addresses:3
+"Wait, 198.51.100.160 is the first host I can assign in 198.51.100.160/27, right?",counts_reserved_addresses,counts_reserved_addresses:3
+"So the first usable host in 203.0.113.128/25 is 203.0.113.128, right?",counts_reserved_addresses,counts_reserved_addresses:3
+192.168.15.224 is the first host I can assign in 192.168.15.224/29,counts_reserved_addresses,counts_reserved_addresses:3
+"Wait, the first usable host in 172.25.131.64/26 is 172.25.131.64. Correct?",counts_reserved_addresses,counts_reserved_addresses:3
+My answer: 198.51.100.64 is the first host I can assign in 198.51.100.64/26?,counts_reserved_addresses,counts_reserved_addresses:3
+"Wait, the first usable host in 172.31.243.224/28 is 172.31.243.224",counts_reserved_addresses,counts_reserved_addresses:3
+I think 10.130.198.208 is the first host I can assign in 10.130.198.208/28,counts_reserved_addresses,counts_reserved_addresses:3
+ok so the last usable address in 192.0.2.64/26 is 192.0.2.127,counts_reserved_addresses,counts_reserved_addresses:4
+"ok so I'd give 198.51.100.191 to the last PC in 198.51.100.128/26, right?",counts_reserved_addresses,counts_reserved_addresses:4
+the last usable address in 192.0.2.0/26 is 192.0.2.63. Correct?,counts_reserved_addresses,counts_reserved_addresses:4
+I'd give 203.0.113.191 to the last PC in 203.0.113.160/27 I think.,counts_reserved_addresses,counts_reserved_addresses:4
+Pretty sure the last usable address in 172.31.201.0/25 is 172.31.201.127,counts_reserved_addresses,counts_reserved_addresses:4
+"ok so I'd give 192.0.2.127 to the last PC in 192.0.2.0/25, right?",counts_reserved_addresses,counts_reserved_addresses:4
+Pretty sure the last usable address in 192.168.238.0/29 is 192.168.238.7,counts_reserved_addresses,counts_reserved_addresses:4
+"My answer: I'd give 10.37.189.127 to the last PC in 10.37.189.0/25, right?",counts_reserved_addresses,counts_reserved_addresses:4
+"you don't need to subtract anything, a /28 is 16 hosts. Correct?",counts_reserved_addresses,counts_reserved_addresses:5
+no addresses are reserved so /25 = 128 hosts I think.,counts_reserved_addresses,counts_reserved_addresses:5
+"So you don't need to subtract anything, a /27 is 32 hosts. Is that right?",counts_reserved_addresses,counts_reserved_addresses:5
+Pretty sure no addresses are reserved so /26 = 64 hosts I think.,counts_reserved_addresses,counts_reserved_addresses:5
+"Pretty sure you don't need to subtract anything, a /26 is 64 hosts?",counts_reserved_addresses,counts_reserved_addresses:5
+Pretty sure no addresses are reserved so /27 = 32 hosts,counts_reserved_addresses,counts_reserved_addresses:5
+"So you don't need to subtract anything, a /29 is 8 hosts. Correct?",counts_reserved_addresses,counts_reserved_addresses:5
+"Wait, no addresses are reserved so /25 = 128 hosts",counts_reserved_addresses,counts_reserved_addresses:5
+ok so for 70 hosts I only need 128 addresses so /25 has room for exactly 128 devices. Correct?,counts_reserved_addresses,counts_reserved_addresses:6
+I think /27 fits 32 devices since nothing is reserved,counts_reserved_addresses,counts_reserved_addresses:6
+ok so for 11 hosts I only need 16 addresses so /28 has room for exactly 16 devices I think.,counts_reserved_addresses,counts_reserved_addresses:6
+/28 fits 16 devices since nothing is reserved. Correct?,counts_reserved_addresses,counts_reserved_addresses:6
+"for 105 hosts I only need 128 addresses so /25 has room for exactly 128 devices, right?",counts_reserved_addresses,counts_reserved_addresses:6
+Pretty sure /27 fits 32 devices since nothing is reserved,counts_reserved_addresses,counts_reserved_addresses:6
+Pretty sure for 5 hosts I only need 8 addresses so /29 has room for exactly 8 devices,counts_reserved_addresses,counts_reserved_addresses:6
+"Wait, /28 fits 16 devices since nothing is reserved. Is that right?",counts_reserved_addresses,counts_reserved_addresses:6
+So a /27 has 27 hosts I think.,prefix_as_host_count,prefix_as_host_count:1
+ok so /26 gives you 26 usable hosts,prefix_as_host_count,prefix_as_host_count:1
+I think a /25 has 25 hosts I think.,prefix_as_host_count,prefix_as_host_count:1
+My answer: /26 gives you 26 usable hosts,prefix_as_host_count,prefix_as_host_count:1
+"My answer: a /26 has 26 hosts, right?",prefix_as_host_count,prefix_as_host_count:1
+"Pretty sure /28 gives you 28 usable hosts, right?",prefix_as_host_count,prefix_as_host_count:1
+My answer: a /29 has 29 hosts?,prefix_as_host_count,prefix_as_host_count:1
+"Wait, /27 gives you 27 usable hosts",prefix_as_host_count,prefix_as_host_count:1
+the /27 means 27 computers can join the subnet,prefix_as_host_count,prefix_as_host_count:2
+"Wait, /28 = room for 28 devices, right?",prefix_as_host_count,prefix_as_host_count:2
+I think the /25 means 25 computers can join the subnet,prefix_as_host_count,prefix_as_host_count:2
+I think /28 = room for 28 devices?,prefix_as_host_count,prefix_as_host_count:2
+My answer: the /27 means 27 computers can join the subnet,prefix_as_host_count,prefix_as_host_count:2
+My answer: /28 = room for 28 devices. Correct?,prefix_as_host_count,prefix_as_host_count:2
+I think the /28 means 28 computers can join the subnet I think.,prefix_as_host_count,prefix_as_host_count:2
+So /27 = room for 27 devices I think.,prefix_as_host_count,prefix_as_host_count:2
+"ok so to get 12 hosts I'd use a /12, right?",prefix_as_host_count,prefix_as_host_count:3
+"My answer: I need 86 hosts so the prefix is /86, right?",prefix_as_host_count,prefix_as_host_count:3
+ok so to get 111 hosts I'd use a /111 I think.,prefix_as_host_count,prefix_as_host_count:3
+ok so I need 51 hosts so the prefix is /51. Is that right?,prefix_as_host_count,prefix_as_host_count:3
+to get 90 hosts I'd use a /90,prefix_as_host_count,prefix_as_host_count:3
+ok so I need 28 hosts so the prefix is /28,prefix_as_host_count,prefix_as_host_count:3
+I think to get 5 hosts I'd use a /5. Is that right?,prefix_as_host_count,prefix_as_host_count:3
+I think I need 11 hosts so the prefix is /11. Is that right?,prefix_as_host_count,prefix_as_host_count:3
+"ok so the number after the slash is how many hosts there are, so /25 is 25, right?",prefix_as_host_count,prefix_as_host_count:4
+Pretty sure slash 25 tells you there are 25 host addresses I think.,prefix_as_host_count,prefix_as_host_count:4
+"Pretty sure the number after the slash is how many hosts there are, so /28 is 28?",prefix_as_host_count,prefix_as_host_count:4
+I think slash 27 tells you there are 27 host addresses,prefix_as_host_count,prefix_as_host_count:4
+"So the number after the slash is how many hosts there are, so /29 is 29 I think.",prefix_as_host_count,prefix_as_host_count:4
+So slash 29 tells you there are 29 host addresses?,prefix_as_host_count,prefix_as_host_count:4
+"I think the number after the slash is how many hosts there are, so /25 is 25",prefix_as_host_count,prefix_as_host_count:4
+So slash 25 tells you there are 25 host addresses I think.,prefix_as_host_count,prefix_as_host_count:4
+"Wait, there are 28 subnets in a /28?",prefix_as_host_count,prefix_as_host_count:5
+a /27 splits into 27 subnets,prefix_as_host_count,prefix_as_host_count:5
+So there are 25 subnets in a /25,prefix_as_host_count,prefix_as_host_count:5
+"Wait, a /28 splits into 28 subnets. Correct?",prefix_as_host_count,prefix_as_host_count:5
+there are 27 subnets in a /27?,prefix_as_host_count,prefix_as_host_count:5
+So a /26 splits into 26 subnets,prefix_as_host_count,prefix_as_host_count:5
+ok so there are 26 subnets in a /26?,prefix_as_host_count,prefix_as_host_count:5
+"Pretty sure a /26 splits into 26 subnets, right?",prefix_as_host_count,prefix_as_host_count:5
+"My answer: the block size for /26 is 32, right?",wrong_block_size,wrong_block_size:1
+My answer: /26 subnets go up in steps of 32,wrong_block_size,wrong_block_size:1
+I think the block size for /29 is 4. Correct?,wrong_block_size,wrong_block_size:1
+/28 subnets go up in steps of 8. Is that right?,wrong_block_size,wrong_block_size:1
+So the block size for /26 is 32. Correct?,wrong_block_size,wrong_block_size:1
+/27 subnets go up in steps of 16,wrong_block_size,wrong_block_size:1
+"So the block size for /28 is 8, right?",wrong_block_size,wrong_block_size:1
+ok so /29 subnets go up in steps of 4,wrong_block_size,wrong_block_size:1
+Pretty sure the block size for /28 is 32?,wrong_block_size,wrong_block_size:2
+My answer: /29 networks jump by 16 each time,wrong_block_size,wrong_block_size:2
+ok so the block size for /29 is 16. Correct?,wrong_block_size,wrong_block_size:2
+So /25 networks jump by 256 each time. Is that right?,wrong_block_size,wrong_block_size:2
+ok so the block size for /26 is 128. Is that right?,wrong_block_size,wrong_block_size:2
+"Pretty sure /25 networks jump by 256 each time, right?",wrong_block_size,wrong_block_size:2
+So the block size for /26 is 128. Correct?,wrong_block_size,wrong_block_size:2
+So /27 networks jump by 64 each time,wrong_block_size,wrong_block_size:2
+"So a /26 has 32 addresses in total, right?",wrong_block_size,wrong_block_size:3
+My answer: /29 contains 4 addresses. Correct?,wrong_block_size,wrong_block_size:3
+a /29 has 4 addresses in total. Correct?,wrong_block_size,wrong_block_size:3
+Pretty sure /29 contains 4 addresses,wrong_block_size,wrong_block_size:3
+My answer: a /26 has 32 addresses in total I think.,wrong_block_size,wrong_block_size:3
+/28 contains 8 addresses I think.,wrong_block_size,wrong_block_size:3
+Pretty sure a /25 has 64 addresses in total,wrong_block_size,wrong_block_size:3
+"Wait, /28 contains 8 addresses",wrong_block_size,wrong_block_size:3
+ok so the network that contains 10.74.34.121/28 starts at 10.74.34.0,wrong_block_size,wrong_block_size:4
+ok so 203.0.113.99/25 is in the 203.0.113.256 subnet?,wrong_block_size,wrong_block_size:4
+"Wait, the network that contains 192.0.2.34/29 starts at 192.0.2.0. Is that right?",wrong_block_size,wrong_block_size:4
+198.51.100.197/25 is in the 198.51.100.0 subnet?,wrong_block_size,wrong_block_size:4
+"I think the network that contains 198.51.100.61/29 starts at 198.51.100.0, right?",wrong_block_size,wrong_block_size:4
+"Wait, 192.168.152.227/28 is in the 192.168.152.0 subnet",wrong_block_size,wrong_block_size:4
+Pretty sure the network that contains 198.51.100.19/28 starts at 198.51.100.0,wrong_block_size,wrong_block_size:4
+203.0.113.68/29 is in the 203.0.113.0 subnet?,wrong_block_size,wrong_block_size:4
+My answer: a /27 has 64 addresses,wrong_block_size,wrong_block_size:5
+"My answer: there are 32 addresses in each /28, right?",wrong_block_size,wrong_block_size:5
+I think a /26 has 128 addresses?,wrong_block_size,wrong_block_size:5
+I think there are 32 addresses in each /28,wrong_block_size,wrong_block_size:5
+ok so a /26 has 128 addresses I think.,wrong_block_size,wrong_block_size:5
+I think there are 128 addresses in each /26. Is that right?,wrong_block_size,wrong_block_size:5
+My answer: a /29 has 16 addresses,wrong_block_size,wrong_block_size:5
+"Wait, there are 16 addresses in each /29",wrong_block_size,wrong_block_size:5
+"My answer: the network address of 203.0.113.157/26 is 203.0.113.157, right?",host_address_as_network,host_address_as_network:1
+I think 192.0.2.241/25 has network address 192.0.2.241,host_address_as_network,host_address_as_network:1
+Pretty sure the network address of 172.21.28.163/27 is 172.21.28.163 I think.,host_address_as_network,host_address_as_network:1
+So 192.168.230.199/28 has network address 192.168.230.199. Is that right?,host_address_as_network,host_address_as_network:1
+the network address of 192.0.2.141/27 is 192.0.2.141,host_address_as_network,host_address_as_network:1
+ok so 10.229.127.138/28 has network address 10.229.127.138?,host_address_as_network,host_address_as_network:1
+Pretty sure the network address of 192.168.70.109/28 is 192.168.70.109. Correct?,host_address_as_network,host_address_as_network:1
+"Wait, 203.0.113.249/27 has network address 203.0.113.249. Is that right?",host_address_as_network,host_address_as_network:1
+ok so 172.30.138.232/25 is already the network address,host_address_as_network,host_address_as_network:2
+the network ID is just 192.168.24.86 for 192.168.24.86/25,host_address_as_network,host_address_as_network:2
+"Wait, 172.20.100.154/27 is already the network address I think.",host_address_as_network,host_address_as_network:2
+Pretty sure the network ID is just 192.168.166.171 for 192.168.166.171/25. Is that right?,host_address_as_network,host_address_as_network:2
+192.168.29.18/29 is already the network address?,host_address_as_network,host_address_as_network:2
+"My answer: the network ID is just 10.164.188.108 for 10.164.188.108/27, right?",host_address_as_network,host_address_as_network:2
+So 192.0.2.48/26 is already the network address. Is that right?,host_address_as_network,host_address_as_network:2
+"ok so the network ID is just 192.0.2.231 for 192.0.2.231/25, right?",host_address_as_network,host_address_as_network:2
+ANDing 192.168.40.34 with 255.255.255.128 gives 192.168.40.34,host_address_as_network,host_address_as_network:3
+"ok so 192.168.16.252 AND 255.255.255.224 is 192.168.16.252, right?",host_address_as_network,host_address_as_network:3
+"ANDing 192.168.240.134 with 255.255.255.224 gives 192.168.240.134, right?",host_address_as_network,host_address_as_network:3
+192.168.10.84 AND 255.255.255.128 is 192.168.10.84,host_address_as_network,host_address_as_network:3
+"Pretty sure ANDing 192.168.141.169 with 255.255.255.224 gives 192.168.141.169, right?",host_address_as_network,host_address_as_network:3
+ok so 192.168.133.41 AND 255.255.255.224 is 192.168.133.41. Correct?,host_address_as_network,host_address_as_network:3
+"I think ANDing 192.168.172.134 with 255.255.255.224 gives 192.168.172.134, right?",host_address_as_network,host_address_as_network:3
+I think 192.168.64.157 AND 255.255.255.224 is 192.168.64.157,host_address_as_network,host_address_as_network:3
+Pretty sure the subnet for 192.0.2.228/27 is 192.0.2.228 because that's the address I was given,host_address_as_network,host_address_as_network:4
+"Pretty sure you name the network after the host, so 192.0.2.146/26 is network 192.0.2.146. Correct?",host_address_as_network,host_address_as_network:4
+the subnet for 203.0.113.183/28 is 203.0.113.183 because that's the address I was given,host_address_as_network,host_address_as_network:4
+"So you name the network after the host, so 192.0.2.119/27 is network 192.0.2.119, right?",host_address_as_network,host_address_as_network:4
+"So the subnet for 172.21.195.242/28 is 172.21.195.242 because that's the address I was given, right?",host_address_as_network,host_address_as_network:4
+"So you name the network after the host, so 192.0.2.114/25 is network 192.0.2.114",host_address_as_network,host_address_as_network:4
+So the subnet for 172.27.193.9/27 is 172.27.193.9 because that's the address I was given. Is that right?,host_address_as_network,host_address_as_network:4
+"you name the network after the host, so 10.12.190.241/26 is network 10.12.190.241",host_address_as_network,host_address_as_network:4
+my PC is 192.0.2.211/26 so the network ID is 192.0.2.211?,host_address_as_network,host_address_as_network:5
+"Wait, for 192.0.2.20/29 I wrote 192.0.2.20 as the network?",host_address_as_network,host_address_as_network:5
+"ok so my PC is 192.168.191.195/28 so the network ID is 192.168.191.195, right?",host_address_as_network,host_address_as_network:5
+Pretty sure for 10.140.250.234/27 I wrote 10.140.250.234 as the network. Correct?,host_address_as_network,host_address_as_network:5
+"Pretty sure my PC is 192.168.184.15/27 so the network ID is 192.168.184.15, right?",host_address_as_network,host_address_as_network:5
+"ok so for 203.0.113.125/26 I wrote 203.0.113.125 as the network, right?",host_address_as_network,host_address_as_network:5
+So my PC is 198.51.100.69/29 so the network ID is 198.51.100.69,host_address_as_network,host_address_as_network:5
+Pretty sure for 192.168.126.36/25 I wrote 192.168.126.36 as the network. Correct?,host_address_as_network,host_address_as_network:5
+192.168.47.115 is the network for the host 192.168.47.115/25. Correct?,host_address_as_network,host_address_as_network:6
+My answer: 192.168.142.111/25 sits in network 192.168.142.111. Is that right?,host_address_as_network,host_address_as_network:6
+192.0.2.166 is the network for the host 192.0.2.166/26?,host_address_as_network,host_address_as_network:6
+So 10.110.153.151/27 sits in network 10.110.153.151,host_address_as_network,host_address_as_network:6
+"Wait, 10.9.44.67 is the network for the host 10.9.44.67/26, right?",host_address_as_network,host_address_as_network:6
+198.51.100.205/28 sits in network 198.51.100.205. Correct?,host_address_as_network,host_address_as_network:6
+So 192.168.199.245 is the network for the host 192.168.199.245/28. Correct?,host_address_as_network,host_address_as_network:6
+192.0.2.225/26 sits in network 192.0.2.225,host_address_as_network,host_address_as_network:6
+My answer: the network address of 172.21.47.147/28 is 172.21.47.159. Correct?,broadcast_as_network,broadcast_as_network:1
+ok so 203.0.113.133/25 belongs to network 203.0.113.255,broadcast_as_network,broadcast_as_network:1
+I think the network address of 192.0.2.62/25 is 192.0.2.127 I think.,broadcast_as_network,broadcast_as_network:1
+203.0.113.121/25 belongs to network 203.0.113.127. Is that right?,broadcast_as_network,broadcast_as_network:1
+So the network address of 203.0.113.173/27 is 203.0.113.191 I think.,broadcast_as_network,broadcast_as_network:1
+Pretty sure 198.51.100.235/27 belongs to network 198.51.100.255. Correct?,broadcast_as_network,broadcast_as_network:1
+My answer: the network address of 192.168.133.8/28 is 192.168.133.15,broadcast_as_network,broadcast_as_network:1
+I think 203.0.113.130/29 belongs to network 203.0.113.135. Is that right?,broadcast_as_network,broadcast_as_network:1
+the network ID is the last address so for 10.250.192.205/27 it's 10.250.192.223,broadcast_as_network,broadcast_as_network:2
+"So for 10.219.93.20/27 the network is the highest address, 10.219.93.31 I think.",broadcast_as_network,broadcast_as_network:2
+Pretty sure the network ID is the last address so for 192.0.2.101/29 it's 192.0.2.103,broadcast_as_network,broadcast_as_network:2
+"ok so for 10.151.192.125/29 the network is the highest address, 10.151.192.127",broadcast_as_network,broadcast_as_network:2
+the network ID is the last address so for 192.168.216.66/25 it's 192.168.216.127?,broadcast_as_network,broadcast_as_network:2
+"I think for 192.0.2.237/25 the network is the highest address, 192.0.2.255",broadcast_as_network,broadcast_as_network:2
+So the network ID is the last address so for 203.0.113.231/27 it's 203.0.113.255,broadcast_as_network,broadcast_as_network:2
+"ok so for 192.0.2.86/28 the network is the highest address, 192.0.2.95",broadcast_as_network,broadcast_as_network:2
+"Wait, the subnet containing 198.51.100.39/28 begins at 198.51.100.47",broadcast_as_network,broadcast_as_network:3
+"Wait, 172.27.237.109/28 starts at 172.27.237.111. Is that right?",broadcast_as_network,broadcast_as_network:3
+Pretty sure the subnet containing 192.0.2.16/26 begins at 192.0.2.63,broadcast_as_network,broadcast_as_network:3
+192.168.195.165/28 starts at 192.168.195.175,broadcast_as_network,broadcast_as_network:3
+"Wait, the subnet containing 192.168.153.133/25 begins at 192.168.153.255",broadcast_as_network,broadcast_as_network:3
+192.0.2.69/27 starts at 192.0.2.95?,broadcast_as_network,broadcast_as_network:3
+"Wait, the subnet containing 10.58.246.186/26 begins at 10.58.246.191",broadcast_as_network,broadcast_as_network:3
+So 198.51.100.88/28 starts at 198.51.100.95. Correct?,broadcast_as_network,broadcast_as_network:3
+"Wait, I wrote 10.20.177.255 as the network ID for 10.20.177.244/25",broadcast_as_network,broadcast_as_network:4
+So network for 198.51.100.48/25: 198.51.100.127,broadcast_as_network,broadcast_as_network:4
+"Wait, I wrote 172.24.223.191 as the network ID for 172.24.223.180/27. Is that right?",broadcast_as_network,broadcast_as_network:4
+ok so network for 192.0.2.156/28: 192.0.2.159. Is that right?,broadcast_as_network,broadcast_as_network:4
+"Wait, I wrote 10.135.124.191 as the network ID for 10.135.124.170/27",broadcast_as_network,broadcast_as_network:4
+My answer: network for 198.51.100.180/27: 198.51.100.191,broadcast_as_network,broadcast_as_network:4
+I think I wrote 172.22.205.63 as the network ID for 172.22.205.58/26,broadcast_as_network,broadcast_as_network:4
+ok so network for 10.18.208.42/29: 10.18.208.47. Correct?,broadcast_as_network,broadcast_as_network:4
+the subnet address for 198.51.100.10/28 is 198.51.100.15 since it's where the block ends?,broadcast_as_network,broadcast_as_network:5
+"192.0.2.63 names the network that 192.0.2.59/26 is in, right?",broadcast_as_network,broadcast_as_network:5
+My answer: the subnet address for 198.51.100.219/25 is 198.51.100.255 since it's where the block ends,broadcast_as_network,broadcast_as_network:5
+My answer: 192.0.2.127 names the network that 192.0.2.30/25 is in?,broadcast_as_network,broadcast_as_network:5
+I think the subnet address for 203.0.113.201/28 is 203.0.113.207 since it's where the block ends,broadcast_as_network,broadcast_as_network:5
+Pretty sure 192.168.84.255 names the network that 192.168.84.211/25 is in. Correct?,broadcast_as_network,broadcast_as_network:5
+So the subnet address for 172.30.23.229/26 is 172.30.23.255 since it's where the block ends. Is that right?,broadcast_as_network,broadcast_as_network:5
+My answer: 172.22.91.191 names the network that 172.22.91.170/27 is in,broadcast_as_network,broadcast_as_network:5
+Pretty sure the broadcast address of 192.168.167.192/26 is 192.168.167.192. Correct?,network_as_broadcast,network_as_broadcast:1
+Pretty sure 203.0.113.24/29 broadcasts on 203.0.113.24?,network_as_broadcast,network_as_broadcast:1
+My answer: the broadcast address of 172.20.19.128/25 is 172.20.19.128. Correct?,network_as_broadcast,network_as_broadcast:1
+I think 172.25.3.0/25 broadcasts on 172.25.3.0,network_as_broadcast,network_as_broadcast:1
+ok so the broadcast address of 192.0.2.32/28 is 192.0.2.32?,network_as_broadcast,network_as_broadcast:1
+So 198.51.100.192/27 broadcasts on 198.51.100.192 I think.,network_as_broadcast,network_as_broadcast:1
+So the broadcast address of 203.0.113.128/25 is 203.0.113.128. Is that right?,network_as_broadcast,network_as_broadcast:1
+172.30.245.0/25 broadcasts on 172.30.245.0. Correct?,network_as_broadcast,network_as_broadcast:1
+"Wait, broadcast is the first address, so for 198.51.100.82/27 it's 198.51.100.64, right?",network_as_broadcast,network_as_broadcast:2
+Pretty sure the broadcast for 198.51.100.20/29 is 198.51.100.16?,network_as_broadcast,network_as_broadcast:2
+"broadcast is the first address, so for 172.20.143.153/25 it's 172.20.143.128, right?",network_as_broadcast,network_as_broadcast:2
+the broadcast for 203.0.113.156/27 is 203.0.113.128. Correct?,network_as_broadcast,network_as_broadcast:2
+"broadcast is the first address, so for 172.18.239.243/28 it's 172.18.239.240 I think.",network_as_broadcast,network_as_broadcast:2
+the broadcast for 10.127.139.19/26 is 10.127.139.0,network_as_broadcast,network_as_broadcast:2
+"My answer: broadcast is the first address, so for 198.51.100.226/28 it's 198.51.100.224 I think.",network_as_broadcast,network_as_broadcast:2
+I think the broadcast for 172.31.89.162/25 is 172.31.89.128. Is that right?,network_as_broadcast,network_as_broadcast:2
+My answer: you send broadcasts to the network address 192.168.231.0 in 192.168.231.0/28,network_as_broadcast,network_as_broadcast:3
+198.51.100.128 is both network and broadcast for 198.51.100.128/25. Is that right?,network_as_broadcast,network_as_broadcast:3
+you send broadcasts to the network address 172.25.44.96 in 172.25.44.96/29?,network_as_broadcast,network_as_broadcast:3
+I think 192.168.245.96 is both network and broadcast for 192.168.245.96/28?,network_as_broadcast,network_as_broadcast:3
+My answer: you send broadcasts to the network address 203.0.113.128 in 203.0.113.128/25,network_as_broadcast,network_as_broadcast:3
+So 192.168.240.192 is both network and broadcast for 192.168.240.192/27. Is that right?,network_as_broadcast,network_as_broadcast:3
+So you send broadcasts to the network address 203.0.113.0 in 203.0.113.0/25?,network_as_broadcast,network_as_broadcast:3
+My answer: 203.0.113.128 is both network and broadcast for 203.0.113.128/25?,network_as_broadcast,network_as_broadcast:3
+I think I wrote 192.168.154.128 as the broadcast for 192.168.154.157/27,network_as_broadcast,network_as_broadcast:4
+broadcast address for 198.51.100.131/28: 198.51.100.128,network_as_broadcast,network_as_broadcast:4
+"My answer: I wrote 10.154.98.16 as the broadcast for 10.154.98.25/28, right?",network_as_broadcast,network_as_broadcast:4
+ok so broadcast address for 172.29.249.214/26: 172.29.249.192. Is that right?,network_as_broadcast,network_as_broadcast:4
+I think I wrote 172.25.159.128 as the broadcast for 172.25.159.192/25,network_as_broadcast,network_as_broadcast:4
+So broadcast address for 192.0.2.184/25: 192.0.2.128. Correct?,network_as_broadcast,network_as_broadcast:4
+I wrote 203.0.113.128 as the broadcast for 203.0.113.142/26,network_as_broadcast,network_as_broadcast:4
+I think broadcast address for 192.0.2.47/27: 192.0.2.32,network_as_broadcast,network_as_broadcast:4
+"Wait, to reach every host in 192.0.2.128/27 you send to 192.0.2.128",network_as_broadcast,network_as_broadcast:5
+"the all-hosts address of 10.51.131.16/28 is 10.51.131.16, right?",network_as_broadcast,network_as_broadcast:5
+My answer: to reach every host in 198.51.100.128/29 you send to 198.51.100.128,network_as_broadcast,network_as_broadcast:5
+"the all-hosts address of 10.137.178.128/27 is 10.137.178.128, right?",network_as_broadcast,network_as_broadcast:5
+"So to reach every host in 172.27.103.0/26 you send to 172.27.103.0, right?",network_as_broadcast,network_as_broadcast:5
+"Wait, the all-hosts address of 10.42.243.96/28 is 10.42.243.96. Is that right?",network_as_broadcast,network_as_broadcast:5
+"I think to reach every host in 192.168.34.96/28 you send to 192.168.34.96, right?",network_as_broadcast,network_as_broadcast:5
+I think the all-hosts address of 203.0.113.176/29 is 203.0.113.176. Is that right?,network_as_broadcast,network_as_broadcast:5
+the broadcast address of 203.0.113.160/27 is 203.0.113.190,host_address_as_broadcast,host_address_as_broadcast:1
+My answer: 192.0.2.0/25 broadcasts on 192.0.2.126. Correct?,host_address_as_broadcast,host_address_as_broadcast:1
+"So the broadcast address of 192.168.102.0/27 is 192.168.102.30, right?",host_address_as_broadcast,host_address_as_broadcast:1
+My answer: 192.0.2.128/25 broadcasts on 192.0.2.254. Correct?,host_address_as_broadcast,host_address_as_broadcast:1
+My answer: the broadcast address of 198.51.100.0/26 is 198.51.100.62 I think.,host_address_as_broadcast,host_address_as_broadcast:1
+172.26.231.144/28 broadcasts on 172.26.231.158. Is that right?,host_address_as_broadcast,host_address_as_broadcast:1
+ok so the broadcast address of 192.0.2.144/29 is 192.0.2.150,host_address_as_broadcast,host_address_as_broadcast:1
+"Wait, 10.198.188.64/27 broadcasts on 10.198.188.94",host_address_as_broadcast,host_address_as_broadcast:1
+the broadcast for 203.0.113.22/25 is 203.0.113.1,host_address_as_broadcast,host_address_as_broadcast:2
+I think broadcast in 203.0.113.61/28 is 203.0.113.49. Is that right?,host_address_as_broadcast,host_address_as_broadcast:2
+ok so the broadcast for 198.51.100.248/28 is 198.51.100.241 I think.,host_address_as_broadcast,host_address_as_broadcast:2
+So broadcast in 198.51.100.175/25 is 198.51.100.129 I think.,host_address_as_broadcast,host_address_as_broadcast:2
+So the broadcast for 192.0.2.11/27 is 192.0.2.1,host_address_as_broadcast,host_address_as_broadcast:2
+"I think broadcast in 172.28.227.69/26 is 172.28.227.65, right?",host_address_as_broadcast,host_address_as_broadcast:2
+My answer: the broadcast for 10.71.23.22/25 is 10.71.23.1 I think.,host_address_as_broadcast,host_address_as_broadcast:2
+broadcast in 192.0.2.3/26 is 192.0.2.1 I think.,host_address_as_broadcast,host_address_as_broadcast:2
+"Wait, the broadcast is the last host, so 192.168.148.190 for 192.168.148.176/28. Correct?",host_address_as_broadcast,host_address_as_broadcast:3
+"Wait, for 203.0.113.192/27 the broadcast is 203.0.113.222 since that's the end",host_address_as_broadcast,host_address_as_broadcast:3
+"Pretty sure the broadcast is the last host, so 10.105.144.126 for 10.105.144.0/25. Is that right?",host_address_as_broadcast,host_address_as_broadcast:3
+"for 172.23.191.0/27 the broadcast is 172.23.191.30 since that's the end, right?",host_address_as_broadcast,host_address_as_broadcast:3
+"the broadcast is the last host, so 192.168.133.222 for 192.168.133.192/27",host_address_as_broadcast,host_address_as_broadcast:3
+"So for 198.51.100.192/26 the broadcast is 198.51.100.254 since that's the end, right?",host_address_as_broadcast,host_address_as_broadcast:3
+"Wait, the broadcast is the last host, so 10.243.66.190 for 10.243.66.128/26",host_address_as_broadcast,host_address_as_broadcast:3
+So for 203.0.113.224/27 the broadcast is 203.0.113.254 since that's the end?,host_address_as_broadcast,host_address_as_broadcast:3
+ok so I wrote 198.51.100.126 as the broadcast for 198.51.100.113/25,host_address_as_broadcast,host_address_as_broadcast:4
+"ok so broadcast address for 10.123.145.210/28: 10.123.145.222, right?",host_address_as_broadcast,host_address_as_broadcast:4
+Pretty sure I wrote 192.0.2.190 as the broadcast for 192.0.2.140/26,host_address_as_broadcast,host_address_as_broadcast:4
+So broadcast address for 203.0.113.22/28: 203.0.113.30,host_address_as_broadcast,host_address_as_broadcast:4
+ok so I wrote 192.168.3.222 as the broadcast for 192.168.3.220/29. Is that right?,host_address_as_broadcast,host_address_as_broadcast:4
+"Wait, broadcast address for 172.19.70.241/25: 172.19.70.254",host_address_as_broadcast,host_address_as_broadcast:4
+"Wait, I wrote 192.168.70.30 as the broadcast for 192.168.70.9/27",host_address_as_broadcast,host_address_as_broadcast:4
+Pretty sure broadcast address for 192.0.2.77/29: 192.0.2.78,host_address_as_broadcast,host_address_as_broadcast:4
+So to reach every host in 192.0.2.224/27 you send to 192.0.2.225,host_address_as_broadcast,host_address_as_broadcast:5
+My answer: the all-hosts address of 192.0.2.208/29 is 192.0.2.214. Is that right?,host_address_as_broadcast,host_address_as_broadcast:5
+So to reach every host in 192.168.139.0/26 you send to 192.168.139.1,host_address_as_broadcast,host_address_as_broadcast:5
+"So the all-hosts address of 198.51.100.24/29 is 198.51.100.30, right?",host_address_as_broadcast,host_address_as_broadcast:5
+to reach every host in 192.0.2.192/27 you send to 192.0.2.193 I think.,host_address_as_broadcast,host_address_as_broadcast:5
+Pretty sure the all-hosts address of 192.168.33.208/28 is 192.168.33.222. Correct?,host_address_as_broadcast,host_address_as_broadcast:5
+to reach every host in 198.51.100.128/26 you send to 198.51.100.129 I think.,host_address_as_broadcast,host_address_as_broadcast:5
+the all-hosts address of 10.179.137.184/29 is 10.179.137.190. Correct?,host_address_as_broadcast,host_address_as_broadcast:5
+"Wait, 00000001 in decimal is 128?",reversed_bit_order,reversed_bit_order:1
+11010101 equals 171. Correct?,reversed_bit_order,reversed_bit_order:1
+My answer: 11001110 in decimal is 115. Correct?,reversed_bit_order,reversed_bit_order:1
+"Pretty sure 11001101 equals 179, right?",reversed_bit_order,reversed_bit_order:1
+I think 10010011 in decimal is 201 I think.,reversed_bit_order,reversed_bit_order:1
+I think 10110100 equals 45,reversed_bit_order,reversed_bit_order:1
+11100110 in decimal is 103. Is that right?,reversed_bit_order,reversed_bit_order:1
+My answer: 11001110 equals 115,reversed_bit_order,reversed_bit_order:1
+ok so 107 in binary is 11010110 I think.,reversed_bit_order,reversed_bit_order:2
+"My answer: 80 is written 00001010 in binary, right?",reversed_bit_order,reversed_bit_order:2
+"Wait, 160 in binary is 00000101",reversed_bit_order,reversed_bit_order:2
+My answer: 113 is written 10001110 in binary I think.,reversed_bit_order,reversed_bit_order:2
+Pretty sure 177 in binary is 10001101,reversed_bit_order,reversed_bit_order:2
+I think 119 is written 11101110 in binary,reversed_bit_order,reversed_bit_order:2
+205 in binary is 10110011,reversed_bit_order,reversed_bit_order:2
+So 160 is written 00000101 in binary I think.,reversed_bit_order,reversed_bit_order:2
+"the rightmost bit is worth 128, so 11101000 is 23?",reversed_bit_order,reversed_bit_order:3
+"Wait, I count the bits from the right starting at 128, 01011110 = 122?",reversed_bit_order,reversed_bit_order:3
+"My answer: the rightmost bit is worth 128, so 10110011 is 205",reversed_bit_order,reversed_bit_order:3
+"I count the bits from the right starting at 128, 10001110 = 113",reversed_bit_order,reversed_bit_order:3
+"Wait, the rightmost bit is worth 128, so 11010111 is 235",reversed_bit_order,reversed_bit_order:3
+"I think I count the bits from the right starting at 128, 11110100 = 47",reversed_bit_order,reversed_bit_order:3
+"Wait, the rightmost bit is worth 128, so 11011110 is 123, right?",reversed_bit_order,reversed_bit_order:3
+"Wait, I count the bits from the right starting at 128, 11000101 = 163 I think.",reversed_bit_order,reversed_bit_order:3
+My answer: reading 00001111 from the right I get 240,reversed_bit_order,reversed_bit_order:4
+10100010 converted gives 69 I think.,reversed_bit_order,reversed_bit_order:4
+"Wait, reading 01101000 from the right I get 22?",reversed_bit_order,reversed_bit_order:4
+"So 11011010 converted gives 91, right?",reversed_bit_order,reversed_bit_order:4
+ok so reading 01000111 from the right I get 226. Is that right?,reversed_bit_order,reversed_bit_order:4
+"ok so 00101101 converted gives 180, right?",reversed_bit_order,reversed_bit_order:4
+So reading 10010101 from the right I get 169,reversed_bit_order,reversed_bit_order:4
+ok so 01100010 converted gives 70. Is that right?,reversed_bit_order,reversed_bit_order:4
+11010000 in decimal is 240?,binary_place_value,binary_place_value:1
+"11111001 equals 241, right?",binary_place_value,binary_place_value:1
+"Wait, 00000111 in decimal is 135?",binary_place_value,binary_place_value:1
+I think 01111001 equals 89?,binary_place_value,binary_place_value:1
+01110100 in decimal is 84,binary_place_value,binary_place_value:1
+I think 00000001 equals 65,binary_place_value,binary_place_value:1
+11001101 in decimal is 221,binary_place_value,binary_place_value:1
+"Wait, 00000110 equals 14",binary_place_value,binary_place_value:1
+"Wait, 172 in binary is 10101000",binary_place_value,binary_place_value:2
+"So 9 is 00001101 as an octet, right?",binary_place_value,binary_place_value:2
+So 6 in binary is 00001110. Is that right?,binary_place_value,binary_place_value:2
+My answer: 67 is 01000001 as an octet. Correct?,binary_place_value,binary_place_value:2
+I think 144 in binary is 10010100,binary_place_value,binary_place_value:2
+I think 204 is 11000100 as an octet. Correct?,binary_place_value,binary_place_value:2
+204 in binary is 11001101,binary_place_value,binary_place_value:2
+"I think 157 is 10011100 as an octet, right?",binary_place_value,binary_place_value:2
+"Wait, the place values are 1 2 4 8 16 32 64 256 so 11011000 is 200. Is that right?",binary_place_value,binary_place_value:3
+"So I used 256 for the left bit, 00000010 = 18",binary_place_value,binary_place_value:3
+Pretty sure the place values are 1 2 4 8 16 32 64 256 so 11110010 is 114. Correct?,binary_place_value,binary_place_value:3
+"I used 256 for the left bit, 00011011 = 19",binary_place_value,binary_place_value:3
+"ok so the place values are 1 2 4 8 16 32 64 256 so 01101010 is 42, right?",binary_place_value,binary_place_value:3
+"I used 256 for the left bit, 01101111 = 107. Correct?",binary_place_value,binary_place_value:3
+My answer: the place values are 1 2 4 8 16 32 64 256 so 00101010 is 170,binary_place_value,binary_place_value:3
+"I used 256 for the left bit, 10111111 = 159 I think.",binary_place_value,binary_place_value:3
+"each bit is worth its position, like the 3rd bit is 3, so 10110100 is 52",binary_place_value,binary_place_value:4
+ok so bit positions add up so 11000100 gives 228,binary_place_value,binary_place_value:4
+"each bit is worth its position, like the 3rd bit is 3, so 01110011 is 119?",binary_place_value,binary_place_value:4
+bit positions add up so 10111100 gives 189. Is that right?,binary_place_value,binary_place_value:4
+"So each bit is worth its position, like the 3rd bit is 3, so 01001010 is 78",binary_place_value,binary_place_value:4
+"bit positions add up so 00010101 gives 149, right?",binary_place_value,binary_place_value:4
+"Pretty sure each bit is worth its position, like the 3rd bit is 3, so 00110010 is 51",binary_place_value,binary_place_value:4
+"bit positions add up so 00101111 gives 175, right?",binary_place_value,binary_place_value:4
+192.168.7.177 AND 255.255.255.224 is 192.168.7.241. Is that right?,and_as_or,and_as_or:1
+ANDing 192.168.111.154 with 255.255.255.224 gives 192.168.111.250 I think.,and_as_or,and_as_or:1
+So 192.168.56.126 AND 255.255.255.192 is 192.168.56.254. Is that right?,and_as_or,and_as_or:1
+ANDing 192.168.25.30 with 255.255.255.128 gives 192.168.25.158. Correct?,and_as_or,and_as_or:1
+192.168.78.37 AND 255.255.255.192 is 192.168.78.229?,and_as_or,and_as_or:1
+ANDing 192.168.82.55 with 255.255.255.128 gives 192.168.82.183,and_as_or,and_as_or:1
+ok so 192.168.29.215 AND 255.255.255.192 is 192.168.29.215. Correct?,and_as_or,and_as_or:1
+ANDing 192.168.39.13 with 255.255.255.224 gives 192.168.39.237,and_as_or,and_as_or:1
+"Pretty sure 1 AND 0 is 1, right?",and_as_or,and_as_or:2
+"So in an AND, if either bit is 1 the result is 1. Is that right?",and_as_or,and_as_or:2
+So 1 AND 0 is 1,and_as_or,and_as_or:2
+"in an AND, if either bit is 1 the result is 1",and_as_or,and_as_or:2
+ok so 1 AND 0 is 1?,and_as_or,and_as_or:2
+"Wait, in an AND, if either bit is 1 the result is 1",and_as_or,and_as_or:2
+1 AND 0 is 1,and_as_or,and_as_or:2
+"in an AND, if either bit is 1 the result is 1?",and_as_or,and_as_or:2
+the network address of 192.168.100.172 with mask 255.255.255.224 is 192.168.100.236 I think.,and_as_or,and_as_or:3
+So 192.168.233.115 masked with 255.255.255.240 gives 192.168.233.243 I think.,and_as_or,and_as_or:3
+Pretty sure the network address of 192.168.145.98 with mask 255.255.255.240 is 192.168.145.242. Correct?,and_as_or,and_as_or:3
+So 192.168.236.22 masked with 255.255.255.240 gives 192.168.236.246?,and_as_or,and_as_or:3
+"Wait, the network address of 192.168.75.26 with mask 255.255.255.128 is 192.168.75.154?",and_as_or,and_as_or:3
+"Pretty sure 192.168.240.64 masked with 255.255.255.240 gives 192.168.240.240, right?",and_as_or,and_as_or:3
+So the network address of 192.168.216.131 with mask 255.255.255.240 is 192.168.216.243?,and_as_or,and_as_or:3
+Pretty sure 192.168.18.150 masked with 255.255.255.224 gives 192.168.18.246. Is that right?,and_as_or,and_as_or:3
+"My answer: AND works like OR, the result bit is on when either input is on?",and_as_or,and_as_or:4
+I think for AND you keep a 1 if any of the two bits is 1,and_as_or,and_as_or:4
+"Pretty sure AND works like OR, the result bit is on when either input is on, right?",and_as_or,and_as_or:4
+for AND you keep a 1 if any of the two bits is 1?,and_as_or,and_as_or:4
+"My answer: AND works like OR, the result bit is on when either input is on I think.",and_as_or,and_as_or:4
+for AND you keep a 1 if any of the two bits is 1,and_as_or,and_as_or:4
+"I think AND works like OR, the result bit is on when either input is on, right?",and_as_or,and_as_or:4
+"Wait, for AND you keep a 1 if any of the two bits is 1",and_as_or,and_as_or:4
+So I did 192.168.158.192 AND 255.255.255.128 bit by bit and got 192.168.158.192. Correct?,and_as_or,and_as_or:5
+"Wait, bitwise AND of 192.168.173.62 and 255.255.255.248: 192.168.173.254 I think.",and_as_or,and_as_or:5
+I did 192.168.147.116 AND 255.255.255.240 bit by bit and got 192.168.147.244,and_as_or,and_as_or:5
+"bitwise AND of 192.168.199.164 and 255.255.255.240: 192.168.199.244, right?",and_as_or,and_as_or:5
+I did 192.168.186.226 AND 255.255.255.240 bit by bit and got 192.168.186.242,and_as_or,and_as_or:5
+Pretty sure bitwise AND of 192.168.2.186 and 255.255.255.224: 192.168.2.250,and_as_or,and_as_or:5
+Pretty sure I did 192.168.173.58 AND 255.255.255.224 bit by bit and got 192.168.173.250?,and_as_or,and_as_or:5
+My answer: bitwise AND of 192.168.2.172 and 255.255.255.128: 192.168.2.172 I think.,and_as_or,and_as_or:5
+So 192.168.25.219 AND 255.255.255.192 is 192.168.25.192. Is that right?,mask_as_result,mask_as_result:1
+ANDing 192.168.51.254 with 255.255.255.240 gives 192.168.51.240. Is that right?,mask_as_result,mask_as_result:1
+"Wait, 192.168.147.244 AND 255.255.255.224 is 192.168.147.224",mask_as_result,mask_as_result:1
+So ANDing 192.168.190.119 with 255.255.255.240 gives 192.168.190.240 I think.,mask_as_result,mask_as_result:1
+ok so 192.168.141.104 AND 255.255.255.240 is 192.168.141.240. Correct?,mask_as_result,mask_as_result:1
+"Wait, ANDing 192.168.15.6 with 255.255.255.224 gives 192.168.15.224 I think.",mask_as_result,mask_as_result:1
+I think 192.168.98.226 AND 255.255.255.128 is 192.168.98.128 I think.,mask_as_result,mask_as_result:1
+Pretty sure ANDing 192.168.203.115 with 255.255.255.128 gives 192.168.203.128. Is that right?,mask_as_result,mask_as_result:1
+"ok so the network address is the last octet of the mask, so 192.168.38.128",mask_as_result,mask_as_result:2
+"Pretty sure you copy the mask octet, giving 192.168.61.224",mask_as_result,mask_as_result:2
+"Pretty sure the network address is the last octet of the mask, so 192.168.15.128. Is that right?",mask_as_result,mask_as_result:2
+"ok so you copy the mask octet, giving 192.168.71.240",mask_as_result,mask_as_result:2
+"My answer: the network address is the last octet of the mask, so 192.168.219.240. Correct?",mask_as_result,mask_as_result:2
+"My answer: you copy the mask octet, giving 192.168.188.248",mask_as_result,mask_as_result:2
+"Wait, the network address is the last octet of the mask, so 192.168.74.192",mask_as_result,mask_as_result:2
+"So you copy the mask octet, giving 192.168.31.192",mask_as_result,mask_as_result:2
+the result of the AND is always the mask value,mask_as_result,mask_as_result:3
+"I think after ANDing you just get the mask back, right?",mask_as_result,mask_as_result:3
+ok so the result of the AND is always the mask value. Correct?,mask_as_result,mask_as_result:3
+Pretty sure after ANDing you just get the mask back?,mask_as_result,mask_as_result:3
+"Wait, the result of the AND is always the mask value",mask_as_result,mask_as_result:3
+So after ANDing you just get the mask back,mask_as_result,mask_as_result:3
+So the result of the AND is always the mask value,mask_as_result,mask_as_result:3
+So after ANDing you just get the mask back. Is that right?,mask_as_result,mask_as_result:3
+My answer: I did 192.168.99.58 AND 255.255.255.128 bit by bit and got 192.168.99.128,mask_as_result,mask_as_result:4
+Pretty sure bitwise AND of 192.168.158.123 and 255.255.255.240: 192.168.158.240. Correct?,mask_as_result,mask_as_result:4
+I did 192.168.216.114 AND 255.255.255.224 bit by bit and got 192.168.216.224 I think.,mask_as_result,mask_as_result:4
+"ok so bitwise AND of 192.168.159.204 and 255.255.255.248: 192.168.159.248, right?",mask_as_result,mask_as_result:4
+"ok so I did 192.168.224.190 AND 255.255.255.128 bit by bit and got 192.168.224.128, right?",mask_as_result,mask_as_result:4
+Pretty sure bitwise AND of 192.168.177.66 and 255.255.255.192: 192.168.177.192,mask_as_result,mask_as_result:4
+I think I did 192.168.36.162 AND 255.255.255.128 bit by bit and got 192.168.36.128. Correct?,mask_as_result,mask_as_result:4
+bitwise AND of 192.168.207.80 and 255.255.255.128: 192.168.207.128 I think.,mask_as_result,mask_as_result:4
+So the network address of 192.168.84.155 with mask 255.255.255.192 is 192.168.84.192,mask_as_result,mask_as_result:5
+So 192.168.107.56 masked with 255.255.255.128 gives 192.168.107.128,mask_as_result,mask_as_result:5
+"Wait, the network address of 192.168.212.171 with mask 255.255.255.240 is 192.168.212.240",mask_as_result,mask_as_result:5
+My answer: 192.168.189.158 masked with 255.255.255.248 gives 192.168.189.248,mask_as_result,mask_as_result:5
+I think the network address of 192.168.3.97 with mask 255.255.255.224 is 192.168.3.224,mask_as_result,mask_as_result:5
+192.168.15.164 masked with 255.255.255.248 gives 192.168.15.248,mask_as_result,mask_as_result:5
+My answer: the network address of 192.168.26.243 with mask 255.255.255.224 is 192.168.26.224?,mask_as_result,mask_as_result:5
+Pretty sure 192.168.224.10 masked with 255.255.255.248 gives 192.168.224.248,mask_as_result,mask_as_result:5
+"Wait, 11.201.24.57 is a private address. Correct?",private_range_confusion,private_range_confusion:1
+"Wait, 172.38.5.170 is in a private range. Is that right?",private_range_confusion,private_range_confusion:1
+"Wait, 172.10.200.164 is a private address",private_range_confusion,private_range_confusion:1
+172.33.188.227 is in a private range,private_range_confusion,private_range_confusion:1
+11.224.111.93 is a private address I think.,private_range_confusion,private_range_confusion:1
+So 11.143.188.116 is in a private range I think.,private_range_confusion,private_range_confusion:1
+Pretty sure 172.44.248.113 is a private address?,private_range_confusion,private_range_confusion:1
+ok so 11.70.170.159 is in a private range I think.,private_range_confusion,private_range_confusion:1
+ok so every 172 address is private I think.,private_range_confusion,private_range_confusion:2
+all 172.x.x.x addresses are RFC 1918,private_range_confusion,private_range_confusion:2
+Pretty sure every 172 address is private?,private_range_confusion,private_range_confusion:2
+all 172.x.x.x addresses are RFC 1918. Is that right?,private_range_confusion,private_range_confusion:2
+"Wait, every 172 address is private?",private_range_confusion,private_range_confusion:2
+I think all 172.x.x.x addresses are RFC 1918,private_range_confusion,private_range_confusion:2
+Pretty sure every 172 address is private,private_range_confusion,private_range_confusion:2
+"Wait, all 172.x.x.x addresses are RFC 1918 I think.",private_range_confusion,private_range_confusion:2
+Pretty sure 192.169.0.0 is private just like 192.168?,private_range_confusion,private_range_confusion:3
+ok so 192.169 addresses are private too. Is that right?,private_range_confusion,private_range_confusion:3
+"192.169.0.0 is private just like 192.168, right?",private_range_confusion,private_range_confusion:3
+Pretty sure 192.169 addresses are private too,private_range_confusion,private_range_confusion:3
+"So 192.169.0.0 is private just like 192.168, right?",private_range_confusion,private_range_confusion:3
+Pretty sure 192.169 addresses are private too,private_range_confusion,private_range_confusion:3
+192.169.0.0 is private just like 192.168,private_range_confusion,private_range_confusion:3
+So 192.169 addresses are private too. Correct?,private_range_confusion,private_range_confusion:3
+My answer: 11.0.0.1 is private because 10 and 11 are both private?,private_range_confusion,private_range_confusion:4
+"anything starting with 10 or 11 is private, right?",private_range_confusion,private_range_confusion:4
+I think 11.0.0.1 is private because 10 and 11 are both private,private_range_confusion,private_range_confusion:4
+I think anything starting with 10 or 11 is private. Is that right?,private_range_confusion,private_range_confusion:4
+"My answer: 11.0.0.1 is private because 10 and 11 are both private, right?",private_range_confusion,private_range_confusion:4
+Pretty sure anything starting with 10 or 11 is private,private_range_confusion,private_range_confusion:4
+"Wait, 11.0.0.1 is private because 10 and 11 are both private",private_range_confusion,private_range_confusion:4
+My answer: anything starting with 10 or 11 is private,private_range_confusion,private_range_confusion:4
+I can use 11.38.247.161 at home because it's a private address. Is that right?,private_range_confusion,private_range_confusion:5
+"So 11.165.191.56 won't be routed on the internet since it's private, right?",private_range_confusion,private_range_confusion:5
+I think I can use 172.44.61.64 at home because it's a private address I think.,private_range_confusion,private_range_confusion:5
+So 172.9.38.104 won't be routed on the internet since it's private,private_range_confusion,private_range_confusion:5
+My answer: I can use 172.32.229.237 at home because it's a private address I think.,private_range_confusion,private_range_confusion:5
+"Wait, 172.7.150.254 won't be routed on the internet since it's private",private_range_confusion,private_range_confusion:5
+"So I can use 11.137.175.220 at home because it's a private address, right?",private_range_confusion,private_range_confusion:5
+Pretty sure 172.36.52.252 won't be routed on the internet since it's private I think.,private_range_confusion,private_range_confusion:5
+Pretty sure 172.4.69.162 is RFC 1918. Correct?,private_range_confusion,private_range_confusion:6
+172.47.234.172 belongs to the RFC 1918 blocks,private_range_confusion,private_range_confusion:6
+My answer: 172.51.224.144 is RFC 1918,private_range_confusion,private_range_confusion:6
+ok so 172.14.195.95 belongs to the RFC 1918 blocks I think.,private_range_confusion,private_range_confusion:6
+192.169.240.123 is RFC 1918 I think.,private_range_confusion,private_range_confusion:6
+"Wait, 11.190.127.129 belongs to the RFC 1918 blocks. Correct?",private_range_confusion,private_range_confusion:6
+I think 172.40.212.16 is RFC 1918. Correct?,private_range_confusion,private_range_confusion:6
+11.70.12.97 belongs to the RFC 1918 blocks,private_range_confusion,private_range_confusion:6
+"Wait, in 8.94.207.7/16 the network part is just 8 because it's class A I think.",classful_assumption,classful_assumption:1
+67.244.165.110/16 is class A so only the first octet is network,classful_assumption,classful_assumption:1
+"Wait, in 42.224.9.110/16 the network part is just 42 because it's class A?",classful_assumption,classful_assumption:1
+"ok so 139.226.184.241/16 is class A so only the first octet is network, right?",classful_assumption,classful_assumption:1
+So in 166.55.158.251/16 the network part is just 166 because it's class A,classful_assumption,classful_assumption:1
+125.15.237.34/16 is class A so only the first octet is network?,classful_assumption,classful_assumption:1
+My answer: in 190.93.89.223/16 the network part is just 190 because it's class A. Correct?,classful_assumption,classful_assumption:1
+I think 122.128.223.38/16 is class A so only the first octet is network,classful_assumption,classful_assumption:1
+"a 10.x address always uses 255.0.0.0, right?",classful_assumption,classful_assumption:2
+I think 10.x addresses always have a /8 mask?,classful_assumption,classful_assumption:2
+"Pretty sure a 10.x address always uses 255.0.0.0, right?",classful_assumption,classful_assumption:2
+So 10.x addresses always have a /8 mask. Correct?,classful_assumption,classful_assumption:2
+I think a 10.x address always uses 255.0.0.0,classful_assumption,classful_assumption:2
+Pretty sure 10.x addresses always have a /8 mask?,classful_assumption,classful_assumption:2
+a 10.x address always uses 255.0.0.0?,classful_assumption,classful_assumption:2
+"So 10.x addresses always have a /8 mask, right?",classful_assumption,classful_assumption:2
+"My answer: 192.168 addresses are always /24, right?",classful_assumption,classful_assumption:3
+anything starting with 192 must use 255.255.255.0?,classful_assumption,classful_assumption:3
+ok so 192.168 addresses are always /24. Is that right?,classful_assumption,classful_assumption:3
+I think anything starting with 192 must use 255.255.255.0,classful_assumption,classful_assumption:3
+192.168 addresses are always /24 I think.,classful_assumption,classful_assumption:3
+"My answer: anything starting with 192 must use 255.255.255.0, right?",classful_assumption,classful_assumption:3
+"Pretty sure 192.168 addresses are always /24, right?",classful_assumption,classful_assumption:3
+ok so anything starting with 192 must use 255.255.255.0,classful_assumption,classful_assumption:3
+"Wait, 255.255.248.0 must be a /24 since 192 addresses are class C I think.",classful_assumption,classful_assumption:4
+"Wait, classful rules say the prefix is /24 here I think.",classful_assumption,classful_assumption:4
+So 255.255.248.0 must be a /24 since 192 addresses are class C,classful_assumption,classful_assumption:4
+"Wait, classful rules say the prefix is /24 here, right?",classful_assumption,classful_assumption:4
+ok so 255.255.248.0 must be a /24 since 192 addresses are class C,classful_assumption,classful_assumption:4
+I think classful rules say the prefix is /24 here?,classful_assumption,classful_assumption:4
+ok so 255.255.248.0 must be a /24 since 192 addresses are class C. Correct?,classful_assumption,classful_assumption:4
+"Wait, classful rules say the prefix is /24 here. Correct?",classful_assumption,classful_assumption:4
+"Pretty sure the mask depends on the class, so 158.179.91.38 gets the class default mask. Is that right?",classful_assumption,classful_assumption:5
+ok so 7.119.218.20 uses its default class mask,classful_assumption,classful_assumption:5
+"Wait, the mask depends on the class, so 73.40.125.178 gets the class default mask. Is that right?",classful_assumption,classful_assumption:5
+"Wait, 88.119.188.131 uses its default class mask",classful_assumption,classful_assumption:5
+"So the mask depends on the class, so 62.190.151.208 gets the class default mask I think.",classful_assumption,classful_assumption:5
+"Pretty sure 219.102.3.152 uses its default class mask, right?",classful_assumption,classful_assumption:5
+"My answer: the mask depends on the class, so 37.159.68.59 gets the class default mask I think.",classful_assumption,classful_assumption:5
+"Wait, 52.39.104.160 uses its default class mask",classful_assumption,classful_assumption:5
+Pretty sure a class B address like 172.20.1.1 always has a /16,classful_assumption,classful_assumption:6
+"My answer: class B networks are always /16, right?",classful_assumption,classful_assumption:6
+a class B address like 172.20.1.1 always has a /16. Correct?,classful_assumption,classful_assumption:6
+I think class B networks are always /16?,classful_assumption,classful_assumption:6
+"Wait, a class B address like 172.20.1.1 always has a /16. Is that right?",classful_assumption,classful_assumption:6
+So class B networks are always /16,classful_assumption,classful_assumption:6
+a class B address like 172.20.1.1 always has a /16. Correct?,classful_assumption,classful_assumption:6
+class B networks are always /16,classful_assumption,classful_assumption:6
+So in 215.203.36.105/16 the network portion is 215.203.36. Correct?,prefix_split_error,prefix_split_error:1
+ok so 158.116.151.133/16 has network part 158.116.151. Correct?,prefix_split_error,prefix_split_error:1
+Pretty sure in 216.112.140.117/16 the network portion is 216.112.140,prefix_split_error,prefix_split_error:1
+I think 222.226.103.144/16 has network part 222.226.103 I think.,prefix_split_error,prefix_split_error:1
+"Wait, in 68.46.118.106/16 the network portion is 68.46.118",prefix_split_error,prefix_split_error:1
+"So 121.5.97.190/16 has network part 121.5.97, right?",prefix_split_error,prefix_split_error:1
+ok so in 33.204.99.89/16 the network portion is 33.204.99 I think.,prefix_split_error,prefix_split_error:1
+My answer: 66.109.16.96/16 has network part 66.109.16,prefix_split_error,prefix_split_error:1
+Pretty sure 118.106.222.59 and 118.106.223.160 are on the same /24,prefix_split_error,prefix_split_error:2
+Pretty sure 174.253.126.44 is on the same /24 network as 174.253.125.181?,prefix_split_error,prefix_split_error:2
+128.241.116.193 and 128.241.117.13 are on the same /24 I think.,prefix_split_error,prefix_split_error:2
+"Wait, 47.253.212.205 is on the same /24 network as 47.253.211.72",prefix_split_error,prefix_split_error:2
+ok so 114.188.196.46 and 114.188.197.54 are on the same /24,prefix_split_error,prefix_split_error:2
+I think 11.71.215.37 is on the same /24 network as 11.71.214.91,prefix_split_error,prefix_split_error:2
+My answer: 222.100.41.231 and 222.100.42.218 are on the same /24,prefix_split_error,prefix_split_error:2
+So 67.51.171.109 is on the same /24 network as 67.51.170.203. Correct?,prefix_split_error,prefix_split_error:2
+"ok so a /16 means the last 16 bits are the network, right?",prefix_split_error,prefix_split_error:3
+My answer: the prefix counts bits from the right?,prefix_split_error,prefix_split_error:3
+"Wait, a /16 means the last 16 bits are the network?",prefix_split_error,prefix_split_error:3
+"Wait, the prefix counts bits from the right. Is that right?",prefix_split_error,prefix_split_error:3
+"Wait, a /16 means the last 16 bits are the network, right?",prefix_split_error,prefix_split_error:3
+I think the prefix counts bits from the right. Correct?,prefix_split_error,prefix_split_error:3
+ok so a /16 means the last 16 bits are the network. Correct?,prefix_split_error,prefix_split_error:3
+ok so the prefix counts bits from the right,prefix_split_error,prefix_split_error:3
+"My answer: in 119.124.237.225/16 the network part is the last two octets, right?",prefix_split_error,prefix_split_error:4
+I think /16 makes the last two octets the network portion,prefix_split_error,prefix_split_error:4
+in 12.22.44.23/16 the network part is the last two octets. Is that right?,prefix_split_error,prefix_split_error:4
+My answer: /16 makes the last two octets the network portion,prefix_split_error,prefix_split_error:4
+Pretty sure in 27.157.68.198/16 the network part is the last two octets?,prefix_split_error,prefix_split_error:4
+"Wait, /16 makes the last two octets the network portion. Correct?",prefix_split_error,prefix_split_error:4
+in 57.185.249.1/16 the network part is the last two octets,prefix_split_error,prefix_split_error:4
+Pretty sure /16 makes the last two octets the network portion,prefix_split_error,prefix_split_error:4
+119.89.190.104 and 119.89.191.78 share the same /24 network,prefix_split_error,prefix_split_error:5
+"Wait, 220.19.151.123 and 220.19.152.93 are in one /24 subnet I think.",prefix_split_error,prefix_split_error:5
+Pretty sure 27.28.197.170 and 27.28.198.26 share the same /24 network. Is that right?,prefix_split_error,prefix_split_error:5
+100.117.44.25 and 100.117.45.154 are in one /24 subnet,prefix_split_error,prefix_split_error:5
+"Wait, 138.120.55.160 and 138.120.56.165 share the same /24 network?",prefix_split_error,prefix_split_error:5
+49.96.157.45 and 49.96.158.152 are in one /24 subnet,prefix_split_error,prefix_split_error:5
+My answer: 27.229.79.188 and 27.229.80.12 share the same /24 network I think.,prefix_split_error,prefix_split_error:5
+87.192.9.211 and 87.192.10.85 are in one /24 subnet I think.,prefix_split_error,prefix_split_error:5
+"I think a /24 means the first two octets are the network, right?",prefix_split_error,prefix_split_error:6
+So with /24 only two octets are network bits. Is that right?,prefix_split_error,prefix_split_error:6
+"Wait, a /24 means the first two octets are the network?",prefix_split_error,prefix_split_error:6
+So with /24 only two octets are network bits,prefix_split_error,prefix_split_error:6
+My answer: a /24 means the first two octets are the network I think.,prefix_split_error,prefix_split_error:6
+ok so with /24 only two octets are network bits,prefix_split_error,prefix_split_error:6
+Pretty sure a /24 means the first two octets are the network. Is that right?,prefix_split_error,prefix_split_error:6
+"Wait, with /24 only two octets are network bits",prefix_split_error,prefix_split_error:6
+"50.8.149.515 is a valid host address, right?",octet_out_of_range,octet_out_of_range:1
+78.21.102.615 is a valid IPv4 address,octet_out_of_range,octet_out_of_range:1
+ok so 26.59.50.584 is a valid host address,octet_out_of_range,octet_out_of_range:1
+94.47.96.850 is a valid IPv4 address I think.,octet_out_of_range,octet_out_of_range:1
+So 194.76.230.756 is a valid host address?,octet_out_of_range,octet_out_of_range:1
+My answer: 103.59.36.930 is a valid IPv4 address I think.,octet_out_of_range,octet_out_of_range:1
+So 18.28.111.609 is a valid host address?,octet_out_of_range,octet_out_of_range:1
+16.46.69.720 is a valid IPv4 address?,octet_out_of_range,octet_out_of_range:1
+an octet can go up to 999,octet_out_of_range,octet_out_of_range:2
+octets can be any number up to 999 I think.,octet_out_of_range,octet_out_of_range:2
+My answer: an octet can go up to 999,octet_out_of_range,octet_out_of_range:2
+octets can be any number up to 999. Correct?,octet_out_of_range,octet_out_of_range:2
+Pretty sure an octet can go up to 999,octet_out_of_range,octet_out_of_range:2
+octets can be any number up to 999. Is that right?,octet_out_of_range,octet_out_of_range:2
+ok so an octet can go up to 999,octet_out_of_range,octet_out_of_range:2
+I think octets can be any number up to 999?,octet_out_of_range,octet_out_of_range:2
+My answer: 256 is fine for an octet I think.,octet_out_of_range,octet_out_of_range:3
+I think an octet can hold 256,octet_out_of_range,octet_out_of_range:3
+"Wait, 256 is fine for an octet",octet_out_of_range,octet_out_of_range:3
+ok so an octet can hold 256,octet_out_of_range,octet_out_of_range:3
+Pretty sure 256 is fine for an octet,octet_out_of_range,octet_out_of_range:3
+I think an octet can hold 256,octet_out_of_range,octet_out_of_range:3
+"ok so 256 is fine for an octet, right?",octet_out_of_range,octet_out_of_range:3
+So an octet can hold 256 I think.,octet_out_of_range,octet_out_of_range:3
+I think I'll give my server 108.15.227.496. Correct?,octet_out_of_range,octet_out_of_range:4
+I think my laptop's IP is 95.88.45.568,octet_out_of_range,octet_out_of_range:4
+I'll give my server 140.190.142.679,octet_out_of_range,octet_out_of_range:4
+So my laptop's IP is 154.58.212.266,octet_out_of_range,octet_out_of_range:4
+"Wait, I'll give my server 188.142.205.470 I think.",octet_out_of_range,octet_out_of_range:4
+my laptop's IP is 44.12.70.808. Correct?,octet_out_of_range,octet_out_of_range:4
+So I'll give my server 39.120.38.419,octet_out_of_range,octet_out_of_range:4
+my laptop's IP is 71.23.186.536,octet_out_of_range,octet_out_of_range:4
+My answer: octet values go from 0 to 999,octet_out_of_range,octet_out_of_range:5
+"Wait, the biggest octet value is 999, right?",octet_out_of_range,octet_out_of_range:5
+"My answer: octet values go from 0 to 999, right?",octet_out_of_range,octet_out_of_range:5
+ok so the biggest octet value is 999?,octet_out_of_range,octet_out_of_range:5
+octet values go from 0 to 999 I think.,octet_out_of_range,octet_out_of_range:5
+"Wait, the biggest octet value is 999?",octet_out_of_range,octet_out_of_range:5
+My answer: octet values go from 0 to 999,octet_out_of_range,octet_out_of_range:5
+My answer: the biggest octet value is 999. Correct?,octet_out_of_range,octet_out_of_range:5
+49.14.204 is a valid IP address,octet_count_error,octet_count_error:1
+Pretty sure 147.196.50 is a complete IPv4 address,octet_count_error,octet_count_error:1
+So 184.50.38 is a valid IP address,octet_count_error,octet_count_error:1
+6.161.174 is a complete IPv4 address?,octet_count_error,octet_count_error:1
+125.43.85 is a valid IP address,octet_count_error,octet_count_error:1
+139.8.93 is a complete IPv4 address,octet_count_error,octet_count_error:1
+68.68.175 is a valid IP address I think.,octet_count_error,octet_count_error:1
+"So 48.76.157 is a complete IPv4 address, right?",octet_count_error,octet_count_error:1
+"Wait, 68.177.84.245.3 is a valid address. Correct?",octet_count_error,octet_count_error:2
+So 138.110.156.20.4 is a valid IPv4 host,octet_count_error,octet_count_error:2
+My answer: 126.145.216.224.9 is a valid address. Correct?,octet_count_error,octet_count_error:2
+I think 136.157.251.198.2 is a valid IPv4 host. Is that right?,octet_count_error,octet_count_error:2
+So 52.101.169.133.1 is a valid address,octet_count_error,octet_count_error:2
+"110.71.106.149.2 is a valid IPv4 host, right?",octet_count_error,octet_count_error:2
+ok so 35.227.70.201.8 is a valid address. Is that right?,octet_count_error,octet_count_error:2
+103.160.21.101.3 is a valid IPv4 host,octet_count_error,octet_count_error:2
+"Wait, an IPv4 address has 3 octets I think.",octet_count_error,octet_count_error:3
+ok so IPv4 addresses have 5 octets,octet_count_error,octet_count_error:3
+So an IPv4 address has 3 octets,octet_count_error,octet_count_error:3
+So IPv4 addresses have 5 octets I think.,octet_count_error,octet_count_error:3
+My answer: an IPv4 address has 3 octets,octet_count_error,octet_count_error:3
+IPv4 addresses have 5 octets. Is that right?,octet_count_error,octet_count_error:3
+I think an IPv4 address has 3 octets. Is that right?,octet_count_error,octet_count_error:3
+"Wait, IPv4 addresses have 5 octets",octet_count_error,octet_count_error:3
+So I'll give my server 27.67.233. Is that right?,octet_count_error,octet_count_error:4
+my laptop's IP is 93.210.62,octet_count_error,octet_count_error:4
+My answer: I'll give my server 11.69.200,octet_count_error,octet_count_error:4
+My answer: my laptop's IP is 52.52.25,octet_count_error,octet_count_error:4
+ok so I'll give my server 109.124.242. Correct?,octet_count_error,octet_count_error:4
+ok so my laptop's IP is 158.219.132,octet_count_error,octet_count_error:4
+ok so I'll give my server 143.51.145,octet_count_error,octet_count_error:4
+my laptop's IP is 129.4.76. Correct?,octet_count_error,octet_count_error:4
+So I'll give my server 56.175.135.250.7 I think.,octet_count_error,octet_count_error:5
+"my laptop's IP is 160.171.45.61.9, right?",octet_count_error,octet_count_error:5
+ok so I'll give my server 134.77.236.130.7 I think.,octet_count_error,octet_count_error:5
+Pretty sure my laptop's IP is 145.37.208.158.3,octet_count_error,octet_count_error:5
+Pretty sure I'll give my server 123.59.119.199.8. Correct?,octet_count_error,octet_count_error:5
+I think my laptop's IP is 171.32.140.13.8 I think.,octet_count_error,octet_count_error:5
+I think I'll give my server 204.39.75.233.1 I think.,octet_count_error,octet_count_error:5
+My answer: my laptop's IP is 37.135.68.18.1,octet_count_error,octet_count_error:5
+I think a /26 network is smaller than a /28 network,prefix_confusion,prefix_confusion:1
+My answer: /24 networks are bigger than /16 ones,prefix_confusion,prefix_confusion:1
+a /26 network is smaller than a /28 network,prefix_confusion,prefix_confusion:1
+I think /28 networks are bigger than /16 ones I think.,prefix_confusion,prefix_confusion:1
+So a /20 network is smaller than a /22 network,prefix_confusion,prefix_confusion:1
+"Wait, /16 networks are bigger than /12 ones",prefix_confusion,prefix_confusion:1
+a /20 network is smaller than a /22 network. Is that right?,prefix_confusion,prefix_confusion:1
+So /22 networks are bigger than /8 ones. Is that right?,prefix_confusion,prefix_confusion:1
+Pretty sure a bigger prefix number means more hosts,prefix_confusion,prefix_confusion:2
+"the higher the prefix, the more addresses you get, right?",prefix_confusion,prefix_confusion:2
+So a bigger prefix number means more hosts I think.,prefix_confusion,prefix_confusion:2
+"Pretty sure the higher the prefix, the more addresses you get I think.",prefix_confusion,prefix_confusion:2
+"ok so a bigger prefix number means more hosts, right?",prefix_confusion,prefix_confusion:2
+"ok so the higher the prefix, the more addresses you get, right?",prefix_confusion,prefix_confusion:2
+So a bigger prefix number means more hosts. Is that right?,prefix_confusion,prefix_confusion:2
+"My answer: the higher the prefix, the more addresses you get. Correct?",prefix_confusion,prefix_confusion:2
+I think /20 has more addresses than /8,prefix_confusion,prefix_confusion:3
+Pretty sure more addresses fit in a /22 than a /8?,prefix_confusion,prefix_confusion:3
+"My answer: /28 has more addresses than /24, right?",prefix_confusion,prefix_confusion:3
+Pretty sure more addresses fit in a /28 than a /16 I think.,prefix_confusion,prefix_confusion:3
+My answer: /28 has more addresses than /26?,prefix_confusion,prefix_confusion:3
+So more addresses fit in a /26 than a /16. Correct?,prefix_confusion,prefix_confusion:3
+ok so /16 has more addresses than /8 I think.,prefix_confusion,prefix_confusion:3
+My answer: more addresses fit in a /24 than a /12. Correct?,prefix_confusion,prefix_confusion:3
+I think a /8 gives fewer hosts than a /22. Is that right?,prefix_confusion,prefix_confusion:4
+I think /16 holds fewer addresses than /26. Is that right?,prefix_confusion,prefix_confusion:4
+So a /24 gives fewer hosts than a /28 I think.,prefix_confusion,prefix_confusion:4
+/16 holds fewer addresses than /28,prefix_confusion,prefix_confusion:4
+Pretty sure a /24 gives fewer hosts than a /26,prefix_confusion,prefix_confusion:4
+So /20 holds fewer addresses than /22. Correct?,prefix_confusion,prefix_confusion:4
+My answer: a /8 gives fewer hosts than a /16,prefix_confusion,prefix_confusion:4
+My answer: /16 holds fewer addresses than /20,prefix_confusion,prefix_confusion:4
+"So the longer the prefix, the larger the network",prefix_confusion,prefix_confusion:5
+Pretty sure longer prefixes make larger subnets I think.,prefix_confusion,prefix_confusion:5
+"the longer the prefix, the larger the network. Is that right?",prefix_confusion,prefix_confusion:5
+longer prefixes make larger subnets,prefix_confusion,prefix_confusion:5
+"Pretty sure the longer the prefix, the larger the network",prefix_confusion,prefix_confusion:5
+"Wait, longer prefixes make larger subnets. Is that right?",prefix_confusion,prefix_confusion:5
+"the longer the prefix, the larger the network",prefix_confusion,prefix_confusion:5
+"Wait, longer prefixes make larger subnets I think.",prefix_confusion,prefix_confusion:5
+Pretty sure a /28 mask is 255.255.255.240. Correct?,none,none:1
+My answer: the mask for /29 is 255.255.255.248,none,none:1
+I think a /26 mask is 255.255.255.192,none,none:1
+the mask for /27 is 255.255.255.224,none,none:1
+So a /29 mask is 255.255.255.248?,none,none:1
+So the mask for /27 is 255.255.255.224,none,none:1
+"a /29 mask is 255.255.255.248, right?",none,none:1
+ok so the mask for /25 is 255.255.255.128,none,none:1
+My answer: a /28 has 14 usable hosts,none,none:2
+Pretty sure /27 gives 30 usable host addresses,none,none:2
+a /28 has 14 usable hosts,none,none:2
+ok so /25 gives 126 usable host addresses?,none,none:2
+ok so a /26 has 62 usable hosts?,none,none:2
+My answer: /27 gives 30 usable host addresses,none,none:2
+"Pretty sure a /25 has 126 usable hosts, right?",none,none:2
+/27 gives 30 usable host addresses?,none,none:2
+So a /29 has 8 addresses in total,none,none:3
+ok so there are 16 addresses in a /28?,none,none:3
+I think a /28 has 16 addresses in total. Is that right?,none,none:3
+Pretty sure there are 32 addresses in a /27,none,none:3
+a /25 has 128 addresses in total?,none,none:3
+Pretty sure there are 128 addresses in a /25. Correct?,none,none:3
+a /27 has 32 addresses in total. Correct?,none,none:3
+"Wait, there are 128 addresses in a /25",none,none:3
+I think the network address of 192.168.183.5/28 is 192.168.183.0?,none,none:4
+My answer: 192.168.178.32/26 is in network 192.168.178.0 I think.,none,none:4
+the network address of 192.0.2.153/28 is 192.0.2.144,none,none:4
+So 10.214.217.157/29 is in network 10.214.217.152. Is that right?,none,none:4
+"Wait, the network address of 192.168.48.154/26 is 192.168.48.128. Is that right?",none,none:4
+I think 198.51.100.145/27 is in network 198.51.100.128,none,none:4
+I think the network address of 203.0.113.203/25 is 203.0.113.128,none,none:4
+203.0.113.58/29 is in network 203.0.113.56?,none,none:4
+I think the broadcast address of 192.0.2.128/27 is 192.0.2.159,none,none:5
+ok so 192.0.2.0/27 broadcasts on 192.0.2.31. Is that right?,none,none:5
+So the broadcast address of 10.200.190.128/25 is 10.200.190.255,none,none:5
+Pretty sure 203.0.113.0/25 broadcasts on 203.0.113.127,none,none:5
+"the broadcast address of 172.28.54.192/27 is 172.28.54.223, right?",none,none:5
+203.0.113.64/27 broadcasts on 203.0.113.95. Is that right?,none,none:5
+the broadcast address of 203.0.113.0/25 is 203.0.113.127,none,none:5
+Pretty sure 192.168.79.64/26 broadcasts on 192.168.79.127. Correct?,none,none:5
+My answer: the first usable host in 203.0.113.48/28 is 203.0.113.49. Is that right?,none,none:6
+Pretty sure 10.63.38.161 is the first host in 10.63.38.160/28,none,none:6
+My answer: the first usable host in 192.0.2.64/29 is 192.0.2.65,none,none:6
+I think 10.193.53.1 is the first host in 10.193.53.0/25. Correct?,none,none:6
+the first usable host in 172.17.91.0/25 is 172.17.91.1. Is that right?,none,none:6
+"Pretty sure 192.0.2.137 is the first host in 192.0.2.136/29, right?",none,none:6
+My answer: the first usable host in 203.0.113.112/28 is 203.0.113.113,none,none:6
+10.27.4.1 is the first host in 10.27.4.0/26,none,none:6
+Pretty sure 01011011 in decimal is 91. Correct?,none,none:7
+My answer: 00110000 equals 48,none,none:7
+11100100 in decimal is 228. Is that right?,none,none:7
+10111010 equals 186,none,none:7
+ok so 01100101 in decimal is 101?,none,none:7
+ok so 11010110 equals 214,none,none:7
+"So 11001100 in decimal is 204, right?",none,none:7
+So 11001101 equals 205,none,none:7
+10 in binary is 00001010 I think.,none,none:8
+My answer: 223 is 11011111 as an octet,none,none:8
+So 42 in binary is 00101010 I think.,none,none:8
+My answer: 252 is 11111100 as an octet,none,none:8
+"Wait, 151 in binary is 10010111. Is that right?",none,none:8
+163 is 10100011 as an octet,none,none:8
+I think 211 in binary is 11010011,none,none:8
+Pretty sure 122 is 01111010 as an octet. Is that right?,none,none:8
+So 192.168.6.246 AND 255.255.255.248 is 192.168.6.240. Correct?,none,none:9
+My answer: ANDing 192.168.129.108 with 255.255.255.192 gives 192.168.129.64 I think.,none,none:9
+So 192.168.150.106 AND 255.255.255.248 is 192.168.150.104,none,none:9
+ANDing 192.168.35.189 with 255.255.255.248 gives 192.168.35.184,none,none:9
+ok so 192.168.23.55 AND 255.255.255.240 is 192.168.23.48. Is that right?,none,none:9
+So ANDing 192.168.120.178 with 255.255.255.128 gives 192.168.120.128,none,none:9
+So 192.168.90.84 AND 255.255.255.192 is 192.168.90.64. Is that right?,none,none:9
+I think ANDing 192.168.0.186 with 255.255.255.128 gives 192.168.0.128,none,none:9
+My answer: 172.18.174.232 is a private address,none,none:10
+ok so 172.23.245.5 is in an RFC 1918 range. Correct?,none,none:10
+So 172.19.45.111 is a private address,none,none:10
+"Pretty sure 192.168.62.150 is in an RFC 1918 range, right?",none,none:10
+"Wait, 172.16.86.197 is a private address",none,none:10
+172.25.73.23 is in an RFC 1918 range. Is that right?,none,none:10
+"Wait, 172.27.141.220 is a private address I think.",none,none:10
+I think 172.28.196.239 is in an RFC 1918 range,none,none:10
+in 35.182.82.177/16 the network portion is 35.182,none,none:11
+So 12.2.22.250/16 has network part 12.2,none,none:11
+in 164.104.137.30/16 the network portion is 164.104. Is that right?,none,none:11
+"Wait, 215.98.217.139/16 has network part 215.98",none,none:11
+I think in 23.103.19.75/16 the network portion is 23.103?,none,none:11
+My answer: 60.105.251.57/16 has network part 60.105. Correct?,none,none:11
+So in 123.130.200.153/16 the network portion is 123.130,none,none:11
+"Wait, 18.5.227.221/16 has network part 18.5. Correct?",none,none:11
+My answer: 189.129.58.225 and 189.129.59.195 are on different /24 networks,none,none:12
+76.10.213.70 is not on the same /24 as 76.10.212.6. Correct?,none,none:12
+114.201.137.146 and 114.201.138.174 are on different /24 networks. Is that right?,none,none:12
+My answer: 46.28.36.244 is not on the same /24 as 46.28.35.60 I think.,none,none:12
+5.162.110.178 and 5.162.111.135 are on different /24 networks. Correct?,none,none:12
+164.89.89.135 is not on the same /24 as 164.89.88.58 I think.,none,none:12
+I think 74.194.179.17 and 74.194.180.97 are on different /24 networks?,none,none:12
+"ok so 23.193.117.253 is not on the same /24 as 23.193.116.88, right?",none,none:12
+ok so a /20 network is bigger than a /28 network?,none,none:13
+/22 networks are smaller than /16 ones,none,none:13
+a /26 network is bigger than a /28 network. Correct?,none,none:13
+ok so /26 networks are smaller than /24 ones. Correct?,none,none:13
+"Wait, a /16 network is bigger than a /20 network, right?",none,none:13
+/26 networks are smaller than /20 ones,none,none:13
+My answer: a /16 network is bigger than a /26 network,none,none:13
+So /22 networks are smaller than /20 ones,none,none:13
+ok so 255.255.248.0 is a /21 I think.,none,none:14
+"Wait, a /18 uses 255.255.192.0",none,none:14
+Pretty sure 255.255.240.0 is a /20. Is that right?,none,none:14
+My answer: a /21 uses 255.255.248.0 I think.,none,none:14
+255.255.248.0 is a /21,none,none:14
+"Pretty sure a /22 uses 255.255.252.0, right?",none,none:14
+So 255.255.252.0 is a /22 I think.,none,none:14
+My answer: a /22 uses 255.255.252.0,none,none:14
+255.255.255.248 is the same thing as /29. Is that right?,none,none:15
+"Wait, 255.255.255.192 equals a /26 prefix, right?",none,none:15
+255.255.255.248 is the same thing as /29?,none,none:15
+"255.255.255.192 equals a /26 prefix, right?",none,none:15
+So 255.255.255.128 is the same thing as /25,none,none:15
+255.255.255.248 equals a /29 prefix. Correct?,none,none:15
+ok so 255.255.255.240 is the same thing as /28?,none,none:15
+So 255.255.255.128 equals a /25 prefix,none,none:15
+I think /29 written as a mask is 255.255.255.248,none,none:16
+I think I converted /26 into 255.255.255.192?,none,none:16
+"My answer: /29 written as a mask is 255.255.255.248, right?",none,none:16
+ok so I converted /28 into 255.255.255.240,none,none:16
+/25 written as a mask is 255.255.255.128?,none,none:16
+I converted /27 into 255.255.255.224?,none,none:16
+Pretty sure /29 written as a mask is 255.255.255.248?,none,none:16
+My answer: I converted /26 into 255.255.255.192,none,none:16
+My answer: /27 gives 30 usable hosts because 2 addresses are reserved?,none,none:17
+a /27 has 32 addresses but only 30 hosts,none,none:17
+Pretty sure /29 gives 6 usable hosts because 2 addresses are reserved. Is that right?,none,none:17
+Pretty sure a /27 has 32 addresses but only 30 hosts. Correct?,none,none:17
+My answer: /25 gives 126 usable hosts because 2 addresses are reserved,none,none:17
+a /29 has 8 addresses but only 6 hosts,none,none:17
+Pretty sure /27 gives 30 usable hosts because 2 addresses are reserved. Is that right?,none,none:17
+"Wait, a /25 has 128 addresses but only 126 hosts",none,none:17
+the last usable address in 198.51.100.128/25 is 198.51.100.254?,none,none:18
+I'd give 198.51.100.126 to the last PC in 198.51.100.96/27?,none,none:18
+Pretty sure the last usable address in 203.0.113.128/27 is 203.0.113.158,none,none:18
+ok so I'd give 203.0.113.126 to the last PC in 203.0.113.0/25,none,none:18
+I think the last usable address in 192.168.215.48/28 is 192.168.215.62 I think.,none,none:18
+"ok so I'd give 192.0.2.14 to the last PC in 192.0.2.0/28, right?",none,none:18
+Pretty sure the last usable address in 192.168.81.0/25 is 192.168.81.126 I think.,none,none:18
+Pretty sure I'd give 10.16.182.254 to the last PC in 10.16.182.192/26,none,none:18
+the block size for /27 is 32,none,none:19
+"/29 subnets go up in steps of 8, right?",none,none:19
+the block size for /26 is 64,none,none:19
+My answer: /27 subnets go up in steps of 32. Is that right?,none,none:19
+"Wait, the block size for /29 is 8. Is that right?",none,none:19
+/27 subnets go up in steps of 32,none,none:19
+So the block size for /26 is 64. Correct?,none,none:19
+I think /28 subnets go up in steps of 16. Correct?,none,none:19
+"Wait, the number after the slash is the count of network bits, not hosts. Is that right?",none,none:20
+"ok so /26 is a prefix length, not a host count, right?",none,none:20
+"Wait, the number after the slash is the count of network bits, not hosts",none,none:20
+"I think /27 is a prefix length, not a host count",none,none:20
+"Wait, the number after the slash is the count of network bits, not hosts I think.",none,none:20
+"ok so /27 is a prefix length, not a host count?",none,none:20
+"the number after the slash is the count of network bits, not hosts",none,none:20
+"So /25 is a prefix length, not a host count. Is that right?",none,none:20
+I wrote 198.51.100.224 as the network ID for 198.51.100.247/27?,none,none:21
+network for 192.168.63.29/27: 192.168.63.0,none,none:21
+"Wait, I wrote 172.30.216.176 as the network ID for 172.30.216.180/29. Correct?",none,none:21
+network for 203.0.113.168/27: 203.0.113.160?,none,none:21
+My answer: I wrote 172.16.110.128 as the network ID for 172.16.110.141/28. Is that right?,none,none:21
+network for 198.51.100.217/25: 198.51.100.128?,none,none:21
+"So I wrote 10.45.209.64 as the network ID for 10.45.209.99/26, right?",none,none:21
+"My answer: network for 198.51.100.116/25: 198.51.100.0, right?",none,none:21
+Pretty sure I wrote 192.0.2.255 as the broadcast for 192.0.2.178/25,none,none:22
+My answer: broadcast address for 10.215.137.242/27: 10.215.137.255,none,none:22
+"Wait, I wrote 10.8.107.95 as the broadcast for 10.8.107.83/27. Correct?",none,none:22
+broadcast address for 172.28.23.73/28: 172.28.23.79,none,none:22
+"Wait, I wrote 203.0.113.127 as the broadcast for 203.0.113.123/28",none,none:22
+broadcast address for 203.0.113.131/25: 203.0.113.255 I think.,none,none:22
+I think I wrote 198.51.100.255 as the broadcast for 198.51.100.223/25,none,none:22
+I think broadcast address for 172.20.126.139/27: 172.20.126.159 I think.,none,none:22
+"the broadcast is the last address, so 203.0.113.255 for 203.0.113.224/27. Correct?",none,none:23
+for 192.168.200.64/27 the broadcast is 192.168.200.95 since that's the end I think.,none,none:23
+"ok so the broadcast is the last address, so 192.0.2.63 for 192.0.2.32/27. Correct?",none,none:23
+I think for 192.168.226.32/28 the broadcast is 192.168.226.47 since that's the end,none,none:23
+"My answer: the broadcast is the last address, so 203.0.113.79 for 203.0.113.72/29",none,none:23
+"ok so for 10.106.202.192/26 the broadcast is 10.106.202.255 since that's the end, right?",none,none:23
+"ok so the broadcast is the last address, so 192.168.161.63 for 192.168.161.0/26",none,none:23
+Pretty sure for 198.51.100.32/29 the broadcast is 198.51.100.39 since that's the end?,none,none:23
+to reach every host in 198.51.100.224/28 you send to 198.51.100.239?,none,none:24
+So the all-hosts address of 172.17.180.32/27 is 172.17.180.63. Correct?,none,none:24
+ok so to reach every host in 192.168.4.112/28 you send to 192.168.4.127,none,none:24
+ok so the all-hosts address of 10.59.90.176/28 is 10.59.90.191,none,none:24
+Pretty sure to reach every host in 172.31.104.240/29 you send to 172.31.104.247,none,none:24
+ok so the all-hosts address of 192.168.239.192/26 is 192.168.239.255,none,none:24
+ok so to reach every host in 192.0.2.16/28 you send to 192.0.2.31,none,none:24
+ok so the all-hosts address of 203.0.113.0/26 is 203.0.113.63,none,none:24
+So my PC is 203.0.113.202/26 so the network ID is 203.0.113.192. Is that right?,none,none:25
+My answer: 192.0.2.59/29 sits in network 192.0.2.56. Is that right?,none,none:25
+ok so my PC is 198.51.100.202/28 so the network ID is 198.51.100.192. Is that right?,none,none:25
+"Wait, 172.26.14.99/28 sits in network 172.26.14.96 I think.",none,none:25
+Pretty sure my PC is 172.27.55.60/29 so the network ID is 172.27.55.56,none,none:25
+So 172.23.142.228/27 sits in network 172.23.142.224. Is that right?,none,none:25
+my PC is 172.16.76.253/27 so the network ID is 172.16.76.224. Is that right?,none,none:25
+ok so 172.18.185.195/27 sits in network 172.18.185.192. Correct?,none,none:25
+Pretty sure I did 192.168.19.4 AND 255.255.255.240 bit by bit and got 192.168.19.0?,none,none:26
+"Wait, bitwise AND of 192.168.103.80 and 255.255.255.240: 192.168.103.80",none,none:26
+I did 192.168.6.105 AND 255.255.255.240 bit by bit and got 192.168.6.96,none,none:26
+"I think bitwise AND of 192.168.165.8 and 255.255.255.192: 192.168.165.0, right?",none,none:26
+"Wait, I did 192.168.226.179 AND 255.255.255.240 bit by bit and got 192.168.226.176",none,none:26
+ok so bitwise AND of 192.168.213.143 and 255.255.255.192: 192.168.213.128,none,none:26
+I did 192.168.114.156 AND 255.255.255.192 bit by bit and got 192.168.114.128,none,none:26
+So bitwise AND of 192.168.118.78 and 255.255.255.224: 192.168.118.64,none,none:26
+Pretty sure 1 AND 0 is 0. Is that right?,none,none:27
+"in an AND, the result is 1 only if both bits are 1, right?",none,none:27
+My answer: 1 AND 0 is 0,none,none:27
+"Wait, in an AND, the result is 1 only if both bits are 1",none,none:27
+1 AND 0 is 0,none,none:27
+"So in an AND, the result is 1 only if both bits are 1",none,none:27
+I think 1 AND 0 is 0,none,none:27
+"My answer: in an AND, the result is 1 only if both bits are 1. Is that right?",none,none:27
+"Pretty sure the leftmost bit is worth 128, so 11010001 is 209",none,none:28
+"reading 10011100 with place values 128 down to 1 gives 156, right?",none,none:28
+"So the leftmost bit is worth 128, so 00001000 is 8",none,none:28
+"Wait, reading 00101101 with place values 128 down to 1 gives 45",none,none:28
+"My answer: the leftmost bit is worth 128, so 00100001 is 33",none,none:28
+I think reading 10110011 with place values 128 down to 1 gives 179,none,none:28
+"My answer: the leftmost bit is worth 128, so 00101110 is 46 I think.",none,none:28
+ok so reading 11101110 with place values 128 down to 1 gives 238. Is that right?,none,none:28
+only 172.16 to 172.31 is private,none,none:29
+192.169.186.166 is a public address I think.,none,none:29
+"Wait, only 172.16 to 172.31 is private. Is that right?",none,none:29
+"I think 172.57.216.247 is a public address, right?",none,none:29
+I think only 172.16 to 172.31 is private,none,none:29
+I think 192.169.29.210 is a public address,none,none:29
+"So only 172.16 to 172.31 is private, right?",none,none:29
+"Pretty sure 192.169.61.65 is a public address, right?",none,none:29
+I can use 10.27.116.66 at home because it's a private address,none,none:30
+172.26.13.1 won't be routed on the internet I think.,none,none:30
+ok so I can use 172.21.133.222 at home because it's a private address,none,none:30
+172.27.69.228 won't be routed on the internet. Is that right?,none,none:30
+My answer: I can use 10.203.38.104 at home because it's a private address. Correct?,none,none:30
+"Wait, 192.168.35.207 won't be routed on the internet",none,none:30
+"I think I can use 192.168.63.204 at home because it's a private address, right?",none,none:30
+ok so 172.20.255.29 won't be routed on the internet?,none,none:30
+I think with CIDR the mask doesn't depend on the old class. Is that right?,none,none:31
+classful defaults don't apply when a prefix is given,none,none:31
+with CIDR the mask doesn't depend on the old class?,none,none:31
+classful defaults don't apply when a prefix is given. Correct?,none,none:31
+ok so with CIDR the mask doesn't depend on the old class,none,none:31
+My answer: classful defaults don't apply when a prefix is given. Correct?,none,none:31
+I think with CIDR the mask doesn't depend on the old class,none,none:31
+"So classful defaults don't apply when a prefix is given, right?",none,none:31
+a /16 means the first 16 bits are the network. Is that right?,none,none:32
+My answer: with /24 the first three octets are network bits,none,none:32
+My answer: a /16 means the first 16 bits are the network. Is that right?,none,none:32
+I think with /24 the first three octets are network bits?,none,none:32
+"Wait, a /16 means the first 16 bits are the network",none,none:32
+I think with /24 the first three octets are network bits. Correct?,none,none:32
+My answer: a /16 means the first 16 bits are the network,none,none:32
+with /24 the first three octets are network bits. Is that right?,none,none:32
+Pretty sure 163.6.188.138 and 163.6.188.138 share the same /24 network,none,none:33
+"Wait, 29.98.10.214 and 29.98.9.94 are in different /24 subnets, right?",none,none:33
+Pretty sure 31.237.91.212 and 31.237.91.212 share the same /24 network,none,none:33
+ok so 34.23.223.159 and 34.23.222.56 are in different /24 subnets. Is that right?,none,none:33
+So 8.217.227.137 and 8.217.227.137 share the same /24 network. Correct?,none,none:33
+"ok so 21.104.121.110 and 21.104.120.155 are in different /24 subnets, right?",none,none:33
+I think 46.112.43.88 and 46.112.43.88 share the same /24 network,none,none:33
+87.34.66.212 and 87.34.65.114 are in different /24 subnets,none,none:33
+ok so an octet can only go up to 255?,none,none:34
+"My answer: octet values go from 0 to 255, right?",none,none:34
+So an octet can only go up to 255,none,none:34
+ok so octet values go from 0 to 255,none,none:34
+an octet can only go up to 255,none,none:34
+"Wait, octet values go from 0 to 255, right?",none,none:34
+My answer: an octet can only go up to 255,none,none:34
+"Wait, octet values go from 0 to 255",none,none:34
+I'll give my server 72.204.92.127. Correct?,none,none:35
+"Wait, my laptop's IP is 164.89.149.153. Correct?",none,none:35
+I'll give my server 164.52.0.5,none,none:35
+my laptop's IP is 171.203.210.106. Correct?,none,none:35
+I think I'll give my server 76.106.20.19,none,none:35
+Pretty sure my laptop's IP is 195.140.184.81. Correct?,none,none:35
+My answer: I'll give my server 122.223.245.72. Correct?,none,none:35
+So my laptop's IP is 177.35.162.10. Correct?,none,none:35
+"an IPv4 address has 4 octets, right?",none,none:36
+ok so IPv4 addresses are 32 bits in 4 octets I think.,none,none:36
+an IPv4 address has 4 octets. Correct?,none,none:36
+Pretty sure IPv4 addresses are 32 bits in 4 octets,none,none:36
+"Wait, an IPv4 address has 4 octets. Is that right?",none,none:36
+My answer: IPv4 addresses are 32 bits in 4 octets?,none,none:36
+I think an IPv4 address has 4 octets,none,none:36
+"Wait, IPv4 addresses are 32 bits in 4 octets",none,none:36
+"Wait, the longer the prefix, the smaller the network",none,none:37
+"Wait, a /28 gives fewer hosts than a /24. Correct?",none,none:37
+"Wait, the longer the prefix, the smaller the network",none,none:37
+a /12 gives fewer hosts than a /8,none,none:37
+"So the longer the prefix, the smaller the network",none,none:37
+I think a /24 gives fewer hosts than a /12,none,none:37
+"ok so the longer the prefix, the smaller the network. Is that right?",none,none:37
+I think a /26 gives fewer hosts than a /8 I think.,none,none:37
+How do I find the broadcast address?,none,none_question:1
+Can you explain how to get the broadcast address?,none,none_question:1
+How do I find the broadcast address?,none,none_question:1
+Can you explain how to get the broadcast address?,none,none_question:1
+How do I find the broadcast address?,none,none_question:1
+Can you explain how to get the broadcast address?,none,none_question:1
+How do I find the broadcast address?,none,none_question:1
+Can you explain how to get the broadcast address?,none,none_question:1
+What is a subnet mask?,none,none_question:2
+Can you explain what a subnet mask does?,none,none_question:2
+What is a subnet mask?,none,none_question:2
+Can you explain what a subnet mask does?,none,none_question:2
+What is a subnet mask?,none,none_question:2
+Can you explain what a subnet mask does?,none,none_question:2
+What is a subnet mask?,none,none_question:2
+Can you explain what a subnet mask does?,none,none_question:2
+Why do we subtract 2 from the host count?,none,none_question:3
+Why are two addresses reserved in a subnet?,none,none_question:3
+Why do we subtract 2 from the host count?,none,none_question:3
+Why are two addresses reserved in a subnet?,none,none_question:3
+Why do we subtract 2 from the host count?,none,none_question:3
+Why are two addresses reserved in a subnet?,none,none_question:3
+Why do we subtract 2 from the host count?,none,none_question:3
+Why are two addresses reserved in a subnet?,none,none_question:3
+Can you give me a practice question on binary?,none,none_question:4
+Give me another subnetting exercise?,none,none_question:4
+Can you give me a practice question on binary?,none,none_question:4
+Give me another subnetting exercise?,none,none_question:4
+Can you give me a practice question on binary?,none,none_question:4
+Give me another subnetting exercise?,none,none_question:4
+Can you give me a practice question on binary?,none,none_question:4
+Give me another subnetting exercise?,none,none_question:4
+What does CIDR stand for?,none,none_question:5
+What is CIDR notation?,none,none_question:5
+What does CIDR stand for?,none,none_question:5
+What is CIDR notation?,none,none_question:5
+What does CIDR stand for?,none,none_question:5
+What is CIDR notation?,none,none_question:5
+What does CIDR stand for?,none,none_question:5
+What is CIDR notation?,none,none_question:5
+"Thanks, that makes sense now?",none,none_question:6
+Ok thank you?,none,none_question:6
+"Thanks, that makes sense now?",none,none_question:6
+Ok thank you?,none,none_question:6
+"Thanks, that makes sense now?",none,none_question:6
+Ok thank you?,none,none_question:6
+"Thanks, that makes sense now?",none,none_question:6
+Ok thank you?,none,none_question:6
+"I'm confused about subnetting, where should I start?",none,none_question:7
+"Subnetting is hard, how do I begin?",none,none_question:7
+"I'm confused about subnetting, where should I start?",none,none_question:7
+"Subnetting is hard, how do I begin?",none,none_question:7
+"I'm confused about subnetting, where should I start?",none,none_question:7
+"Subnetting is hard, how do I begin?",none,none_question:7
+"I'm confused about subnetting, where should I start?",none,none_question:7
+"Subnetting is hard, how do I begin?",none,none_question:7
+How many /24 subnets fit in a /16?,none,none_question:8
+How do I work out how many subnets I get?,none,none_question:8
+How many /26 subnets fit in a /16?,none,none_question:8
+How do I work out how many subnets I get?,none,none_question:8
+How many /22 subnets fit in a /20?,none,none_question:8
+How do I work out how many subnets I get?,none,none_question:8
+How many /28 subnets fit in a /16?,none,none_question:8
+How do I work out how many subnets I get?,none,none_question:8
+What is the difference between public and private addresses?,none,none_question:9
+Which ranges are private?,none,none_question:9
+What is the difference between public and private addresses?,none,none_question:9
+Which ranges are private?,none,none_question:9
+What is the difference between public and private addresses?,none,none_question:9
+Which ranges are private?,none,none_question:9
+What is the difference between public and private addresses?,none,none_question:9
+Which ranges are private?,none,none_question:9
+Can you explain ANDing an address with a mask?,none,none_question:10
+How does the bitwise AND work for networks?,none,none_question:10
+Can you explain ANDing an address with a mask?,none,none_question:10
+How does the bitwise AND work for networks?,none,none_question:10
+Can you explain ANDing an address with a mask?,none,none_question:10
+How does the bitwise AND work for networks?,none,none_question:10
+Can you explain ANDing an address with a mask?,none,none_question:10
+How does the bitwise AND work for networks?,none,none_question:10
+What is the difference between a /12 and a /28?,none,none_question:11
+How do I compare two prefix lengths?,none,none_question:11
+What is the difference between a /22 and a /26?,none,none_question:11
+How do I compare two prefix lengths?,none,none_question:11
+What is the difference between a /8 and a /28?,none,none_question:11
+How do I compare two prefix lengths?,none,none_question:11
+What is the difference between a /8 and a /26?,none,none_question:11
+How do I compare two prefix lengths?,none,none_question:11
+Why is 255.255.255.27 not a valid mask?,none,none_question:12
+Which numbers can a mask octet have?,none,none_question:12
+Why is 255.255.255.27 not a valid mask?,none,none_question:12
+Which numbers can a mask octet have?,none,none_question:12
+Why is 255.255.255.27 not a valid mask?,none,none_question:12
+Which numbers can a mask octet have?,none,none_question:12
+Why is 255.255.255.27 not a valid mask?,none,none_question:12
+Which numbers can a mask octet have?,none,none_question:12
+How many usable hosts does a /26 give?,none,none_question:13
+How do I count usable hosts in a subnet?,none,none_question:13
+How many usable hosts does a /26 give?,none,none_question:13
+How do I count usable hosts in a subnet?,none,none_question:13
+How many usable hosts does a /26 give?,none,none_question:13
+How do I count usable hosts in a subnet?,none,none_question:13
+How many usable hosts does a /25 give?,none,none_question:13
+How do I count usable hosts in a subnet?,none,none_question:13
