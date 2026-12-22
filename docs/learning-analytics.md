@@ -17,6 +17,8 @@ The seed loads **SYNTHETIC** evidence for the three fictional NET302 students. R
 
 Demo flow: open Learning Analytics, then select **Week 3**, where Subnet masks is weak. Select **Week 7**: Subnetting is weak with Subnet masks as the likely root cause. Approve the suggested intervention, then select **Week 12** to see the impact.
 
+For a clean live demo, `python -m app.modules.analytics.seed --graph-only` creates the concept graph with no evidence. See the [demo script](demo-script.md).
+
 `LECTURER_AGENT_ANALYTICS_MIN_GROUP` sets the smallest group that is shown. The default is 2 for the three-student demo. Use 3 to 5 for real classes.
 
 ## Rules
