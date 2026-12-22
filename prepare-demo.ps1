@@ -66,7 +66,7 @@ function Invoke-Backend([string[]]$Arguments) {
 # Process environment variables this script sets, restored at the end.
 $touched = 'LECTURER_AGENT_DATABASE_URL', 'LECTURER_AGENT_MATERIAL_STORAGE_DIR', 'LECTURER_AGENT_DEV_PASSWORD',
     'LECTURER_AGENT_STUDENT_DEMO_PASSWORD', 'LECTURER_AGENT_AI_PROVIDER', 'LECTURER_AGENT_OLLAMA_THREADS',
-    'LECTURER_AGENT_OLLAMA_KEEP_ALIVE'
+    'LECTURER_AGENT_OLLAMA_KEEP_ALIVE', 'LECTURER_AGENT_OLLAMA_BASE_URL'
 $saved = @{}
 foreach ($variable in $touched) { $saved[$variable] = [Environment]::GetEnvironmentVariable($variable) }
 
@@ -83,9 +83,10 @@ try {
             $env:LECTURER_AGENT_AI_PROVIDER = 'ollama'
             $env:LECTURER_AGENT_OLLAMA_THREADS = '8'
             $env:LECTURER_AGENT_OLLAMA_KEEP_ALIVE = '30m'
-            & curl.exe --noproxy '*' --silent --max-time 2 --output NUL 'http://127.0.0.1:11434/api/tags'
+            $ollama = if ($saved['LECTURER_AGENT_OLLAMA_BASE_URL']) { $saved['LECTURER_AGENT_OLLAMA_BASE_URL'] } else { 'http://127.0.0.1:11434' }
+            & curl.exe --noproxy '*' --silent --max-time 2 --output NUL ($ollama.TrimEnd('/') + '/api/tags')
             if ($LASTEXITCODE -ne 0) {
-                Write-Warning 'Ollama is not answering on 127.0.0.1:11434. Start the Ollama app before the demo.'
+                Write-Warning "Ollama is not answering at $ollama. Start the Ollama app before the demo."
             }
         }
         # start-dev.ps1 refuses to start while ports 8000 or 5173 are in use.

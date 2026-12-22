@@ -11,33 +11,57 @@ Copy-Item .env.example .env
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.local/python'
 $env:UV_CACHE_DIR = Join-Path $PWD '.local/uv-cache'
 uv python install 3.13.18 --no-bin
-Set-Location backend
+Push-Location backend
 uv sync --locked --managed-python
 uv run --locked --managed-python alembic upgrade head
+Pop-Location
 ```
+
+Set both `UV_` variables in every new terminal before running `uv`. Without them, uv uses its global Python and cache, and can rebuild `backend/.venv`.
 
 Copy the environment example once. Keep any existing local configuration on subsequent runs.
 
 Install the frontend dependencies from the repository root.
 
 ```powershell
-Set-Location frontend
+Push-Location frontend
 npm.cmd ci
+Pop-Location
 ```
 
 ## Development sign-in
 
-After migrating, seed the fictional account and NET302 from the `backend` directory. Set `LECTURER_AGENT_DEV_PASSWORD` first: without it, the seed waits at a hidden password prompt, and a noninteractive shell appears to hang.
+After migrating, seed the fictional account and NET302. Set `LECTURER_AGENT_DEV_PASSWORD` first: without it, the seed waits at a hidden password prompt, and a noninteractive shell appears to hang. From the repository root:
 
 ```powershell
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.local/python'
+$env:UV_CACHE_DIR = Join-Path $PWD '.local/uv-cache'
 $env:LECTURER_AGENT_DEV_PASSWORD = Read-Host 'Local demo password (12-128 characters)'
+Push-Location backend
 uv run --locked --managed-python python -m app.seed_development
+Pop-Location
 Remove-Item Env:LECTURER_AGENT_DEV_PASSWORD
 ```
 
 Choose a local password of 12–128 characters when prompted and sign in as `lecturer@example.test` at the frontend URL. For noninteractive setup, pass the password through the process-only `LECTURER_AGENT_DEV_PASSWORD` environment variable. Keep that value out of Git. Rerunning the seed preserves the existing password, course edits, and archive states. NET302 objectives are created only with a new course, so recreate the local database to pick up newly added demo objectives.
 
 Course Management persists courses, weekly topics, and learning objectives in SQLite. The demo login is for local development. Keep the application on loopback until deployment access controls and rate limits are configured. The local launcher disables raw access logging. Redact query strings at the production ingress to protect private searches.
+
+## Quick demo for judges
+
+After the one-time setup, `prepare-demo.ps1` builds two separate fictional demo databases under `.local/demo/` and starts the app on either one. It asks for a lecturer password and a student password. Sign in at http://127.0.0.1:5173 as `lecturer@example.test`, or as `maya.chen@example.test`, `idris.rahman@example.test` or `sofia.reyes@example.test`. Stop any app on ports 8000 and 5173 first.
+
+```powershell
+.\prepare-demo.ps1                 # build both databases once
+.\prepare-demo.ps1 -Start story    # synthetic Week 3/7/12 Learning Analytics story
+.\prepare-demo.ps1 -Start live     # clean course for the live student demo, with Ollama
+```
+
+**With Ollama:** install it, run `ollama pull qwen3:4b`, and start the Ollama app. The tutor and the Lecturer Agent then answer with the local model. On a CPU, a reply takes about 10 to 30 seconds.
+
+**Without Ollama:** everything except free-form AI replies still works: courses, missions, materials, practice quizzes, Learning Analytics and policies. The agents say "Ollama is offline. Start Ollama on this computer and try again." Subnet questions still get a correct answer computed with Python's `ipaddress` module, and a check question. For labelled demo replies instead, set `LECTURER_AGENT_AI_PROVIDER=mock` in `.env` before starting.
+
+See the [demo script](docs/demo-script.md) for the steps and tested sentences.
 
 ## Start both services on Windows
 
