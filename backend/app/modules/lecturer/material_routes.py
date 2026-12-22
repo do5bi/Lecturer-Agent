@@ -46,6 +46,7 @@ class MaterialInput(BaseModel):
     course_id: UUID
     topic_id: UUID | None = None
     student_visible: bool | None = None
+    agent_use: bool | None = None
 
 
 class MaterialView(BaseModel):
@@ -64,6 +65,7 @@ class MaterialView(BaseModel):
     size_bytes: int
     uploaded_at: datetime
     student_visible: bool
+    agent_use: bool
 
 
 class MaterialLimits(BaseModel):
@@ -106,7 +108,7 @@ async def material_form(request: Request, _lecturer: LecturerWrite) -> AsyncIter
             yield chunk
 
     parser = MultiPartParser(
-        Headers({"content-type": content_type}), bounded_body(), max_files=1, max_fields=5, max_part_size=16 * 1024,
+        Headers({"content-type": content_type}), bounded_body(), max_files=1, max_fields=6, max_part_size=16 * 1024,
     )
     try:
         form = await parser.parse()
@@ -148,6 +150,7 @@ def material_request_schema(*, require_file: bool):
             "course_id": {"type": "string", "format": "uuid"},
             "topic_id": {"type": "string", "format": "uuid"},
             "student_visible": {"type": "boolean"},
+            "agent_use": {"type": "boolean"},
             "file": {"type": "string", "format": "binary"},
         },
     }}}}}
@@ -177,7 +180,7 @@ def as_view(material: LearningMaterial, course: Course, topic: CourseTopic | Non
         topic_week=topic.week if topic else None, original_filename=material.original_filename,
         file_type=material.file_type, mime_type=material.mime_type, size_bytes=material.size_bytes,
         uploaded_at=material.uploaded_at.replace(tzinfo=UTC),
-        student_visible=material.student_visible,
+        student_visible=material.student_visible, agent_use=material.agent_use,
     )
 
 
@@ -221,6 +224,11 @@ def save_material(
         material.student_visible = fields.student_visible
     elif material.course_id != course.id or form.file is not None:
         material.student_visible = False
+    # Agent use needs its own approval, and a new file or course needs it again.
+    if fields.agent_use is not None:
+        material.agent_use = fields.agent_use
+    elif material.course_id != course.id or form.file is not None:
+        material.agent_use = False
     material.title = fields.title
     material.description = fields.description
     material.course_id = course.id
