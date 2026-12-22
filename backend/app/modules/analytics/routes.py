@@ -106,6 +106,8 @@ def intervention_impact(intervention_id: UUID, db: DbSession, lecturer: Lecturer
         Intervention.id == str(intervention_id), Course.lecturer_id == lecturer.user.id))
     if item is None:
         raise HTTPException(404, "Intervention not found.")
+    # Refresh the Module 3 cache, so fresh attempts count even if no other analytics view synced first.
+    sync_from_module3(db, lecturer.user.id, item.course_id)
     return utc_json(service.impact(db, item, as_of))
 
 

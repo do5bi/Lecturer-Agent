@@ -310,3 +310,60 @@ def test_student_progress_shows_latest_module3_attempts_without_the_lecturer(sto
         assert client.put(base + "/agent/preferences", headers=headers,
                           json={**preferences, "share_analytics": True}).status_code == 200
         assert mask_attempts(client) == (["module3"], 2)  # No lecturer visit needed.
+
+
+def test_intervention_impact_on_real_practice_evidence(store, monkeypatch, test_hash):
+    """No synthetic data: wrong quiz answers, lecturer approval, fresh questions, then impact."""
+    from uuid import uuid4
+
+    from app.modules.analytics.models import AnalyticsEvidence
+    from app.modules.analytics.seed import ensure_graph
+    from app.modules.student.practice import QUIZ_3_ID, QUIZ_ID, QUIZZES
+
+    settings, db_engine = store
+    monkeypatch.setenv("LECTURER_AGENT_DEV_PASSWORD", PASSWORD)
+    students = ("maya.chen@example.test", "idris.rahman@example.test")
+    with Session(db_engine) as db:
+        seed(db)
+        ensure_graph(db, DEMO_COURSE_ID)  # Concept graph only.
+        db.execute(update(User).where(User.email.in_(students + (DEV_EMAIL,))).values(password_hash=test_hash))
+        db.commit()
+    base = f"/api/v1/student/courses/{DEMO_COURSE_ID}"
+    analytics = f"/api/v1/analytics/courses/{DEMO_COURSE_ID}"
+
+    def take(client, headers, quiz_id, overrides=None):
+        answers = {item.question.id: item.correct for item in QUIZZES[quiz_id][1]} | (overrides or {})
+        response = client.post(f"{base}/practice/{quiz_id}/attempts", headers=headers,
+                               json={"attempt_id": str(uuid4()), "answers": answers})
+        assert response.status_code == 200, response.text
+
+    with TestClient(create_app(settings)) as client:
+        for email in students:  # Before: the same mask question twice, wrong (16 hosts -> wrong_block_size).
+            headers = login(client, email)
+            assert client.put(base + "/agent", headers=headers).status_code == 200
+            assert client.put(base + "/agent/preferences", headers=headers, json={
+                "study_style": None, "collect_memory": True, "share_lecturer": False, "share_analytics": True,
+            }).status_code == 200
+            take(client, headers, QUIZ_ID, {"hosts": 0})
+            take(client, headers, QUIZ_ID, {"hosts": 0})
+
+        headers = login(client, DEV_EMAIL)
+        insights = client.get(analytics + "/insights").json()["insights"]
+        mask = next(item for item in insights if item["concept"]["name"] == "Subnet masks")
+        approved = client.post("/api/v1/analytics/interventions", headers=headers,
+                               json={"course_id": DEMO_COURSE_ID, "insight_id": mask["id"]})
+        assert approved.status_code == 201, approved.text
+        intervention = approved.json()
+        assert intervention["targets"] == 2
+
+        for email in students:  # After: three fresh mask questions from the third quiz, all correct.
+            take(client, login(client, email), QUIZ_3_ID)
+
+        login(client, DEV_EMAIL)
+        impact = client.get(f"/api/v1/analytics/interventions/{intervention['id']}/impact").json()
+        assert client.get(analytics + "/summary").json()["data_provenance"] == ["module3"]
+    assert impact["paired"] == 2, impact["students"]
+    assert all(row["fresh_attempts"] == 3 and row["pre"] == 0 and row["post"] == 1 for row in impact["students"])
+    assert impact["class_pre"] == 0 and impact["class_post"] == 1 and impact["normalized_gain"] == 1
+    with Session(db_engine) as db:
+        assert {row.provenance for row in db.scalars(select(AnalyticsEvidence))} == {"module3"}
