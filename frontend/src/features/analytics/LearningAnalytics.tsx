@@ -48,6 +48,8 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
   const [selectedIntervention, setSelectedIntervention] = useState<string | null>(null)
   const badge = summary.state === 'ready' ? provenanceBadge(summary.data.data_provenance) : null
   const archived = course.status === 'archived'
+  // Weeks are counted from the first evidence, so a new course has weeks that have not happened yet.
+  const today = new Date().toISOString().slice(0, 10)
 
   async function approve() {
     if (!pending) return
@@ -74,7 +76,7 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
           {badge && <Pill tone="watch"><FlaskConical size={12} aria-hidden="true" /> {badge}</Pill>}</p>
       </div>
       <div className="snapshot-picker" role="group" aria-label="Replay estimates as of">
-        {snapshots.state === 'ready' && snapshots.data.map(item => <button type="button" key={item.as_of}
+        {snapshots.state === 'ready' && snapshots.data.filter(item => item.as_of <= today).map(item => <button type="button" key={item.as_of}
           aria-pressed={asOf === item.as_of} onClick={() => updateWorkspaceQuery({ as_of: item.as_of })}>
           {item.label}<small>{item.as_of}</small></button>)}
         <button type="button" aria-pressed={!asOf} onClick={() => updateWorkspaceQuery({ as_of: '' })}>Today<small>live</small></button>
