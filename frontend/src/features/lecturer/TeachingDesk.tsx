@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronDown, RotateCw } from 'lucide-react'
 import { apiJson, errorMessage } from '../../app/api'
+import { analyticsFor } from '../analytics/analyticsApi'
 import { agentFor, type AgentAnswer, type Evidence } from './agentApi'
 import { Field, useSubmission } from './CourseForms'
 import type { Course } from './courseApi'
@@ -226,7 +227,9 @@ export function TeachingDesk({ course, csrf }: { course: Course; csrf: string })
           </li>)}</ul>
         </section>}
       </div>
-      <p className="recommendation-note">Student performance, attendance, submissions, and engagement data are unavailable.</p>
+      <p className="recommendation-note">These recommendations come from course records only. They do not use student performance data.
+        Estimated mastery and common errors, from students who chose to share, are in{' '}
+        <WorkspaceLink className="text-link" href={analyticsFor(course.id)}>Learning Analytics</WorkspaceLink>.</p>
       {entry && dialog === entry.id && <Dialog title="Review recommendation" onClose={() => setDialog(null)}>
         <p className="dialog-description">This decision records your review. Course records are changed through their own pages.</p>
         {submit.error && <p className="course-error" role="alert">{submit.error} <button className="plain-button" type="button"
