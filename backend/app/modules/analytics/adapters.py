@@ -11,7 +11,6 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core.identity import utc_now
 from app.modules.analytics.engine import Concept, Consent, Evidence, Graph
 from app.modules.analytics.models import AnalyticsConcept, AnalyticsConsent, AnalyticsEvidence, AnalyticsPrerequisite
 from app.modules.lecturer.enrollment_models import CourseEnrollment
@@ -86,7 +85,7 @@ def replace_module3_snapshot(db: Session, course_id: str, events: Iterable[Mappi
     """Replace this course's Module 3 evidence with the current snapshot.
 
     Absent events are revocations (withdrawn consent, enrollment, or erased memory).
-    Students present in the snapshot opted in to analytics in Module 3, which owns that choice.
+    Module 3 owns the sharing choice per course; `course_consent` reads it from this cache.
     """
     events = [dict(item) for item in events]
     objectives = dict(db.execute(select(AnalyticsConcept.objective_id, AnalyticsConcept.id).where(
@@ -101,13 +100,36 @@ def replace_module3_snapshot(db: Session, course_id: str, events: Iterable[Mappi
             continue
         db.add(AnalyticsEvidence(course_id=course_id, **map_module3_event(event, student_id, concept_id)))
         stored += 1
-    for student_id in set(students.values()):
-        consent = db.get(AnalyticsConsent, student_id) or AnalyticsConsent(student_id=student_id)
-        consent.share_progress = consent.share_misconceptions = True
-        consent.updated_at = utc_now()
-        db.add(consent)
     db.commit()
     return stored
+
+
+def module3_course_students(db: Session, course_id: str) -> set[str]:
+    """Students with a Module 3 agent in this course. Module 3 owns their sharing choice here."""
+    try:
+        from app.modules.ai_agent.models import StudentAgent
+    except ImportError:
+        return set()
+    return set(db.scalars(select(CourseEnrollment.student_id)
+                          .join(StudentAgent, StudentAgent.enrollment_id == CourseEnrollment.id)
+                          .where(CourseEnrollment.course_id == course_id)))
+
+
+def course_consent(db: Session, course_id: str, student_ids: Iterable[str]) -> dict[str, Consent]:
+    """Consent within one course.
+
+    A student with a Module 3 agent here shares only while Module 3's latest snapshot
+    released evidence for them in this course. Turning sharing off removes them at the next sync.
+    """
+    ids = list(student_ids)
+    consent = load_consent(db, ids)
+    managed = module3_course_students(db, course_id) & set(ids)
+    if managed:
+        released = set(db.scalars(select(AnalyticsEvidence.student_id).where(
+            AnalyticsEvidence.course_id == course_id, AnalyticsEvidence.provenance == "module3",
+            AnalyticsEvidence.student_id.in_(managed))))
+        consent.update({sid: Consent(sid in released, sid in released) for sid in managed})
+    return consent
 
 
 def sync_from_module3(db: Session, lecturer_id: str, course_id: str) -> int | None:

@@ -88,7 +88,7 @@ Requests to Module 3:
 2. Optionally add `source` (`quiz`, `assignment`, `lab`). Until then, events map to `practice`.
 3. Keep `misconception_code` to a controlled vocabulary, such as `prefix_to_mask_conversion` or `wrong_block_size`, so that counts group correctly.
 
-Students present in the snapshot have opted in through Module 3's `share_analytics`, so the adapter records their Module 4 consent. Events missing from a newer snapshot are removed.
+Module 3's `share_analytics` decides sharing per course. A student with a Module 3 agent in a course counts as sharing there only while the latest snapshot released evidence for them. Turning sharing off removes their events and their sharing status at the next sync. The global `analytics_consent` table is used only for students without a Module 3 agent in the course, such as the synthetic demo.
 
 ### Module 1
 
