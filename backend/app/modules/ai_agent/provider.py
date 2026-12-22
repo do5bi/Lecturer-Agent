@@ -34,6 +34,10 @@ class StudentPrompt(BaseModel):
     learning_signals: tuple[LearningSignal, ...] = Field(default=(), max_length=4)
     practice_targets: tuple[PracticeTarget, ...] = Field(default=(), max_length=5)
     preference: Literal["examples", "concise", "step_by_step"] | None = None
+    # Server-computed subnet values (see subnet_facts.py). They hold no student text.
+    computed_facts: tuple[str, ...] = Field(default=(), max_length=8)
+    # Set on the one retry after a reply contradicted computed_facts.
+    fact_retry: bool = False
 
 
 class StudentReply(BaseModel):

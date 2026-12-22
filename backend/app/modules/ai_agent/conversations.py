@@ -17,6 +17,7 @@ from app.modules.ai_agent.provider import (
 from app.modules.ai_agent.retrieval import retrieve, sources_current
 from app.modules.ai_agent.schemas import MessageInput, TurnView
 from app.modules.ai_agent.service import active_agent
+from app.modules.ai_agent.subnet_facts import subnet_facts
 from app.modules.lecturer.policy_schemas import Assistance
 
 
@@ -113,12 +114,15 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
         }).values())
         personalization = learning_context(db, agent_id, course_id, body.message)
         preference, signals = personalization
+        # Subnet values come from the ipaddress module, never from the model.
+        facts = subnet_facts(body.message, previous=history[0].question if history else None)
         prompt = StudentPrompt(course_id=course_id, question=body.message,
                                sources=tuple(item.evidence for item in sources), history=tuple(reversed(history)),
-                               preference=preference, learning_signals=signals)
+                               preference=preference, learning_signals=signals, computed_facts=facts.lines())
+        timeout = request.app.state.settings.ollama_timeout_seconds
         db.rollback()
         try:
-            reply = from_thread.run(generate, provider, prompt, request.app.state.settings.ollama_timeout_seconds)
+            reply = from_thread.run(generate, provider, prompt, timeout)
         except (OllamaFailure, TimeoutError, ValidationError) as exc:
             code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
             # OllamaFailure messages are fixed, user-safe texts, such as "Ollama is offline. Start Ollama…".
