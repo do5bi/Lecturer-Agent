@@ -56,3 +56,12 @@ export function saveMission(input: MissionInput, csrf: string, id?: string) {
 export function changeMission(id: string, action: MissionAction, csrf: string) {
   return apiJson<MissionDetail>('/missions/' + id + '/' + action, { method: 'POST', headers: { 'X-CSRF-Token': csrf } })
 }
+
+export type StudentMissionState = 'assigned' | 'in_progress' | 'completed' | 'cancelled'
+export const studentMissionLabels: Record<StudentMissionState, string> = {
+  assigned: 'Not started', in_progress: 'In progress', completed: 'Completed', cancelled: 'Cancelled',
+}
+export type MissionProgress = {
+  counts: Record<StudentMissionState, number>
+  students: { student: string; status: StudentMissionState; updated_at: string }[]
+}

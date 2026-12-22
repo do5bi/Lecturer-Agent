@@ -11,31 +11,57 @@ Copy-Item .env.example .env
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.local/python'
 $env:UV_CACHE_DIR = Join-Path $PWD '.local/uv-cache'
 uv python install 3.13.18 --no-bin
-Set-Location backend
+Push-Location backend
 uv sync --locked --managed-python
 uv run --locked --managed-python alembic upgrade head
+Pop-Location
 ```
+
+Set both `UV_` variables in every new terminal before running `uv`. Without them, uv uses its global Python and cache, and can rebuild `backend/.venv`.
 
 Copy the environment example once. Keep any existing local configuration on subsequent runs.
 
 Install the frontend dependencies from the repository root.
 
 ```powershell
-Set-Location frontend
+Push-Location frontend
 npm.cmd ci
+Pop-Location
 ```
 
 ## Development sign-in
 
-After migrating, seed the fictional account and NET302 from the `backend` directory:
+After migrating, seed the fictional account and NET302. Set `LECTURER_AGENT_DEV_PASSWORD` first: without it, the seed waits at a hidden password prompt, and a noninteractive shell appears to hang. From the repository root:
 
 ```powershell
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.local/python'
+$env:UV_CACHE_DIR = Join-Path $PWD '.local/uv-cache'
+$env:LECTURER_AGENT_DEV_PASSWORD = Read-Host 'Local demo password (12-128 characters)'
+Push-Location backend
 uv run --locked --managed-python python -m app.seed_development
+Pop-Location
+Remove-Item Env:LECTURER_AGENT_DEV_PASSWORD
 ```
 
-Choose a local password of 12–128 characters when prompted and sign in as `lecturer@example.test` at the frontend URL. For noninteractive setup, pass the password through the process-only `LECTURER_AGENT_DEV_PASSWORD` environment variable. Keep that value out of Git. Rerunning the seed preserves the existing password, course edits, and archive states.
+Choose a local password of 12–128 characters when prompted and sign in as `lecturer@example.test` at the frontend URL. For noninteractive setup, pass the password through the process-only `LECTURER_AGENT_DEV_PASSWORD` environment variable. Keep that value out of Git. Rerunning the seed preserves the existing password, course edits, and archive states. NET302 objectives are created only with a new course, so recreate the local database to pick up newly added demo objectives.
 
 Course Management persists courses, weekly topics, and learning objectives in SQLite. The demo login is for local development. Keep the application on loopback until deployment access controls and rate limits are configured. The local launcher disables raw access logging. Redact query strings at the production ingress to protect private searches.
+
+## Quick demo for judges
+
+After the one-time setup, `prepare-demo.ps1` builds two separate fictional demo databases under `.local/demo/` and starts the app on either one. It asks for a lecturer password and a student password. Sign in at http://127.0.0.1:5173 as `lecturer@example.test`, or as `maya.chen@example.test`, `idris.rahman@example.test` or `sofia.reyes@example.test`. Stop any app on ports 8000 and 5173 first.
+
+```powershell
+.\prepare-demo.ps1                 # build both databases once
+.\prepare-demo.ps1 -Start story    # synthetic Week 3/7/12 Learning Analytics story
+.\prepare-demo.ps1 -Start live     # clean course for the live student demo, with Ollama
+```
+
+**With Ollama:** install it, run `ollama pull qwen3:4b`, and start the Ollama app. The tutor and the Lecturer Agent then answer with the local model. On a CPU, a reply takes about 10 to 30 seconds.
+
+**Without Ollama:** everything except free-form AI replies still works: courses, missions, materials, practice quizzes, Learning Analytics and policies. The agents say "Ollama is offline. Start Ollama on this computer and try again." Subnet questions still get a correct answer computed with Python's `ipaddress` module, and a check question. For labelled demo replies instead, set `LECTURER_AGENT_AI_PROVIDER=mock` in `.env` before starting.
+
+See the [demo script](docs/demo-script.md) for the steps and tested sentences.
 
 ## Start both services on Windows
 
@@ -77,7 +103,7 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses course records and presents the evidence-based Teaching Decision Desk. Appearance preferences are stored per lecturer account. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing AI enforcement and live analytics remain later milestones.
+The lecturer overview uses course records and presents the evidence-based Teaching Decision Desk. Appearance preferences are stored per lecturer account. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. The student Personal Agent applies each course's Lecture Revision policy, and Learning Analytics shows class-level estimates from students who chose to share.
 
 ## Learning Materials
 
@@ -89,19 +115,23 @@ Set `LECTURER_AGENT_MATERIAL_MAX_UPLOAD_BYTES` to change the size limit and `LEC
 
 Open **Students** in the lecturer sidebar or use the **Students** tab on a course. Enroll an existing student by exact email. An enrollment can be removed and restored, with its history retained. Archived courses allow roster and profile reads. Restore the course to make changes.
 
-The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts and shows when authorized learning analytics are unavailable.
+The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts. A student profile links to Learning Missions for mission status and to Learning Analytics for class estimates, which never show a student's name.
+
+## Student Learning
+
+Use the shared sign-in with a student account. Active students go to `/student`, where they can review courses and shared materials, submit published missions, and practice with the labeled NET302 demo quiz. See the [Student Learning guide](docs/student-learning.md) for fictional sign-in setup, the browser checks, and the AI and analytics integration status.
 
 ## Learning Missions
 
 Open **Learning Missions** in the sidebar or from a course. Save a draft, then publish it explicitly once instructions and a deadline are set. The editor uses your browser’s time zone and stores deadlines in UTC. Archiving retains the mission. Restoring returns it to draft.
 
-The dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Student assignments, submissions, and grades are outside this release.
+The lecturer dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Publication delivers private assignments to enrolled students. Students can submit a written response from their workspace. A published mission shows each enrolled student's status, such as Completed. The lecturer mission API never returns a student's written response or a grade.
 
 ## Academic Policies
 
 Open **Academic Policies** or follow the link from a course, mission, or the Teaching Decision Desk. Select a course to view its eight activities. Save an activity’s assistance level and optional explanation and instructions after reviewing the change. Restoring defaults clears that course’s custom settings and records the restore time for affected activities.
 
-Official quizzes, midterms, and finals default to Disabled. A lecturer can confirm a custom configuration, and the MVP’s effective level stays Disabled for those assessments. Activities that need a course selection also resolve to Disabled until configured. The workspace stores and resolves policies for future integrations. Live AI enforcement is pending.
+Official quizzes, midterms, and finals default to Disabled. A lecturer can confirm a custom configuration, and the MVP’s effective level stays Disabled for those assessments. Activities that need a course selection also resolve to Disabled until configured. The student Personal Agent applies the Lecture Revision level: Full Assistance uses the local model, Guided Hints and Conceptual Guidance give a fixed prompt without the model, and Disabled turns the agent off. Levels for other activities are stored for later integrations.
 
 ## Teaching recommendations
 
@@ -114,6 +144,12 @@ Open **Lecturer Agent** and choose a course. Start a private conversation and as
 From the repository root in PowerShell, verify the local runtime with `ollama list` and `Invoke-RestMethod -NoProxy http://127.0.0.1:11434/api/version`. Start the Windows Ollama app or run `ollama serve` with `$env:OLLAMA_HOST = '127.0.0.1:11434'` if nothing is listening. Run `.\start-dev.ps1` after setting your provider. See [Windows setup and troubleshooting](docs/lecturer-agent.md#ollama-on-windows).
 
 See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration-contracts.md).
+
+## Learning Analytics
+
+Open **Learning Analytics** in the sidebar to replay estimated mastery at Week 3, 7 and 12, explore the knowledge map, approve a suggested intervention and see its impact. Load the labelled synthetic demo evidence from `backend` with `uv run --locked --managed-python python -m app.modules.analytics.seed --reset` after the development seed. See [Learning Analytics](docs/learning-analytics.md).
+
+For a full presentation, `prepare-demo.ps1` builds two separate fictional databases under `.local/demo/`: one with the synthetic Week 3/7/12 story, and one clean database for the live student demo. It never touches `.local/data` or `.env`. See the [demo script](docs/demo-script.md).
 
 ## Lecturer notifications and settings
 

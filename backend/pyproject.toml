@@ -19,6 +19,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8,<10",
+    "scikit-learn>=1.7,<2",
 ]
 
 [tool.pytest.ini_options]

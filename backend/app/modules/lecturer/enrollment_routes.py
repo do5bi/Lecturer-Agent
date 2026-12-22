@@ -7,6 +7,8 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.integrations.student_delivery import deliver_enrollment
+
 from app.api.auth import Lecturer, LecturerWrite
 from app.core.database import DbSession
 from app.core.identity import User, utc_now
@@ -144,6 +146,7 @@ def enroll_student(body: EnrollmentInput, db: DbSession, lecturer: LecturerWrite
         db.add(item)
         db.flush()
         db.add(event)
+        deliver_enrollment(db, item)
         result = enrollment_view(item, course, student)
         db.commit()
     except IntegrityError as exc:
@@ -181,6 +184,8 @@ def change_enrollment(enrollment_id: UUID, db: Session, lecturer_id: str, status
         item.updated_at = now
         item.removed_at = now if status == "removed" else None
         db.add(EnrollmentEvent(enrollment_id=item.id, occurred_at=now, action="removed" if status == "removed" else "restored"))
+        if status == "active":
+            deliver_enrollment(db, item)
     result = enrollment_view(item, locked_course, student)
     db.commit()
     return result

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import re
 from typing import Literal
@@ -23,6 +24,12 @@ def loopback_ollama_url(value: str) -> str:
     return f"http://{host}:{port}"
 
 
+def default_threads() -> int:
+    # Half the logical CPUs, from 4 to 8. On a 14-core laptop CPU, qwen3:4b
+    # generated about 8 tokens/s with 4 threads and about 9.7 tokens/s with 8.
+    return min(8, max(4, (os.cpu_count() or 8) // 2))
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="LECTURER_AGENT_",
@@ -34,21 +41,26 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./.local/data/lecturer-agent.sqlite3"
     session_cookie_secure: bool = False
     ai_provider: Literal["", "disabled", "mock", "ollama"] = "ollama"
+    student_agent_demo: bool = False
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:4b"
+    student_ollama_model: str | None = None
     ollama_timeout_seconds: float = Field(default=120, ge=1, le=300)
     ollama_connect_timeout_seconds: float = Field(default=3, ge=0.1, le=10)
-    ollama_threads: int = Field(default=4, ge=1, le=32)
-    ollama_keep_alive: str = Field(default="5m", pattern=r"^(0|[1-9][0-9]?[smh])$")
+    ollama_threads: int = Field(default_factory=default_threads, ge=1, le=32)
+    # Loading qwen3:4b from disk took about 10 s, so keep it loaded through a class session.
+    ollama_keep_alive: str = Field(default="30m", pattern=r"^(0|[1-9][0-9]?[smh])$")
 
     @field_validator("ollama_base_url")
     @classmethod
     def validate_ollama_url(cls, value: str) -> str:
         return loopback_ollama_url(value)
 
-    @field_validator("ollama_model")
+    @field_validator("ollama_model", "student_ollama_model")
     @classmethod
-    def validate_ollama_model(cls, value: str) -> str:
+    def validate_ollama_model(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,79}:[A-Za-z0-9][A-Za-z0-9._-]{0,39}", value)
                 or any(part in value.casefold() for part in (":cloud", "-cloud"))):
             raise ValueError("Choose an explicitly tagged, locally installed model.")

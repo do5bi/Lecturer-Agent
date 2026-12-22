@@ -229,3 +229,25 @@ def test_storage_refuses_paths_and_symlinks_outside_root(tmp_path):
         storage.path("../private.pdf")
     with pytest.raises(ValueError):
         LocalMaterialStorage.from_setting(Path("frontend/public"))
+
+
+def test_agent_use_is_a_separate_approval_that_a_new_file_or_course_resets(library):
+    client, csrf, course, _, _ = library
+    item = upload(client, csrf, course).json()
+    assert (item["student_visible"], item["agent_use"]) == (False, False)  # Both off by default.
+    path = f"{URL}/{item['id']}"
+    fields = {"title": (None, item["title"]), "course_id": (None, course["id"])}
+
+    shared = client.put(path, headers=csrf, files=fields | {"student_visible": (None, "true")}).json()
+    assert (shared["student_visible"], shared["agent_use"]) == (True, False)  # Sharing alone is not agent use.
+    approved = client.put(path, headers=csrf, files=fields | {"agent_use": (None, "true")}).json()
+    assert (approved["student_visible"], approved["agent_use"]) == (True, True)
+    assert client.get(path, headers=csrf).json()["agent_use"] is True
+
+    replaced = client.put(path, headers=csrf, files=fields | {"file": ("v2.pdf", pdf_bytes(), "application/pdf")})
+    assert replaced.status_code == 200 and (replaced.json()["student_visible"], replaced.json()["agent_use"]) == (False, False)
+
+    client.put(path, headers=csrf, files=fields | {"student_visible": (None, "true"), "agent_use": (None, "true")})
+    other = create_course(client, csrf, code="NET313")
+    moved = client.put(path, headers=csrf, files={"title": (None, item["title"]), "course_id": (None, other["id"])})
+    assert moved.status_code == 200 and moved.json()["agent_use"] is False

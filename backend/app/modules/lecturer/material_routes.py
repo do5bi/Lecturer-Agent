@@ -45,6 +45,8 @@ class MaterialInput(BaseModel):
     description: str = Field(default="", max_length=4000)
     course_id: UUID
     topic_id: UUID | None = None
+    student_visible: bool | None = None
+    agent_use: bool | None = None
 
 
 class MaterialView(BaseModel):
@@ -62,6 +64,8 @@ class MaterialView(BaseModel):
     mime_type: str
     size_bytes: int
     uploaded_at: datetime
+    student_visible: bool
+    agent_use: bool
 
 
 class MaterialLimits(BaseModel):
@@ -104,7 +108,7 @@ async def material_form(request: Request, _lecturer: LecturerWrite) -> AsyncIter
             yield chunk
 
     parser = MultiPartParser(
-        Headers({"content-type": content_type}), bounded_body(), max_files=1, max_fields=4, max_part_size=16 * 1024,
+        Headers({"content-type": content_type}), bounded_body(), max_files=1, max_fields=6, max_part_size=16 * 1024,
     )
     try:
         form = await parser.parse()
@@ -145,6 +149,8 @@ def material_request_schema(*, require_file: bool):
             "description": {"type": "string", "maxLength": 4000},
             "course_id": {"type": "string", "format": "uuid"},
             "topic_id": {"type": "string", "format": "uuid"},
+            "student_visible": {"type": "boolean"},
+            "agent_use": {"type": "boolean"},
             "file": {"type": "string", "format": "binary"},
         },
     }}}}}
@@ -174,6 +180,7 @@ def as_view(material: LearningMaterial, course: Course, topic: CourseTopic | Non
         topic_week=topic.week if topic else None, original_filename=material.original_filename,
         file_type=material.file_type, mime_type=material.mime_type, size_bytes=material.size_bytes,
         uploaded_at=material.uploaded_at.replace(tzinfo=UTC),
+        student_visible=material.student_visible, agent_use=material.agent_use,
     )
 
 
@@ -213,6 +220,15 @@ def save_material(
     topic = linked_topic(db, course, fields.topic_id, material.topic_id if material else None)
     if material is None:
         material = LearningMaterial(lecturer_id=lecturer_id)
+    if fields.student_visible is not None:
+        material.student_visible = fields.student_visible
+    elif material.course_id != course.id or form.file is not None:
+        material.student_visible = False
+    # Agent use needs its own approval, and a new file or course needs it again.
+    if fields.agent_use is not None:
+        material.agent_use = fields.agent_use
+    elif material.course_id != course.id or form.file is not None:
+        material.agent_use = False
     material.title = fields.title
     material.description = fields.description
     material.course_id = course.id
@@ -326,6 +342,10 @@ def file_chunks(file: BinaryIO) -> Iterator[bytes]:
 @router.get("/{material_id}/file", response_class=StreamingResponse)
 def material_file(db: DbSession, request: Request, lecturer: Lecturer, material_id: UUID, preview: bool = False):
     material, _, _ = get_owned(db, lecturer.user.id, material_id)
+    return stream_material(request, material, preview)
+
+
+def stream_material(request: Request, material: LearningMaterial, preview: bool):
     if preview and material.file_type != "pdf":
         raise HTTPException(415, "Preview is only available for PDF files. Download this file to open it.")
     try:

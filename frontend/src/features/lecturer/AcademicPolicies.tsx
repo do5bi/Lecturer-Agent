@@ -101,7 +101,7 @@ export function AcademicPolicies({ courses, loading, error, retry, csrf, selecte
     </WorkspaceLink>}
     <header className="policies-heading">
       <div><h1 id="workspace-title" tabIndex={-1} ref={headingRef}>{policy ? activityLabels[policy.activity] : 'Academic policies'}</h1>
-        <p>{policy ? courses.find(course => course.id === courseId)?.name : 'Set AI assistance levels for each course. AI enforcement is pending integration.'}</p></div>
+        <p>{policy ? courses.find(course => course.id === courseId)?.name : 'Set AI assistance levels for each course. The student Personal Agent applies the Lecture Revision level: Full Assistance uses the local model, Guided Hints and Conceptual Guidance give a fixed prompt without the model, and Disabled turns the agent off. Levels for other activities are saved but not yet applied by any agent.'}</p></div>
       {!policy && data && !archived && <button type="button" className="button secondary-button" onClick={() => setRestoring(true)}>
         <RotateCcw size={16} aria-hidden="true" /> Restore defaults
       </button>}

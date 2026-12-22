@@ -1,6 +1,6 @@
 import type { ComponentProps, MouseEvent } from 'react'
 import { useSyncExternalStore } from 'react'
-import { Bell, BookOpen, ClipboardList, FileText, LayoutGrid, Plus, Settings, ShieldCheck, Sparkles, Upload, Users, WandSparkles, type LucideIcon } from 'lucide-react'
+import { Activity, Bell, BookOpen, ClipboardList, FileText, LayoutGrid, Plus, Settings, ShieldCheck, Sparkles, Upload, Users, WandSparkles, type LucideIcon } from 'lucide-react'
 
 type Destination = {
   label: string
@@ -25,6 +25,7 @@ export const navigation: { label: string, items: Destination[] }[] = [
   { label: 'Intelligence', items: [
     { label: 'Lecturer Agent', href: '/lecturer/agent', icon: Sparkles, description: 'Ask course questions and trace answers to their sources.' },
     { label: 'AI Recommendations', href: '/lecturer/recommendations', icon: WandSparkles, description: 'Review course recommendations and their supporting evidence.' },
+    { label: 'Learning Analytics', href: '/lecturer/analytics', icon: Activity, description: 'Monitor estimated mastery, root causes, and intervention impact.' },
   ] },
 ]
 
@@ -34,7 +35,7 @@ const topbarDestinations: Destination[] = [
 ]
 
 const coursePaths = new Set([overviewPath, '/lecturer/recommendations', '/lecturer/agent',
-  '/lecturer/policies', '/lecturer/materials', '/lecturer/students', '/lecturer/missions'])
+  '/lecturer/policies', '/lecturer/materials', '/lecturer/students', '/lecturer/missions', '/lecturer/analytics'])
 
 export const isCoursePath = (path: string) => coursePaths.has(path)
 

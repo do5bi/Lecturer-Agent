@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.identity import new_id, utc_now
 from app.integrations.lecturer_agent import LecturerAgentProvider, LecturerAgentReply, LecturerAgentRequest, ProviderStatus
 from app.integrations.ollama import OllamaFailure, OllamaLecturerAgentProvider
+from app.modules.ai_agent.subnet_facts import check_reply, subnet_facts
 from app.modules.lecturer.agent_models import AgentConversation, AgentTurn, MaterialTextIndex
 from app.modules.lecturer.agent_retrieval import course_evidence, get_documents, terms
 from app.modules.lecturer.agent_schemas import (
@@ -96,6 +97,20 @@ def ipv4_example(question: str) -> dict | None:
             "broadcast_address": str(network.broadcast_address), "prefix_length": network.prefixlen}
 
 
+# The same deterministic subnet check the student agent uses. The model gets the values, and a reply
+# that contradicts them is retried once, then replaced by the computed values.
+FACTS_NOTE = (" computed_facts in the context were calculated by the server with Python's ipaddress module. When you "
+              "state a subnet mask, network, broadcast, block size or host count for those inputs, copy it exactly "
+              "from computed_facts. Never calculate such a value yourself.")
+FACTS_RETRY = " Your previous draft stated a subnet value that contradicts computed_facts. Copy every such number from them."
+
+
+def computed_answer(evidence, limits, facts) -> AgentAnswer:
+    return AgentAnswer(mode="evidence", message="The model's reply contradicted the computed subnet values, so it is "
+                       "not shown. Computed with Python's ipaddress module: " + facts.fallback(),
+                       evidence=evidence, limitations=limits, insufficient_evidence=True)
+
+
 def answer_question(provider, course_id, question, history, evidence, limits, disconnected,
                     *, extra_instruction="", required_citations: tuple[str, ...] = ()):
     if provider is None:
@@ -138,6 +153,10 @@ def answer_question(provider, course_id, question, history, evidence, limits, di
     if example is not None:
         context["calculated_example"] = example
     instruction = INSTRUCTIONS + extra_instruction
+    facts = subnet_facts(question, previous=history[-1]["question"] if history else None)
+    if facts:
+        context["computed_facts"] = list(facts.lines())
+        instruction += FACTS_NOTE
     if weekly_objectives:
         instruction += (" For this question, open by explicitly saying that this course has no separately recorded weekly objectives. "
                         "Use the weekly topic as the basis for a suggested objective and make its status clear.")
@@ -147,18 +166,36 @@ def answer_question(provider, course_id, question, history, evidence, limits, di
     strict_week = bool(weekly_topic_ids) and isinstance(provider, OllamaLecturerAgentProvider)
     approved_ids = required_citations or (weekly_topic_ids if strict_week else tuple(item["id"] for item in sources))
     require_citation = strict_week or bool(required_citations)
-    try:
-        reply = from_thread.run(generate, provider, LecturerAgentRequest(
-            course_id=course_id, message=question, system_instruction=instruction, allowed_citation_ids=approved_ids,
-            require_course_citation=require_citation,
-            context_json=json.dumps(context, ensure_ascii=False),
-        ), disconnected)
+    request = LecturerAgentRequest(
+        course_id=course_id, message=question, system_instruction=instruction, allowed_citation_ids=approved_ids,
+        require_course_citation=require_citation,
+        context_json=json.dumps(context, ensure_ascii=False),
+    )
+
+    def ask(item: LecturerAgentRequest):
+        reply = from_thread.run(generate, provider, item, disconnected)
         if reply.provenance != ("demo" if provider.mode == "demo" else "provider_output"):
             raise ValueError("Invalid response provenance")
         citations = list(dict.fromkeys(reply.evidence_refs))
         if not set(citations) <= set(approved_ids) or (not citations and (
                 require_citation or (reply.provenance == "provider_output" and not reply.insufficient_evidence))):
             raise ValueError("Unverified response citations")
+        return reply, citations
+
+    try:
+        reply, citations = ask(request)
+        # Only a contradiction counts: a lecturer answer may rightly leave the values out.
+        if facts and check_reply(reply.message, facts, require_value=False):
+            try:
+                reply, citations = ask(request.model_copy(update={"system_instruction": instruction + FACTS_RETRY}))
+            except HTTPException as error:
+                if error.status_code == 499:
+                    raise
+                reply = None
+            except Exception:
+                reply = None
+            if reply is None or check_reply(reply.message, facts, require_value=False):
+                return computed_answer(evidence, limits, facts)
     except HTTPException as error:
         if error.status_code == 499:
             raise

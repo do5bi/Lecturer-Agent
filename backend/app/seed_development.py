@@ -9,6 +9,7 @@ from app.api.auth import passwords
 from app.core.config import Settings
 from app.core.database import build_engine
 from app.core.identity import User
+from app.integrations.student_delivery import deliver_enrollment
 from app.modules.lecturer.course_models import Course, CourseTopic, LearningObjective
 from app.modules.lecturer.enrollment_models import CourseEnrollment, new_enrollment
 
@@ -28,6 +29,8 @@ OBJECTIVES = (
     "Calculate IPv4 network addresses, broadcast addresses, and usable host ranges.",
     "Select a prefix length that supports a given number of hosts.",
     "Explain how subnetting supports design and routing decisions.",
+    "Convert IPv4 octets between binary and decimal notation and apply a bitwise AND to an address and mask.",
+    "Identify the network and host portions of an IPv4 address and distinguish private from public ranges.",
 )
 
 
@@ -55,6 +58,7 @@ def seed_students(db: Session, course: Course) -> None:
             db.add(enrollment)
             db.flush()
             db.add(event)
+            deliver_enrollment(db, enrollment)
 
 
 def seed(db: Session) -> None:

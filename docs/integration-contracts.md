@@ -165,6 +165,10 @@ Module 1 owns lecturer recommendation identities, review transitions, and their 
 
 The private lecturer workspace API provides an account-scoped inbox and workspace preferences, using existing identity and course ownership. It evaluates deterministic course events independently of AI. See the [event catalog, settings, and endpoints](lecturer-workspace.md).
 
+## Implemented Personal Student Agent
+
+Module 3 exposes course-scoped provisioning, conversations, citations, memory controls, and practice plans under `/api/v1/student/courses/{course_id}/agent`. See [Student Agent integration](student-agent.md) for the browser API, trusted activity and material adapters, verified attempt intake, consent-filtered insight and analytics projections, and the fictional end-to-end fixture.
+
 ## Team decisions pending
 
 Agree on shared identity and service credentials, course and student identifier ownership, the exact error and event envelopes, pagination, migration stewardship, frontend route ownership, and evidence disclosure thresholds. Confirm the first deployment environment and decide when to introduce a live provider.

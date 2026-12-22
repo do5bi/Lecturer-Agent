@@ -4,7 +4,8 @@ import { ConfirmCourseAction, coursePath, Field } from './CourseForms'
 import { useResource, type Course } from './courseApi'
 import type { MissionCourseProps } from './MissionEditor'
 import { changeMission, missionCreatePath, missionLabels, missionPath, missionStatuses, missionsFor, missionsPath,
-  type MissionAction, type MissionDetail, type MissionStatus, type MissionSummary } from './missionApi'
+  studentMissionLabels, type MissionAction, type MissionDetail, type MissionProgress, type MissionStatus,
+  type MissionSummary } from './missionApi'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
 import { policiesFor } from './policyApi'
@@ -19,6 +20,30 @@ const lifecycle = {
 
 export function MissionTime({ value }: { value: string }) {
   return <time dateTime={value}>{dateFormat.format(new Date(value))}</time>
+}
+
+// Status per enrolled student for the current publication. The lecturer sees the status, never the submission text.
+function StudentProgress({ id, revision }: { id: string; revision: string }) {
+  const [retry, setRetry] = useState(0)
+  const resource = useResource<MissionProgress>(`/missions/${id}/progress?r=${encodeURIComponent(revision)}`, retry)
+  const data = resource.state === 'ready' ? resource.data : null
+  return <section className="mission-detail-copy mission-progress" aria-labelledby="mission-progress-title">
+    <h2 id="mission-progress-title">Student progress</h2>
+    {resource.state === 'loading' && <p role="status">Loading student progress…</p>}
+    {resource.state === 'error' && <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button"
+      onClick={() => setRetry(value => value + 1)}>Try again</button></p>}
+    {data && !data.students.length && <p>No enrolled students have this mission yet.</p>}
+    {data && !!data.students.length && <>
+      <p role="status">{data.counts.completed} of {data.students.length} completed · {data.counts.in_progress} in progress · {data.counts.assigned} not started
+        {data.counts.cancelled ? ` · ${data.counts.cancelled} cancelled` : ''}</p>
+      <table>
+        <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Last change</th></tr></thead>
+        <tbody>{data.students.map((row, index) => <tr key={row.student + index}>
+          <td><bdi>{row.student}</bdi></td><td>{studentMissionLabels[row.status]}</td><td><MissionTime value={row.updated_at} /></td>
+        </tr>)}</tbody>
+      </table>
+    </>}
+  </section>
 }
 
 export function MissionBadge({ status }: { status: MissionStatus }) {
@@ -131,6 +156,7 @@ export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
       <section className="mission-detail-copy"><h2>Learning objectives</h2>
         {mission.objectives.length ? <ul>{mission.objectives.map(item => <li key={item.id}>{item.text}{item.archived_at ? ' (archived)' : ''}</li>)}</ul> : <p>No linked objectives.</p>}
       </section>
+      {mission.status !== 'draft' && <StudentProgress id={id} revision={mission.status + ':' + (mission.published_at ?? '')} />}
     </>}
     {action && <ConfirmCourseAction title={lifecycle[action].label + '?'} label={lifecycle[action].label}
       description={lifecycle[action].description} close={() => setAction(null)} operation={async () => {

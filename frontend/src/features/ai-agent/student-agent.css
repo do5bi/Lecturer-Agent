@@ -1,0 +1,82 @@
+.student-agent-page {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.student-agent {
+  display: grid;
+  gap: 1rem;
+}
+
+.student-agent-grid {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+  gap: 1rem;
+}
+
+.student-agent-panel {
+  border: 1px solid currentColor;
+  border-radius: .75rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.student-agent-panel h2 {
+  font-size: 1.2rem;
+  margin-bottom: .65rem;
+}
+
+.student-agent-panel form, form.student-agent-panel {
+  display: grid;
+  gap: .75rem;
+}
+
+.student-agent-panel label {
+  display: block;
+}
+
+.student-agent-panel textarea, .student-agent-panel input:not([type="checkbox"]), .student-agent-panel select {
+  display: block;
+  width: 100%;
+  margin-top: .25rem;
+  padding: .5rem;
+  border: 1px solid currentColor;
+  border-radius: .25rem;
+}
+
+.student-agent-panel textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.student-agent-page button, .student-agent button {
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  padding: .3rem .65rem;
+}
+
+.student-agent button:disabled, .student-agent-page button:disabled {
+  opacity: .55;
+}
+
+.student-agent button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.student-agent-panel li, .student-agent-panel article {
+  margin-block: .65rem;
+}
+
+.student-agent-panel article {
+  border-block-start: 1px solid currentColor;
+  padding-top: .5rem;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 44rem) {
+  .student-agent-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
