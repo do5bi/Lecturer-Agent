@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { errorMessage } from '../../app/api'
 import { WorkspaceLink } from '../lecturer/routes'
-import { coursePath, formatDate, type CourseDetail } from './api'
-import { studentAgentApi, type Conversation, type Memory, type Plan, type Preferences, type AgentApi, type Status, type Turn } from '../ai-agent/agentApi'
+import { coursePath, formatDate, writeStudent, type CourseDetail } from './api'
+import { studentAgentApi, type CheckQuestion, type Conversation, type Memory, type Plan, type Preferences, type AgentApi, type Status, type Turn } from '../ai-agent/agentApi'
 import { Panel } from './StudentPages'
 
 const suggestions = ['Explain the main idea using an example.', 'Ask me a question to check my understanding.',
@@ -29,7 +29,40 @@ function ActionState({ busy, error }: { busy: boolean; error: string }) {
   return <>{busy && <p role="status">Working…</p>}{error && <p role="alert" className="course-error">{error}</p>}</>
 }
 
-function Chat({ api, contextId, title }: { api: AgentApi; contextId: string; title: string }) {
+type CheckResult = { question_id: string; selected: number; correct: number; is_correct: boolean; explanation: string; recorded: boolean }
+type AnswerCheck = (questionId: string, selected: number) => Promise<CheckResult>
+
+// One practice question offered after a chat message. Only the graded answer is saved, never the chat text.
+function CheckCard({ check, answerCheck }: { check: CheckQuestion; answerCheck: AnswerCheck }) {
+  const [choice, setChoice] = useState<number>()
+  const [result, setResult] = useState<CheckResult>()
+  const action = useAction()
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (choice === undefined || result) return
+    void action.run(async () => setResult(await answerCheck(check.question_id, choice)))
+  }
+  return <section className="student-check" aria-label="Check question">
+    <strong>Let’s check this with a quick question</strong> <span className="pill tone-watch">Demo practice</span>
+    <form onSubmit={submit}>
+      <fieldset className="student-question" disabled={action.busy || !!result}>
+        <legend>{check.prompt}</legend>
+        {check.options.map((option, index) => <label key={option}>
+          <input type="radio" name={'check-' + check.question_id} value={index} checked={choice === index}
+            onChange={() => setChoice(index)} /> {option}
+        </label>)}
+      </fieldset>
+      {!result && <button className="button secondary-button" disabled={action.busy || choice === undefined}>Check my answer</button>}
+    </form>
+    <ActionState {...action} />
+    {result && <div role="status">
+      <p><strong>{result.is_correct ? 'Correct.' : `Not quite. The answer is ${check.options[result.correct]}.`}</strong> {result.explanation}</p>
+      <p>{result.recorded ? 'Your answer was saved to your learning record.' : 'Your answer was not saved, because learning memory is off.'}</p>
+    </div>}
+  </section>
+}
+
+function Chat({ api, contextId, title, answerCheck }: { api: AgentApi; contextId: string; title: string; answerCheck: AnswerCheck }) {
   const [history, setHistory] = useState<Conversation[]>([])
   const [more, setMore] = useState<string | null>(null)
   const [selected, setSelected] = useState<Conversation>()
@@ -140,6 +173,7 @@ function Chat({ api, contextId, title }: { api: AgentApi; contextId: string; tit
               {excerpt?.key === key && <p className="student-copy">{excerpt.text}</p>}
             </div>
           })}
+          {turn.check && <CheckCard key={turn.check.question_id} check={turn.check} answerCheck={answerCheck} />}
           </div>
         </li>)}</ol>
         {!turns.length && <div className="student-actions">{suggestions.map(item => <button key={item} className="button secondary-button"
@@ -253,6 +287,9 @@ function PrivacyView({ api }: { api: AgentApi }) {
 
 export function StudentAgent({ course, csrf, view }: { course: CourseDetail; csrf: string; view: 'agent' | 'plan' | 'privacy' }) {
   const api = useMemo(() => studentAgentApi(course.id, csrf), [course.id, csrf])
+  const answerCheck = useMemo<AnswerCheck>(() => (questionId, selected) => writeStudent<CheckResult>(
+    coursePath(course.id) + '/practice/checks', csrf, 'POST',
+    { attempt_id: crypto.randomUUID(), question_id: questionId, selected }), [course.id, csrf])
   const [state, setState] = useState<Status['state']>()
   const [contextId, setContextId] = useState(course.topics[0]?.id ?? '')
   const [loadError, setLoadError] = useState('')
@@ -290,6 +327,6 @@ export function StudentAgent({ course, csrf, view }: { course: CourseDetail; csr
         {course.topics.map(topic => <option key={topic.id} value={topic.id}>Week {topic.week} · {topic.title}</option>)}
       </select></label> : <p>No lecture revision activity is available for AI assistance.</p>}
     {selected && (view === 'plan' ? <PlanView key={contextId} api={api} contextId={contextId} course={course} />
-      : <Chat key={contextId} api={api} contextId={contextId} title={selected.title} />)}
+      : <Chat key={contextId} api={api} contextId={contextId} title={selected.title} answerCheck={answerCheck} />)}
   </div>
 }

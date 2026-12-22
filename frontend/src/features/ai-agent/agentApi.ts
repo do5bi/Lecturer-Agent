@@ -8,7 +8,10 @@ export type Turn = {
   reply: { answer: string; provenance: string; insufficient_evidence: boolean } | null
   knowledge_basis: "course_sources" | "general_knowledge" | "mixed" | "guidance" | null
   citations: { id: string; title: string; location: string | null }[]
+  // A practice question offered after this message only. It is never stored with the turn.
+  check?: CheckQuestion | null
 }
+export type CheckQuestion = { question_id: string; prompt: string; options: string[] }
 export type Preferences = {
   study_style: 'examples' | 'concise' | 'step_by_step' | null
   collect_memory: boolean
