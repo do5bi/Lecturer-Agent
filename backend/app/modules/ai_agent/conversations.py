@@ -17,7 +17,7 @@ from app.modules.ai_agent.provider import (
 from app.modules.ai_agent.retrieval import retrieve, sources_current
 from app.modules.ai_agent.schemas import MessageInput, TurnView
 from app.modules.ai_agent.service import active_agent
-from app.modules.ai_agent.subnet_facts import subnet_facts
+from app.modules.ai_agent.subnet_facts import check_reply, subnet_facts
 from app.modules.lecturer.policy_schemas import Assistance
 
 
@@ -128,6 +128,14 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             # OllamaFailure messages are fixed, user-safe texts, such as "Ollama is offline. Start Ollama…".
             detail = str(exc) if isinstance(exc, OllamaFailure) else "The student AI provider could not return a validated answer."
             raise HTTPException(code, detail) from None
+        if facts and check_reply(reply.answer, facts):
+            # Retry once with a correction. A second contradiction, or a failed retry, gets the computed answer.
+            try:
+                reply = from_thread.run(generate, provider, prompt.model_copy(update={"fact_retry": True}), timeout)
+            except (OllamaFailure, TimeoutError, ValidationError):
+                reply = None
+            if reply is None or check_reply(reply.answer, facts):
+                reply = StudentReply(answer=facts.fallback(), insufficient_evidence=True, provenance="deterministic")
         if INLINE_CITATION.search(reply.answer) or not set(reply.citation_ids) <= {item.evidence.id for item in sources}:
             raise HTTPException(503, "The student AI provider returned unverified citations.")
         if official_details(reply.answer):

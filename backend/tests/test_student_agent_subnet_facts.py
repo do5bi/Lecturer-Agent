@@ -1,4 +1,4 @@
-"""Module 3: the tutor chat gives the model computed subnet facts. Fictional data only."""
+"""Module 3: the tutor chat uses computed subnet facts and never shows a wrong mask. Fictional data only."""
 
 import json
 from uuid import uuid4
@@ -86,11 +86,40 @@ def test_a_correct_reply_is_shown_and_the_prompt_carries_the_computed_facts(chat
     assert any("255.255.255.27 is not a valid subnet mask" in fact for fact in prompt.computed_facts)
 
 
+def test_a_wrong_mask_gets_one_retry(chat):
+    provider = Scripted("Not quite. A /27 mask is 255.255.255.192.", "A /27 mask is 255.255.255.224.")
+    turn = chat(provider)(QUESTION)
+    assert turn["reply"]["answer"] == "A /27 mask is 255.255.255.224."
+    assert [prompt.fact_retry for prompt in provider.prompts] == [False, True]
+
+
+@pytest.mark.parametrize("second", ["A /27 gives 32 hosts and the mask 255.255.255.192.",
+                                    OllamaFailure("timeout")])
+def test_a_second_wrong_or_failed_reply_falls_back_to_the_computed_answer(chat, second):
+    provider = Scripted("Not quite. A /27 mask is 255.255.255.192.", second)
+    turn = chat(provider)(QUESTION)
+    answer = turn["reply"]["answer"]
+    assert answer.startswith("No. A /27 mask is 255.255.255.224, not 255.255.255.27.")
+    assert "30 usable host addresses" in answer and "255.255.255.192" not in answer
+    assert turn["reply"]["provenance"] == "deterministic" and turn["knowledge_basis"] == "guidance"
+    assert len(provider.prompts) == 2
+
+
 def test_messages_without_subnet_values_are_not_checked(chat):
     provider = Scripted("Routing chooses a path by matching the longest prefix.")
     turn = chat(provider)("How does routing work?")
     assert turn["reply"]["provenance"] == "provider_output"
     assert provider.prompts[0].computed_facts == ()
+
+
+def test_a_follow_up_uses_the_facts_from_the_previous_student_message(chat):
+    provider = Scripted("A /27 mask is 255.255.255.224.", "It has 32 usable hosts.", "It has 62 usable hosts.")
+    send = chat(provider)
+    send(QUESTION)
+    turn = send("How many usable hosts does that give?")
+    assert any("/27:" in fact for fact in provider.prompts[1].computed_facts)
+    # Both drafts were wrong, so the student sees only computed values.
+    assert turn["reply"]["provenance"] == "deterministic" and "30 usable host addresses" in turn["reply"]["answer"]
 
 
 def test_ollama_wire_puts_facts_in_the_system_message_and_student_text_in_the_user_message():
