@@ -91,11 +91,15 @@ Open **Students** in the lecturer sidebar or use the **Students** tab on a cours
 
 The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts and shows when authorized learning analytics are unavailable.
 
+## Student Learning
+
+Use the shared sign-in with a student account. Active students go to `/student`, where they can review courses and shared materials, submit published missions, and practice with the labeled NET302 demo quiz. See the [Student Learning guide](docs/student-learning.md) for fictional sign-in setup, the browser checks, and the AI and analytics integration status.
+
 ## Learning Missions
 
 Open **Learning Missions** in the sidebar or from a course. Save a draft, then publish it explicitly once instructions and a deadline are set. The editor uses your browser’s time zone and stores deadlines in UTC. Archiving retains the mission. Restoring returns it to draft.
 
-The dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Student assignments, submissions, and grades are outside this release.
+The lecturer dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Publication delivers private assignments to enrolled students. Students can submit a written response from their workspace. The lecturer mission API continues to manage the source mission and does not return student submissions or grades.
 
 ## Academic Policies
 

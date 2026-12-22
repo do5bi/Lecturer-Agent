@@ -9,6 +9,7 @@ from app.api.auth import passwords
 from app.core.config import Settings
 from app.core.database import build_engine
 from app.core.identity import User
+from app.integrations.student_delivery import deliver_enrollment
 from app.modules.lecturer.course_models import Course, CourseTopic, LearningObjective
 from app.modules.lecturer.enrollment_models import CourseEnrollment, new_enrollment
 
@@ -55,6 +56,7 @@ def seed_students(db: Session, course: Course) -> None:
             db.add(enrollment)
             db.flush()
             db.add(event)
+            deliver_enrollment(db, enrollment)
 
 
 def seed(db: Session) -> None:

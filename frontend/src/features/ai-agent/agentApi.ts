@@ -45,11 +45,11 @@ export function studentAgentApi(courseId: string, csrf: string) {
     citation: (conversation: string, turn: number, source: string) =>
       read<{ excerpt: string }>(`/conversations/${conversation}/turns/${turn}/citations/${encodeURIComponent(source)}`),
     remove: (id: string) => write<void>(`/conversations/${id}`, 'DELETE'),
-    preferences: () => read<Preferences>('/preferences'),
+    preferences: (signal?: AbortSignal) => read<Preferences>('/preferences', signal),
     savePreferences: (value: Preferences) => write<Preferences>('/preferences', 'PUT', value),
-    memory: (before?: number) => read<Memory>(`/memory${before ? `?before=${before}` : ''}`),
+    memory: (before?: number, signal?: AbortSignal) => read<Memory>(`/memory${before ? `?before=${before}` : ''}`, signal),
     erase: (id: number) => write<void>(`/memory/${id}`, 'DELETE'),
-    plans: (contextId: string | null) => read<Plan[]>(`/plans${contextId ? `?context_id=${contextId}` : ''}`),
+    plans: (contextId: string | null, signal?: AbortSignal) => read<Plan[]>(`/plans${contextId ? `?context_id=${contextId}` : ''}`, signal),
     plan: (contextId: string | null) => write<Plan>('/plans', 'POST', { context_id: contextId }),
   }
 }
