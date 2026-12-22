@@ -307,6 +307,28 @@ def subnet_facts(message: str, previous: str | None = None) -> SubnetFacts:
     return SubnetFacts(unique, frozenset(quoted), claim, current)
 
 
+
+# Values already mentioned ---------------------------------------------------
+
+VALUE = re.compile(r"/\s?(\d{1,2})(?!\d)|(?<![\w./])(\d+(?:\.\d+)*)(?!\w)")
+PREFIX_WORDS = re.compile(r"\bprefix(?:\s+length)?(?:\s+of)?\s+(\d{1,2})\b|\b(\d{1,2})[-\s]bit\b", re.I)
+
+
+def mentioned_values(*texts: str | None) -> frozenset[str]:
+    """Prefixes (as "/27"), addresses, masks and plain numbers that appear in these texts.
+
+    Only these numeric values leave the chat, for example to pick a check question
+    that does not repeat what the conversation already said. No words are kept.
+    """
+    found: set[str] = set()
+    for text in filter(None, texts):
+        for match in VALUE.finditer(text):
+            found.add(f"/{int(match[1])}" if match[1] else match[2])
+        for match in PREFIX_WORDS.finditer(text):
+            found.add(f"/{int(match[1] or match[2])}")
+    return frozenset(found)
+
+
 # Reply checking -------------------------------------------------------------
 
 COUNT = re.compile(

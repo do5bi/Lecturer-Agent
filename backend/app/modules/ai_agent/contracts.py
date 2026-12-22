@@ -34,8 +34,11 @@ class CheckQuestion:
 
 
 # Return an unanswered practice question whose wrong options test this misconception code,
-# or None. The caller grades nothing: the practice service owns the answer key.
-CheckQuestionPicker = Callable[[Session, CourseEnrollment, str], CheckQuestion | None]
+# or None. The last argument holds the numeric values (prefixes, addresses, masks, numbers)
+# that the conversation and the reply already mentioned, never chat text: skip any question
+# whose answer or whose prefix or address is among them. The caller grades nothing: the
+# practice service owns the answer key.
+CheckQuestionPicker = Callable[[Session, CourseEnrollment, str, frozenset[str]], CheckQuestion | None]
 
 
 @dataclass(frozen=True)

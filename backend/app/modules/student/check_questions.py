@@ -2,7 +2,8 @@
 
 Module 3 asks for a question through StudentAgentContracts.check_question after its classifier
 suspects a misconception in a chat message. Only the graded answer becomes evidence, through
-record_evidence, exactly like a practice quiz answer. The chat text and the suspicion are never sent here.
+record_evidence, exactly like a practice quiz answer. The chat text and the suspicion are never sent here:
+only the code and the numeric values the conversation already mentioned, so the check never repeats them.
 """
 from datetime import datetime
 
@@ -13,14 +14,28 @@ from sqlalchemy.orm import Session
 from app.modules.ai_agent.contracts import CheckQuestion
 from app.modules.ai_agent.learning import answered_question_ids
 from app.modules.ai_agent.service import find_agent
+from app.modules.ai_agent.subnet_facts import mentioned_values
 from app.modules.lecturer.enrollment_models import CourseEnrollment
 from app.modules.student.models import PracticeAttempt
-from app.modules.student.practice import QUIZZES, Item, catalog, record_evidence
+from app.modules.student.practice import CHECK_BANK_ID, CHECK_ITEMS, QUIZZES, Item, catalog, record_evidence
 
 
 def question_bank() -> list[tuple[str, Item]]:
-    """Every practice question with its stable ID, in quiz order."""
-    return [(f"{quiz_id}:{item.question.id}", item) for quiz_id, (_, items) in QUIZZES.items() for item in items]
+    """Every practice question with its stable ID: the quizzes in order, then the check-only bank."""
+    quizzes = [(f"{quiz_id}:{item.question.id}", item) for quiz_id, (_, items) in QUIZZES.items() for item in items]
+    return quizzes + [(f"{CHECK_BANK_ID}:{item.question.id}", item) for item in CHECK_ITEMS]
+
+
+def repeats_conversation(item: Item, mentioned: frozenset[str]) -> bool:
+    """True when the conversation already gave this question's answer, or named its prefix, address or value."""
+    answer = mentioned_values(item.question.options[item.correct])
+    if answer and answer <= mentioned:
+        return True
+    # Prefixes, dotted addresses or masks, and binary octets in the prompt. Plain numbers such as
+    # "50 hosts" are left out, because they also appear in unrelated sentences.
+    specific = {value for value in mentioned_values(item.question.prompt)
+                if value.startswith("/") or value.count(".") == 3 or (len(value) == 8 and set(value) <= {"0", "1"})}
+    return bool(specific & mentioned)
 
 
 def answered(db: Session, enrollment: CourseEnrollment) -> set[str]:
@@ -34,13 +49,14 @@ def answered(db: Session, enrollment: CourseEnrollment) -> set[str]:
     return done
 
 
-def pick_check_question(db: Session, enrollment: CourseEnrollment, code: str) -> CheckQuestion | None:
-    """The first practice question the student has not answered whose wrong options test this code."""
+def pick_check_question(db: Session, enrollment: CourseEnrollment, code: str,
+                        mentioned: frozenset[str] = frozenset()) -> CheckQuestion | None:
+    """The first unanswered question whose wrong options test this code and that does not repeat the chat."""
     if not catalog(enrollment.course_id):
         return None
     done = answered(db, enrollment)
     for question_id, item in question_bank():
-        if code in item.misconceptions.values() and question_id not in done:
+        if code in item.misconceptions.values() and question_id not in done and not repeats_conversation(item, mentioned):
             return CheckQuestion(question_id=question_id, prompt=item.question.prompt, options=item.question.options)
     return None
 

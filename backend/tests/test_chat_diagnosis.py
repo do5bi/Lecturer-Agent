@@ -13,12 +13,15 @@ from sqlalchemy.orm import Session
 from app.core.identity import User
 from app.main import create_app
 from app.modules.ai_agent.contracts import CheckQuestion, StudentAgentContracts
-from app.modules.ai_agent.conversations import check_question
+from app.modules.ai_agent.conversations import check_question, suspected_code
 from app.modules.ai_agent.models import Observation
 from app.modules.analytics.seed import ensure_graph
+from app.modules.ai_agent.subnet_facts import mentioned_values
 from app.modules.lecturer.course_models import CourseTopic
+from app.modules.lecturer.enrollment_models import CourseEnrollment
 from app.modules.lecturer.policy_schemas import Activity
-from app.modules.student.practice import QUIZ_3_ID
+from app.modules.student.check_questions import pick_check_question
+from app.modules.student.practice import CHECK_BANK_ID, QUIZ_3_ID
 from app.seed_development import DEMO_COURSE_ID, DEV_EMAIL, seed
 from test_courses import PASSWORD, login, store, test_hash  # noqa: F401  (pytest fixtures)
 
@@ -71,9 +74,11 @@ def test_a_confident_suspicion_offers_a_check_question_without_its_answer_key(ap
     headers, url, send = start_chat(client, MAYA, topic)
     turn = send(WRONG_MASK)
     check = turn["check"]
-    assert check == {"question_id": f"{QUIZ_3_ID}:mask-27",
-                     "prompt": "What is the dotted-decimal subnet mask for a /27 prefix?",
-                     "options": ["255.255.255.224", "255.255.255.27", "255.255.255.240", "255.255.255.192"]}
+    # The reply already gives the /27 mask, so the check asks about a different mask.
+    assert "255.255.255.224" in turn["reply"]["answer"]
+    assert check == {"question_id": f"{QUIZ_3_ID}:mask-to-prefix",
+                     "prompt": "Which prefix length matches the mask 255.255.248.0?",
+                     "options": ["/21", "/22", "/20", "/24"]}
     # The suspicion is not stored: reopening the conversation shows no check question.
     assert all(item["check"] is None for item in client.get(url, headers=headers).json()["items"])
     # A chat message alone is never evidence.
@@ -104,7 +109,7 @@ def test_a_wrong_check_answer_is_recorded_from_the_answer_key_and_reaches_learni
     with Session(engine) as db:
         rows = db.scalars(select(Observation)).all()
     assert {(row.question_id, row.outcome, row.misconception_code, row.activity_source) for row in rows} == {
-        (f"{QUIZ_3_ID}:mask-27", "incorrect", "prefix_to_mask_conversion", "practice")}
+        (f"{QUIZ_3_ID}:mask-to-prefix", "incorrect", "prefix_to_mask_conversion", "practice")}
     assert len(rows) == 2
 
     lecturer = login(client, DEV_EMAIL)
@@ -151,5 +156,48 @@ def test_a_check_answer_is_graded_once(app_client):
 def test_restricted_activities_never_get_a_check_question(activity):
     offered = CheckQuestion("q", "prompt", ("a", "b"))
     contracts = StudentAgentContracts(check_question=lambda *_: offered)
-    assert check_question(None, contracts, None, activity, WRONG_MASK) is None
-    assert check_question(None, contracts, None, Activity.LECTURE_REVISION, WRONG_MASK) is not None
+    assert suspected_code(contracts, activity, WRONG_MASK) is None
+    code = suspected_code(contracts, Activity.LECTURE_REVISION, WRONG_MASK)
+    assert code == "prefix_to_mask_conversion"
+    assert check_question(None, contracts, None, code) is not None
+    assert check_question(None, contracts, None, None) is None
+
+
+def test_mentioned_values_keep_only_numbers_prefixes_and_addresses():
+    values = mentioned_values("I think a /27 mask is 255.255.255.27. Is that right?",
+                              "192.168.1.130/25 has a prefix length of 26 and a 20-bit mask, 30 hosts.")
+    assert values == {"/27", "255.255.255.27", "192.168.1.130", "/25", "/26", "26", "/20", "20", "30"}
+    assert mentioned_values("Thanks!", None) == frozenset()
+
+
+def test_the_check_skips_answers_prefixes_and_addresses_the_conversation_mentioned(app_client):
+    _, engine, _ = app_client
+    code = "prefix_to_mask_conversion"
+    with Session(engine) as db:
+        maya = db.scalar(select(User.id).where(User.email == MAYA))
+        enrollment = db.scalar(select(CourseEnrollment).where(CourseEnrollment.student_id == maya,
+                                                              CourseEnrollment.course_id == DEMO_COURSE_ID))
+
+        def pick(*texts):
+            question = pick_check_question(db, enrollment, code, mentioned_values(*texts))
+            return question and question.question_id.split(":", 1)[1]
+        assert pick() == "mask-27"
+        assert pick(WRONG_MASK) == "mask-to-prefix"  # The /27 prefix was mentioned.
+        assert pick("The /27 mask is 255.255.255.224.") == "mask-to-prefix"
+        assert pick("A mask of 255.255.255.224 has 27 network bits.") == "mask-to-prefix"  # Its answer was given.
+        assert pick(WRONG_MASK, "/21 is 255.255.248.0") == "mask-26"  # Next, the check-only bank.
+        assert pick(WRONG_MASK, "255.255.248.0", "/26 /28") == "mask-29"
+        # No suitable question left: no check at all.
+        assert pick(WRONG_MASK, "/21 /26 /28 /29 /20") is None
+
+
+def test_a_follow_up_check_avoids_values_from_earlier_turns(app_client):
+    client, _, topic = app_client
+    headers, _, send = start_chat(client, MAYA, topic)
+    first = send(WRONG_MASK)["check"]["question_id"]
+    second = send("So a /21 mask is 255.255.255.21, and /26 is 255.255.255.26?")["check"]
+    assert first == f"{QUIZ_3_ID}:mask-to-prefix"
+    # The earlier /27 turn, and /21 and /26 in this one, rule out mask-27, mask-to-prefix and mask-26.
+    assert second["question_id"] == f"{CHECK_BANK_ID}:mask-28"
+    result = answer(client, headers, second["question_id"], 1)
+    assert (result["is_correct"], result["recorded"]) == (False, True)

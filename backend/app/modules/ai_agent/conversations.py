@@ -18,7 +18,7 @@ from app.modules.ai_agent.provider import (
 from app.modules.ai_agent.retrieval import retrieve, sources_current
 from app.modules.ai_agent.schemas import CheckQuestionView, MessageInput, TurnView
 from app.modules.ai_agent.service import active_agent
-from app.modules.ai_agent.subnet_facts import check_reply, strip_fact_mentions, subnet_facts
+from app.modules.ai_agent.subnet_facts import check_reply, mentioned_values, strip_fact_mentions, subnet_facts
 from app.modules.lecturer.policy_schemas import Activity, Assistance
 
 
@@ -27,18 +27,35 @@ from app.modules.lecturer.policy_schemas import Activity, Assistance
 CHECK_ACTIVITIES = frozenset({Activity.LECTURE_REVISION, Activity.PRACTICE_QUIZZES, Activity.POST_ASSESSMENT_REVIEW})
 
 
-def check_question(db: Session, contracts: StudentAgentContracts, enrollment, activity: Activity,
-                   message: str) -> CheckQuestionView | None:
-    """Offer one unanswered practice question when the classifier confidently suspects a misconception.
+# How many earlier turns of the conversation count as "already said" for a check question.
+CHECK_HISTORY_TURNS = 50
+
+
+def suspected_code(contracts: StudentAgentContracts, activity: Activity, message: str) -> str | None:
+    """The misconception code the classifier confidently suspects in this message, or None.
 
     The suspicion stays in memory for this response only. It is never stored, logged or shown to a lecturer.
     """
     if activity not in CHECK_ACTIVITIES or contracts.check_question is None or official_details(message):
         return None
     diagnosis = classifier().diagnose(message)
-    if diagnosis is None:
+    return diagnosis.code if diagnosis else None
+
+
+def conversation_values(db: Session, conversation_id: str, *texts: str) -> frozenset[str]:
+    """Numeric values in these texts and in the conversation's earlier messages and replies."""
+    earlier = db.scalars(select(Turn).where(Turn.conversation_id == conversation_id)
+                         .order_by(Turn.id.desc()).limit(CHECK_HISTORY_TURNS)).all()
+    return mentioned_values(*texts, *(turn.question for turn in earlier),
+                            *((turn.reply or {}).get("answer") for turn in earlier))
+
+
+def check_question(db: Session, contracts: StudentAgentContracts, enrollment, code: str | None,
+                   mentioned: frozenset[str] = frozenset()) -> CheckQuestionView | None:
+    """One unanswered practice question for a suspected code that does not repeat what the chat said."""
+    if code is None:
         return None
-    question = contracts.check_question(db, enrollment, diagnosis.code)
+    question = contracts.check_question(db, enrollment, code, mentioned)
     if question is None:
         return None
     return CheckQuestionView(question_id=question.question_id, prompt=question.prompt, options=list(question.options))
@@ -103,7 +120,7 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
         return turn_view(db, course, enrollment, contracts, previous, context, policy)
 
     refs, personalization = [], None
-    check = check_question(db, contracts, enrollment, context.activity, body.message)
+    suspected = suspected_code(contracts, context.activity, body.message)
     if official_details(body.message):
         reply = StudentReply(answer=OFFICIAL_DETAILS_REPLY, insufficient_evidence=True, provenance="deterministic")
     elif policy.effective.level == Assistance.CONCEPTUAL:
@@ -151,7 +168,8 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             code = 429 if isinstance(exc, OllamaFailure) and exc.code == "busy" else 503
             # OllamaFailure messages are fixed, user-safe texts, such as "Ollama is offline. Start Ollama…".
             detail = str(exc) if isinstance(exc, OllamaFailure) else "The student AI provider could not return a validated answer."
-            if not (facts or check):
+            if not facts and check_question(db, contracts, enrollment, suspected,
+                                            conversation_values(db, conversation_id, body.message)) is None:
                 raise HTTPException(code, detail) from None
             # Computed facts and a check question need no model, so the student still gets them.
             note = f"The tutor model is unavailable right now. {detail}"
@@ -175,6 +193,10 @@ def send_message(db: Session, request: Request, student: Identity, course_id: st
             # Keep the public flag meaning "no verified course evidence". The
             # model can answer general questions without using it as a refusal.
             reply = reply.model_copy(update={"insufficient_evidence": True})
+
+    # Chosen after the reply, so the check never asks what the reply or the conversation already said.
+    check = check_question(db, contracts, enrollment, suspected,
+                           conversation_values(db, conversation_id, body.message, reply.answer))
 
     # Serialize sends and fail a stale send before disclosing or saving its reply.
     row = db.execute(update(Conversation).where(

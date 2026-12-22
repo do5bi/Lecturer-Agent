@@ -117,6 +117,29 @@ QUIZZES = {
     QUIZ_3_ID: ("Subnet masks and subnets", QUIZ_3_ITEMS),
 }
 
+# Extra questions used only as chat check questions, never shown as a quiz. They give the
+# check question a different prefix from the one the chat just discussed.
+CHECK_BANK_ID = "ed0a7812-4608-4202-b51d-48ce7ac759eb"
+MASK_WRONG = {1: "prefix_to_mask_conversion", 2: "prefix_to_mask_conversion", 3: "prefix_to_mask_conversion"}
+CHECK_ITEMS = (
+    Item(Question(id="mask-26", prompt="What is the dotted-decimal subnet mask for a /26 prefix?",
+                  options=("255.255.255.192", "255.255.255.26", "255.255.255.224", "255.255.255.128")), 0,
+         "26 network bits leave 2 network bits in the last octet: 128 + 64 = 192.", objective=PREFIXES,
+         misconceptions=MASK_WRONG),
+    Item(Question(id="mask-28", prompt="What is the dotted-decimal subnet mask for a /28 prefix?",
+                  options=("255.255.255.240", "255.255.255.28", "255.255.255.248", "255.255.255.224")), 0,
+         "28 network bits leave 4 network bits in the last octet: 128 + 64 + 32 + 16 = 240.", objective=PREFIXES,
+         misconceptions=MASK_WRONG),
+    Item(Question(id="mask-29", prompt="What is the dotted-decimal subnet mask for a /29 prefix?",
+                  options=("255.255.255.248", "255.255.255.29", "255.255.255.252", "255.255.255.240")), 0,
+         "29 network bits leave 5 network bits in the last octet: 128 + 64 + 32 + 16 + 8 = 248.", objective=PREFIXES,
+         misconceptions=MASK_WRONG),
+    Item(Question(id="mask-20", prompt="What is the dotted-decimal subnet mask for a /20 prefix?",
+                  options=("255.255.240.0", "255.255.255.240", "255.255.255.20", "255.255.248.0")), 0,
+         "16 bits fill the first two octets. The other 4 go in the third octet: 128 + 64 + 32 + 16 = 240.",
+         objective=PREFIXES, misconceptions=MASK_WRONG),
+)
+
 
 def items_for(quiz_id: str) -> tuple[Item, ...] | None:
     entry = QUIZZES.get(quiz_id)

@@ -43,4 +43,5 @@ def test_offline_ollama_returns_a_clear_message(store, monkeypatch, test_hash):
     assert answer.startswith("The tutor model is unavailable right now. Ollama is offline.")
     assert "A /27 mask is 255.255.255.224, not 255.255.255.27." in answer
     assert subnet.json()["reply"]["provenance"] == "deterministic"
-    assert subnet.json()["check"]["question_id"].endswith(":mask-27")
+    # The fallback reply states the /27 mask, so the check asks about another mask.
+    assert subnet.json()["check"]["question_id"].endswith(":mask-to-prefix")
