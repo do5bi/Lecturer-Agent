@@ -79,7 +79,7 @@ Pop-Location
 
 Vite proxies `/api` and `/docs` to the API during development and local preview. A deployment should serve the built frontend and API on the same origin via a reverse proxy. Set `LECTURER_AGENT_DATABASE_URL` in the deployment environment. Additional database engines need the matching SQLAlchemy driver and integration tests.
 
-The lecturer overview uses course records and presents the evidence-based Teaching Decision Desk. Appearance preferences are stored per lecturer account. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. Student-facing AI enforcement and live analytics remain later milestones.
+The lecturer overview uses course records and presents the evidence-based Teaching Decision Desk. Appearance preferences are stored per lecturer account. The live API health check verifies the configured database connection. The seeded fictional account uses the shared session API. The student Personal Agent applies each course's Lecture Revision policy, and Learning Analytics shows class-level estimates from students who chose to share.
 
 ## Learning Materials
 
@@ -107,7 +107,7 @@ The lecturer dashboard shows published missions, upcoming deadlines, and recent 
 
 Open **Academic Policies** or follow the link from a course, mission, or the Teaching Decision Desk. Select a course to view its eight activities. Save an activity’s assistance level and optional explanation and instructions after reviewing the change. Restoring defaults clears that course’s custom settings and records the restore time for affected activities.
 
-Official quizzes, midterms, and finals default to Disabled. A lecturer can confirm a custom configuration, and the MVP’s effective level stays Disabled for those assessments. Activities that need a course selection also resolve to Disabled until configured. The workspace stores and resolves policies for future integrations. Live AI enforcement is pending.
+Official quizzes, midterms, and finals default to Disabled. A lecturer can confirm a custom configuration, and the MVP’s effective level stays Disabled for those assessments. Activities that need a course selection also resolve to Disabled until configured. The student Personal Agent applies the Lecture Revision level: Full Assistance uses the local model, Guided Hints and Conceptual Guidance give a fixed prompt without the model, and Disabled turns the agent off. Levels for other activities are stored for later integrations.
 
 ## Teaching recommendations
 
