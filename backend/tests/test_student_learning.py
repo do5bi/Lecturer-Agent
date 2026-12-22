@@ -130,7 +130,7 @@ def test_demo_practice_and_trusted_lecture_context(store):
     with TestClient(create_app(settings)) as client:
         csrf = login(client, "student@example.test")
         practice = f"/api/v1/student/courses/{DEMO_COURSE_ID}/practice"
-        [quiz] = client.get(practice).json()
+        quiz = client.get(practice).json()[0]
         assert quiz["provenance"] == "demo" and "correct" not in quiz["questions"][0]
         submit = f"{practice}/{quiz['id']}/attempts"
         body = {"attempt_id": str(uuid4()), "answers": {"network": 1, "broadcast": 0, "hosts": 2}}

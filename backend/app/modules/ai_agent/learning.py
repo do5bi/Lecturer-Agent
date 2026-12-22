@@ -31,6 +31,15 @@ MISCONCEPTION_CODES = frozenset({
     "host_address_as_broadcast",
     "prefix_as_host_count",
     "counts_reserved_addresses",
+    "reversed_bit_order",
+    "binary_place_value",
+    "and_as_or",
+    "mask_as_result",
+    "private_range_confusion",
+    "classful_assumption",
+    "prefix_split_error",
+    "octet_out_of_range",
+    "octet_count_error",
 })
 ActivitySource = Literal["quiz", "assignment", "lab", "practice"]
 

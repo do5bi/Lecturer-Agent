@@ -13,7 +13,7 @@ from app.modules.lecturer.policy_schemas import Activity
 from app.modules.lecturer.policy_service import get_effective_policy
 from app.modules.student.access import Student, StudentWrite, course_access, enrollments, visible_materials
 from app.modules.student.models import Assignment, PracticeAttempt
-from app.modules.student.practice import ITEMS, QUIZ_ID, catalog, record_evidence
+from app.modules.student.practice import catalog, items_for, record_evidence
 from app.modules.student.schemas import (
     AnswerSheet, Attempt, CourseDetail, CourseSummary, Dashboard, Mission, MissionDetail,
     QuestionFeedback, Quiz, Resource, Submission,
@@ -171,23 +171,24 @@ def practice_attempts(course_id: UUID, db: DbSession, student: Student):
 @router.post("/courses/{course_id}/practice/{quiz_id}/attempts", response_model=Attempt)
 def submit_attempt(course_id: UUID, quiz_id: UUID, body: AnswerSheet, db: DbSession, student: StudentWrite):
     course, enrollment = course_access(db, course_id, student, write=True)
-    if str(quiz_id) != QUIZ_ID or not catalog(course.id):
+    items = items_for(str(quiz_id))
+    if items is None or not catalog(course.id):
         raise HTTPException(404, "Practice quiz not found.")
     previous = db.get(PracticeAttempt, (str(body.attempt_id), enrollment.id))
     if previous:
         if previous.quiz_id == str(quiz_id) and previous.answers == body.answers:
             return previous
         raise HTTPException(409, "Use a new attempt ID.")
-    if body.answers.keys() != {item.question.id for item in ITEMS} or any(
-        not 0 <= body.answers[item.question.id] < len(item.question.options) for item in ITEMS
+    if body.answers.keys() != {item.question.id for item in items} or any(
+        not 0 <= body.answers[item.question.id] < len(item.question.options) for item in items
     ):
         raise HTTPException(422, "Choose one valid option for each question.")
     feedback = [QuestionFeedback(question=item.question, selected=body.answers[item.question.id], correct=item.correct,
-                                 explanation=item.explanation) for item in ITEMS]
+                                 explanation=item.explanation) for item in items]
     attempt = PracticeAttempt(id=str(body.attempt_id), enrollment_id=enrollment.id, quiz_id=str(quiz_id), answers=body.answers,
                               score=sum(row.selected == row.correct for row in feedback), total=len(feedback),
                               feedback=[row.model_dump(mode="json") for row in feedback], submitted_at=utc_now())
     db.add(attempt)
-    record_evidence(db, student.user.id, course.id, attempt.id, attempt.submitted_at, body.answers)
+    record_evidence(db, student.user.id, course.id, attempt.id, attempt.submitted_at, body.answers, str(quiz_id), items)
     db.commit()
     return attempt
