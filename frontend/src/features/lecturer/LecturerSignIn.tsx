@@ -28,7 +28,7 @@ export function LecturerSignIn({ signIn, loading, notice, retry }: {
 
   return <main className="sign-in">
     <div className="sign-in-card panel">
-      <div className="sign-in-brand"><span className="brand-mark"><Network size={22} /></span><strong>Lecturer Agent</strong></div>
+      <div className="sign-in-brand"><span className="brand-mark"><Network size={22} /></span><strong>Cassandra</strong></div>
       <div className="section-kicker"><LockKeyhole size={14} /> Workspace access</div>
       <h1>Sign in to your workspace</h1>
       {loading ? <p role="status">Checking your session…</p> : <>

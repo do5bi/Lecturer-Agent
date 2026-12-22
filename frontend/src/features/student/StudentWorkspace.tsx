@@ -10,7 +10,17 @@ import { coursePath, type Course, type CourseDetail, type Mission, type MissionD
 import { CourseLearning, Courses, MissionActivity, MissionList, PageTitle, Panel, ResourcePage, StudentDashboard } from './StudentPages'
 import { ProgressIndex, StudentPractice, StudentProgress } from './StudentPractice'
 import { StudentAgent } from './StudentAgent'
+import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
+import { SectionRail } from '../../app/shell/SectionRail'
+import { ThemeToggle } from '../../app/shell/ThemeToggle'
+import { StudentQuickChat } from './QuickChat'
 import './student.css'
+
+const appearanceKey = 'cassandra-student-appearance'
+
+function rememberAppearance(value: Appearance) {
+  try { localStorage.setItem(appearanceKey, value) } catch { /* The choice applies to this visit only. */ }
+}
 
 const navigation = [
   { href: '/student', label: 'Overview', icon: LayoutGrid },
@@ -57,7 +67,12 @@ function CourseWorkspace({ course, view, csrf }: { course: CourseDetail; view: s
 
 export function StudentWorkspace({ session, signOut }: { session: BrowserSession; signOut: () => Promise<void> }) {
   const path = useWorkspacePath()
-  const [appearance, setAppearance] = useState<Appearance>('system')
+  const [appearance, setAppearance] = useState<Appearance>(() => {
+    try {
+      const saved = localStorage.getItem(appearanceKey)
+      return saved === 'light' || saved === 'dark' ? saved : 'system'
+    } catch { return 'system' }
+  })
   const [error, setError] = useState('')
   const [signingOut, setSigningOut] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -69,6 +84,10 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
   const lastPath = useRef(path)
   const route = /^\/student\/courses\/([\da-f-]{36})(.*)$/.exec(path)
   useAppearance(appearance)
+  function chooseAppearance(value: Appearance) {
+    rememberAppearance(value)
+    setAppearance(value)
+  }
 
   useEffect(() => {
     if (!profileOpen) return
@@ -100,7 +119,7 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
     }}>Skip to content</a>
     <aside className="sidebar">
       <WorkspaceLink href="/student" className="brand"><span className="brand-mark"><Network size={21} aria-hidden="true" /></span>
-        <span className="brand-copy"><strong>Lecturer Agent</strong><small>Student workspace</small></span></WorkspaceLink>
+        <span className="brand-copy"><strong>Cassandra</strong><small>Student workspace</small></span></WorkspaceLink>
       <Navigation path={path} />
     </aside>
     <div className="workspace-body">
@@ -109,6 +128,7 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
           onClick={() => drawer.current?.showModal()}><Menu aria-hidden="true" /></button>
         <strong className="student-header-name">Student workspace</strong>
         <div className="topbar-tools">
+          <ThemeToggle onChange={chooseAppearance} />
           <div className="topbar-control" ref={profileControl} onBlur={event => {
             if (!event.currentTarget.contains(event.relatedTarget)) setProfileOpen(false)
           }} onKeyDown={event => {
@@ -126,7 +146,7 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
             {profileOpen && <section className="topbar-popover profile-popover" id="student-profile" aria-label="Student profile and appearance">
               <div className="popover-heading"><div><strong>{session.user.display_name}</strong><small>Student · {session.user.email}</small></div></div>
               <fieldset className="appearance"><legend>Appearance</legend>
-                <AppearanceOptions value={appearance} disabled={false} onChange={setAppearance} />
+                <AppearanceOptions value={appearance} disabled={false} onChange={chooseAppearance} />
               </fieldset>
               <button className="popover-footer sign-out" type="button" disabled={signingOut} onClick={() => void exit()}>
                 <LogOut size={15} aria-hidden="true" />{signingOut ? 'Signing out…' : 'Sign out'}
@@ -147,7 +167,11 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
             : <PageTitle title="Page unavailable" />}
         </div>
       </main>
+      <SectionRail scroller={scroll} path={path} />
     </div>
+    <AssistantLauncher subtitle="Personal Agent" teaser="Hi! Need help with a topic?">
+      <StudentQuickChat courseId={route?.[1]} csrf={session.csrf_token} />
+    </AssistantLauncher>
     <dialog ref={drawer} className="dialog mobile-drawer" aria-labelledby="student-menu-title">
       <div className="dialog-inner"><div className="dialog-heading"><h2 id="student-menu-title">Student workspace</h2>
         <button className="icon-button" type="button" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X aria-hidden="true" /></button>

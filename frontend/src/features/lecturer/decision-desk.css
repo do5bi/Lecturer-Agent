@@ -18,7 +18,7 @@
 .overview-briefing { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: clamp(15px, 2vw, 24px); border-radius: var(--radius); color: var(--briefing-ink); background: var(--briefing); }
 .overview-briefing h2 { font: 530 clamp(24px, 2.3vw, 32px)/1.12 var(--serif); }
 .overview-briefing p { max-width: 64ch; margin-top: 4px; font-size: 14px; line-height: 1.55; }
-.overview-briefing .overview-agent-button { min-height: 44px; background: var(--saffron); color: #28281d; }
+.overview-briefing .overview-agent-button { min-height: 44px; background: var(--saffron); color: var(--midnight-deep); }
 .overview-briefing .overview-agent-button:hover { filter: brightness(1.07); }
 .overview-briefing a:focus-visible { outline-color: var(--saffron); }
 .overview-columns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 54px); margin-top: 23px; }

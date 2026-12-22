@@ -29,11 +29,11 @@ function ActionState({ busy, error }: { busy: boolean; error: string }) {
   return <>{busy && <p role="status">Working…</p>}{error && <p role="alert" className="course-error">{error}</p>}</>
 }
 
-type CheckResult = { question_id: string; selected: number; correct: number; is_correct: boolean; explanation: string; recorded: boolean }
-type AnswerCheck = (questionId: string, selected: number) => Promise<CheckResult>
+export type CheckResult = { question_id: string; selected: number; correct: number; is_correct: boolean; explanation: string; recorded: boolean }
+export type AnswerCheck = (questionId: string, selected: number) => Promise<CheckResult>
 
 // One practice question offered after a chat message. Only the graded answer is saved, never the chat text.
-function CheckCard({ check, answerCheck }: { check: CheckQuestion; answerCheck: AnswerCheck }) {
+export function CheckCard({ check, answerCheck }: { check: CheckQuestion; answerCheck: AnswerCheck }) {
   const [choice, setChoice] = useState<number>()
   const [result, setResult] = useState<CheckResult>()
   const action = useAction()

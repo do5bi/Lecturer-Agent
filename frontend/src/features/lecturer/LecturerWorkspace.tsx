@@ -32,6 +32,10 @@ import { notificationsPath, settingsPath } from './workspaceApi'
 import './lecturer-account.css'
 import { LearningAnalytics } from '../analytics/LearningAnalytics'
 import { analyticsPath } from '../analytics/analyticsApi'
+import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
+import { SectionRail } from '../../app/shell/SectionRail'
+import { ThemeToggle } from '../../app/shell/ThemeToggle'
+import { LecturerQuickChat } from './QuickChat'
 
 type Panel = 'course' | 'notifications' | 'profile'
 
@@ -275,9 +279,9 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
     <div className={`workspace ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <a href="#workspace-main" className="skip-link">Skip to content</a>
       <aside className="sidebar">
-        <WorkspaceLink className="brand" href={courseLocation(overviewPath, selectedCourse?.id)} aria-label="Lecturer Agent home">
+        <WorkspaceLink className="brand" href={courseLocation(overviewPath, selectedCourse?.id)} aria-label="Cassandra home">
           <span className="brand-mark"><Network size={22} strokeWidth={1.7} /></span>
-          <span className="brand-copy"><strong>Lecturer Agent</strong><small>Lecturer workspace</small></span>
+          <span className="brand-copy"><strong>Cassandra</strong><small>Lecturer workspace</small></span>
         </WorkspaceLink>
         <Navigation path={path} courseId={selectedCourse?.id} />
         <div className="sidebar-bottom">
@@ -320,6 +324,7 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
             <button className="search-button" type="button" onClick={openSearch} aria-label="Search workspace">
               <Search size={18} /><span>Search workspace</span><kbd><Command size={12} /> / Ctrl K</kbd>
             </button>
+            <ThemeToggle disabled={!settings.preferences || settings.busy} onChange={appearance => void settings.save({ appearance })} />
             <div className="topbar-control">
               <button type="button" className="icon-button bell-button" {...trigger('notifications')} aria-label="Notifications"
                 aria-description={inbox.recent ? inbox.recent.unread + ' unread' : undefined}>
@@ -396,8 +401,12 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
               : <Upcoming path={path} />}
           </div>
         </main>
+        <SectionRail scroller={scrollArea} path={path} />
       </div>
-      {mobileOpen && <Dialog title="Lecturer Agent" onClose={() => setMobileOpen(false)} className="mobile-drawer">
+      <AssistantLauncher subtitle={selectedCourse ? 'Lecturer Agent · ' + selectedCourse.code : 'Lecturer Agent'} teaser="Hi! Ask me about your course.">
+        <LecturerQuickChat courseId={selectedCourse?.id} courseCode={selectedCourse?.code} csrf={session.csrf_token} />
+      </AssistantLauncher>
+      {mobileOpen && <Dialog title="Cassandra" onClose={() => setMobileOpen(false)} className="mobile-drawer">
         <Navigation path={path} courseId={selectedCourse?.id} onNavigate={() => setMobileOpen(false)} />
       </Dialog>}
       {searchOpen && <SearchDialog courseId={selectedCourse?.id} onClose={() => setSearchOpen(false)} />}
