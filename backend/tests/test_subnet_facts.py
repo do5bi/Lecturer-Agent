@@ -198,3 +198,10 @@ def test_a_single_binary_octet_must_match_a_known_octet():
     assert check_reply(good, facts) == []
     assert "11100000 is not the binary form of a known octet" in check_reply(
         "No. The /20 subnet mask is 255.255.240.0, so the third octet is 240 (binary 11100000).", facts)
+
+
+def test_a_labelled_value_after_the_described_network_is_checked():
+    facts = subnet_facts("the first usable host in 192.0.2.64/26 is 192.0.2.64")
+    assert "the first usable address is 192.0.2.65, not 192.0.2.64" in check_reply(
+        "the first usable host in 192.0.2.64/26 is 192.0.2.64", facts, require_value=False)
+    assert check_reply("the first usable host in 192.0.2.64/26 is 192.0.2.65", facts, require_value=False) == []

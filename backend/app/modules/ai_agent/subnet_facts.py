@@ -315,7 +315,9 @@ COUNT = re.compile(
 COUNT_AFTER = re.compile(
     r"\b(usable hosts?|usable addresses|hosts per (?:sub)?net(?:work)?|total addresses|block size)"
     r"\s*(?:is|are|=|:|of)\s*(\d{1,3}(?:,\d{3})+|\d+)\b", re.I)
+# "the first usable host in 192.0.2.64/26 is 192.0.2.65": skip the address/prefix being described.
 LABELLED = re.compile(r"\b(network|broadcast|first usable|last usable)\b[^.\d]{0,30}?"
+                      r"(?:\d{1,3}(?:\.\d{1,3}){3}\s?/\s?\d{1,2}\b[^.\d]{0,30}?)?"
                       r"(?<![\w.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?!\.?\d)(?!\s?/)", re.I)
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 BINARY_QUAD = re.compile(r"(?<![01])[01]{8}(?:\.[01]{8}){3}(?![01])")
@@ -344,8 +346,11 @@ def count_problem(prefix: PrefixFacts, number: int, kind: str) -> str | None:
     return None
 
 
-def check_reply(answer: str, facts: SubnetFacts) -> list[str]:
-    """Return problems where the reply contradicts a computed value. An empty list means no contradiction found."""
+def check_reply(answer: str, facts: SubnetFacts, *, require_value: bool = True) -> list[str]:
+    """Return problems where the reply contradicts a computed value. An empty list means no contradiction found.
+
+    With require_value=False the text may state no value at all, which suits checking a student's own claim.
+    """
     if not facts:
         return []
     problems: list[str] = []
@@ -435,6 +440,6 @@ def check_reply(answer: str, facts: SubnetFacts) -> list[str]:
     for m in BINARY_OCTET.finditer(answer):
         if m.group(0) not in octets:
             problems.append(f"{m.group(0)} is not the binary form of a known octet")
-    if facts.current and facts.prefixes and not facts.key_values() & set(WORD_NUMBER.findall(answer)):
+    if require_value and facts.current and facts.prefixes and not facts.key_values() & set(WORD_NUMBER.findall(answer)):
         problems.append("the reply states none of the computed values")
     return list(dict.fromkeys(problems))
