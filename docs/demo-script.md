@@ -7,7 +7,7 @@ This script runs a two-part demo for NET302 with fictional accounts only. Each p
 | 1. Class story | `.local/demo/story/story.sqlite3` | Labelled **SYNTHETIC** evidence replayed at Week 3, 7 and 12. The lecturer approves an intervention and sees its impact. |
 | 2. Live student demo | `.local/demo/live/live.sqlite3` | A clean course with no evidence. A student chats with the personal agent, answers a check question, and the lecturer sees the graded answer. |
 
-`prepare-demo.ps1` builds both databases. It never touches `.local/data` or `.env`.
+`prepare-demo.ps1` builds both databases. Both also contain an original fictional lesson, **Subnet masks: a short lesson**, and a published **Subnet masks mission** for NET302 (`python -m app.demo_content`). The lesson is shared with students and approved for the Personal Agent, so the agent can cite it. The mission is due 14 days after the build. The script never touches `.local/data` or `.env`.
 
 ## Accounts
 
@@ -31,7 +31,7 @@ All accounts and records are fictional. Keep the passwords out of Git.
 .\prepare-demo.ps1
 ```
 
-Expected output ends with `Loaded 65 SYNTHETIC evidence rows for 3 fictional students.` for the story database and `Concept graph ready. No evidence loaded.` for the live database.
+For each database the output includes `Lesson "Subnet masks: a short lesson": added. Mission "Subnet masks mission": published.` It ends with `Loaded 65 SYNTHETIC evidence rows for 3 fictional students.` for the story database and `Concept graph ready. No evidence loaded.` for the live database.
 
 ## Part 1: the class story (synthetic)
 
@@ -85,11 +85,25 @@ I think a /27 mask is 255.255.255.27. Is that right?
 So a /26 mask would be 255.255.255.26, right?
 ```
 
+### Missions and the lesson (Maya)
+
+1. Open **Learn**. Under **Shared materials**, the lesson **Subnet masks: a short lesson** is listed.
+2. Open **Missions**, then **Subnet masks mission**. Select **Start mission**, write a short answer, and select **Submit response**. The mission shows **Completed**.
+3. In **Personal Agent**, in a new Week 4 conversation, send:
+
+```text
+According to the lesson, how do I find the block size for a subnet mask?
+```
+
+The reply uses the lesson: "subtract the last non-zero mask octet from 256 … 256 - 224 = 32". It links the source **Subnet masks: a short lesson · Paragraph 4**. Open the link to show the cited paragraph.
+
 ### The lecturer
 
 1. Sign in as the lecturer and open **Learning Analytics**.
 2. There is no synthetic badge. Under **Common errors** the page shows "Prefix to mask conversion in Subnet masks: 2 students".
-3. Point out the privacy boundary:
+3. Open **Learning Missions**, then **Subnet masks mission**. **Student progress** shows each student's status, for example "1 of 3 completed". It shows the status only, never the student's written response.
+4. Optional: open **Learning Materials**, then edit the lesson. Point out the two separate checkboxes. **Share with active students in this course** controls student access. **Let the student Personal Agent read and cite this material** is a separate approval, and it is off by default.
+5. Point out the privacy boundary:
    - The lecturer sees counts only. There is no chat text, no names and no student IDs.
    - Groups smaller than 2 are hidden, which is why two students take part.
    - Concepts stay "Not assessed" until a student has 2 attempts. For mastery bars, let the students also take a quiz under **Practice**.
@@ -102,6 +116,7 @@ Each sentence was sent in a new conversation on 2026-12-22. Ollama results came 
 
 | Sentence | Tested with | Reply | Check question |
 | --- | --- | --- | --- |
+| According to the lesson, how do I find the block size for a subnet mask? | Ollama, 28 s | "To find the block size for a subnet mask, subtract the last non-zero mask octet from 256. For example, for 255.255.255.224, the block size is 256 - 224 = 32. …" Cites the lesson, Paragraph 4. | None |
 | I think a /27 mask is 255.255.255.27. Is that right? | Ollama, 12 to 18 s | "No, that's incorrect. The /27 subnet mask is 255.255.255.224 (not 255.255.255.27). The mask 255.255.255.27 is invalid because its one bits are not contiguous." | Which prefix length matches the mask 255.255.248.0? |
 | So a /26 mask would be 255.255.255.26, right? (follow-up in the same conversation) | Ollama, 18 s | "No, that's incorrect. The /26 subnet mask is 255.255.255.192 (not 255.255.255.26). …" | What is the dotted-decimal subnet mask for a /28 prefix? |
 | A /27 subnet has 32 usable hosts. | Mock | Computed facts | What is the longest prefix that still gives 50 usable host addresses? |

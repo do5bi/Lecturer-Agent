@@ -8,8 +8,10 @@ Builds two separate fictional demo databases under .local/demo, or starts the ap
   .\prepare-demo.ps1 -Start story    Start the app on the synthetic Week 3/7/12 story database.
   .\prepare-demo.ps1 -Start live     Start the app on the clean live database, with the local Ollama model.
 
-story: fictional accounts plus labelled SYNTHETIC analytics evidence for the Week 3, 7 and 12 replay.
-live:  fictional accounts and the concept graph only. Every attempt in it comes from the live demo.
+Both: fictional accounts, the original lesson "Subnet masks: a short lesson" and the published
+"Subnet masks mission" for NET302.
+story: plus labelled SYNTHETIC analytics evidence for the Week 3, 7 and 12 replay.
+live:  plus the concept graph only. Every attempt in it comes from the live demo.
 
 The script never touches .local/data or .env. Passwords come from LECTURER_AGENT_DEV_PASSWORD and
 LECTURER_AGENT_STUDENT_DEMO_PASSWORD, or from a hidden prompt, and are never written to a file.
@@ -118,6 +120,8 @@ try {
             Invoke-Backend '-m', 'alembic', 'upgrade', 'head'
             Invoke-Backend '-m', 'app.seed_development'
             Invoke-Backend '-m', 'app.modules.student.demo'
+            # The original subnet-mask lesson (shared and approved for the agent) and the published mission.
+            Invoke-Backend '-m', 'app.demo_content'
             if ($name -eq 'story') {
                 # Labelled SYNTHETIC evidence for the Week 3, 7 and 12 replay.
                 Invoke-Backend '-m', 'app.modules.analytics.seed', '--reset'
