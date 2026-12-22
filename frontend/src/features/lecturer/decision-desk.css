@@ -44,6 +44,7 @@
 .recommendation-toolbar select { min-width: 0; color: var(--ink); background: var(--surface); text-overflow: ellipsis; }
 .recommendation-toolbar .button { min-height: 42px; }
 .recommendation-note { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.recommendation-note .text-link { display: inline; margin: 0; font-size: inherit; }
 .recommendation-workspace > .recommendation-note { margin-top: 10px; }
 .decision-desk { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: clamp(16px, 2.7vw, 35px); }
 .decision-detail, .decision-empty { min-width: 0; padding: clamp(13px, 1.7vw, 23px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
