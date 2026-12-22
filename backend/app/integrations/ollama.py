@@ -239,6 +239,9 @@ class OllamaLecturerAgentProvider:
                 "sentence, then explain it. Complete the explanation without ending on a heading or an introduction."
             )
         schema = OllamaOutput.model_json_schema()
+        if request.native_chat:
+            # The student path does not use limitations, so do not spend generation tokens on them.
+            schema["properties"]["limitations"]["maxItems"] = 0
         references = schema["properties"]["citation_ids"]
         # Give a small model short, exact citation tokens. Resolve them to backend IDs before returning.
         aliases = {f"S{index}": value for index, value in enumerate(request.allowed_citation_ids, 1)}

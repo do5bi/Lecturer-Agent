@@ -48,13 +48,13 @@ $env:LECTURER_AGENT_AI_PROVIDER = 'ollama'
 $env:LECTURER_AGENT_OLLAMA_BASE_URL = 'http://127.0.0.1:11434'
 $env:LECTURER_AGENT_OLLAMA_MODEL = 'qwen3:4b'
 $env:LECTURER_AGENT_OLLAMA_TIMEOUT_SECONDS = '120'
-$env:LECTURER_AGENT_OLLAMA_KEEP_ALIVE = '5m'
+$env:LECTURER_AGENT_OLLAMA_KEEP_ALIVE = '30m'
 .\start-dev.ps1
 ```
 
 Restart the backend after changing settings. Use only another already-installed local tag from `ollama list` if changing the model. `disabled` or an empty provider value uses evidence lookup. `mock` opts into the labeled demo. The app does not switch providers automatically.
 
-Use **Check connection** in the workspace after starting Ollama. When a request times out, smaller prompts and fewer pasted passages can help. The Ollama adapter uses one generation slot per API process, a bounded context and four CPU threads by default. For slower hardware adjust `LECTURER_AGENT_OLLAMA_TIMEOUT_SECONDS` up to 300 or tune `LECTURER_AGENT_OLLAMA_THREADS`. Use `ollama ps` to see CPU/GPU placement. A ready status means Ollama can list the model. Actual generation certifies chat compatibility.
+Use **Check connection** in the workspace after starting Ollama. When a request times out, smaller prompts and fewer pasted passages can help. The Ollama adapter uses one generation slot per API process, a bounded context and half the logical CPUs (4 to 8 threads) by default. The model stays loaded for 30 minutes after a request, because loading it again takes about 10 seconds. For slower hardware adjust `LECTURER_AGENT_OLLAMA_TIMEOUT_SECONDS` up to 300 or tune `LECTURER_AGENT_OLLAMA_THREADS`. Use `ollama ps` to see CPU/GPU placement. A ready status means Ollama can list the model. Actual generation certifies chat compatibility.
 
 The adapter requests final-only output. The installed Qwen build may still generate reasoning. Only the separate, completed and schema-validated final response is used. The service never logs or stores the reasoning field. Streaming is deferred so incomplete text and unverified references stay out of the UI. Arabic and mixed-script questions use Arabic prose with English technical terms when useful. A local IPv4 calculation can supply exact addresses and masks for explicit examples without creating a course citation. General model knowledge and teaching suggestions remain separate from retrieved facts. A validated citation proves the ID came from retrieval. The model’s interpretation can still require lecturer review.
 
