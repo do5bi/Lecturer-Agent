@@ -319,6 +319,7 @@ LABELLED = re.compile(r"\b(network|broadcast|first usable|last usable)\b[^.\d]{0
                       r"(?<![\w.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?!\.?\d)(?!\s?/)", re.I)
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 BINARY_QUAD = re.compile(r"(?<![01])[01]{8}(?:\.[01]{8}){3}(?![01])")
+BINARY_OCTET = re.compile(r"(?<![01.])[01]{8}(?![01.])")
 WORD_NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+){0,3}(?![\w]|\.\d)")
 
 
@@ -430,6 +431,10 @@ def check_reply(answer: str, facts: SubnetFacts) -> list[str]:
     for m in BINARY_QUAD.finditer(answer):
         if m.group(0) not in binaries:
             problems.append(f"{m.group(0)} is not the binary form of a known value")
+    octets = {octet for binary in binaries for octet in binary.split(".")}
+    for m in BINARY_OCTET.finditer(answer):
+        if m.group(0) not in octets:
+            problems.append(f"{m.group(0)} is not the binary form of a known octet")
     if facts.current and facts.prefixes and not facts.key_values() & set(WORD_NUMBER.findall(answer)):
         problems.append("the reply states none of the computed values")
     return list(dict.fromkeys(problems))

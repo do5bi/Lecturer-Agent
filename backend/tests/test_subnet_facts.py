@@ -188,3 +188,13 @@ def test_binary_in_a_reply_must_match_a_known_value():
 def test_mentions_of_the_hidden_facts_are_removed(reply, cleaned):
     from app.modules.ai_agent.subnet_facts import strip_fact_mentions
     assert strip_fact_mentions(reply) == cleaned
+
+
+def test_a_single_binary_octet_must_match_a_known_octet():
+    facts = subnet_facts("I think a /20 mask is 255.255.255.20. Is that right?")
+    # Real qwen3:4b wording, with correct binary.
+    good = ("No. The /20 subnet mask is 255.255.240.0. The third octet for /20 is 240 (binary 11110000), "
+            "not 255 (binary 11111111).")
+    assert check_reply(good, facts) == []
+    assert "11100000 is not the binary form of a known octet" in check_reply(
+        "No. The /20 subnet mask is 255.255.240.0, so the third octet is 240 (binary 11100000).", facts)
