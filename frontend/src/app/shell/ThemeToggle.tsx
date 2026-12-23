@@ -20,6 +20,26 @@ export function useResolvedTheme() {
 let latest: ViewTransition | undefined
 
 /**
+ * The browser shows a picture of the page during the effect, so the page itself takes no presses. A press ends the
+ * effect at once, and goes on to the control under it.
+ */
+function passPressesOn(transition: ViewTransition) {
+  async function pass(event: globalThis.MouseEvent) {
+    if (event.target !== document.documentElement) return
+    await transition.finished
+    const control = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('a, button, input, select, textarea, summary, label')
+    control?.focus({ preventScroll: true })
+    control?.dispatchEvent(new globalThis.MouseEvent('click', event))
+  }
+  function end() {
+    document.addEventListener('click', pass, { capture: true, once: true })
+    transition.skipTransition()
+  }
+  document.addEventListener('pointerdown', end, { capture: true, once: true })
+  void transition.finished.finally(() => document.removeEventListener('pointerdown', end, true))
+}
+
+/**
  * Spreads the next theme over the page from the pressed control, where the browser supports view transitions.
  * `persist` saves the choice. It runs only after the browser has captured the old page: saving re-renders the
  * workspace with the new theme, and an earlier call would change the whole page before the spread starts.
@@ -43,6 +63,7 @@ export function switchTheme(next: Theme, origin: HTMLElement, persist: () => voi
   root.classList.add('theme-switching')
   const transition = document.startViewTransition(apply)
   latest = transition
+  passPressesOn(transition)
   void transition.updateCallbackDone.then(persist, persist)
   // A second press skips the first transition, which must not end the effect of the second.
   void transition.finished.finally(() => { if (latest === transition) root.classList.remove('theme-switching') })
