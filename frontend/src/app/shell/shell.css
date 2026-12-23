@@ -96,7 +96,7 @@
 @property --spread { syntax: "<number>"; inherits: true; initial-value: 0; }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-:root.theme-switching::view-transition-group(root) { animation: theme-spread 2.2s cubic-bezier(.35, .1, .45, 1) both; }
+:root.theme-switching::view-transition-group(root) { animation: theme-spread .9s cubic-bezier(.4, .05, .4, 1) both; }
 :root.theme-switching::view-transition-image-pair(root) { --wave-front: calc(var(--spread) * var(--spread-r, 150vmax) * 1.27);
   background: radial-gradient(circle at var(--spread-x, 50%) var(--spread-y, 0), #6d4bc3 calc(var(--wave-front) * .78), #3a2170 calc(var(--wave-front) * .9), #1f1138 var(--wave-front)); }
 :root.theme-switching::view-transition-old(root) {
