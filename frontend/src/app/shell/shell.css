@@ -163,7 +163,8 @@
   .sheet { grid-template-columns: minmax(0, 1fr); }
   .sheet-head { position: static; }
   .sheet-controls { max-width: none; }
-  .sheet:nth-last-child(1 of .sheet) { padding-bottom: 104px; }
+  /* Room for the chat button under the last section. */
+  .page-head ~ .sheet:nth-last-child(1 of .sheet) { padding-bottom: 104px; }
   .tiles { min-height: 0; gap: 10px; }
   .sheet-chat { height: auto; grid-template-rows: none; }
   .course-notice.course-flash { bottom: 20px; left: 16px; translate: none; max-width: calc(100vw - 110px); }
