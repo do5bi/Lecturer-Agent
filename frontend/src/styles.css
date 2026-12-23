@@ -6,7 +6,8 @@
   color-scheme: light;
   /* The three Cassandra colours. Cream carries the page (about 60%), brown is second (30%), and baby blue is the loud
      one for buttons and for whatever is selected (10%). The dark theme puts the black of flow-ya.com where the cream
-     was, a brown tuned to that black, and the same baby blue. */
+     was. Its brown keeps the depth of the logo's brown but leans to the red of that black, so the two read as one
+     family. The baby blue is the same in both. */
   --cream: #f2e8da;
   --brown: #3b2418;
   --blue: #8ec5ff;
@@ -65,24 +66,24 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --canvas: #1b1413;
-  --canvas-deep: #261b17;
+  --canvas-deep: #251b17;
   --deep-card: #1b1413;
-  --surface: #251b18;
-  --raised: #2d211c;
+  --surface: #251c19;
+  --raised: #2d221f;
   --ink: #f2e8da;
   --muted: #cdbca9;
   --quiet: #b5a290;
-  --line: #4b372b;
-  --soft: #35241b;
-  --hover: #3d2a20;
+  --line: #473731;
+  --soft: #30221d;
+  --hover: #392923;
   --accent: #8ec5ff;
   --focus: #8ec5ff;
   --primary-hover: #b0d6ff;
   --primary-line: #8ec5ff;
-  --panel: #462c1d;
-  --panel-raised: #5b3c2a;
-  --panel-line: #75503b;
-  --track: #4b372b;
+  --panel: #3a2620;
+  --panel-raised: #4a352d;
+  --panel-line: #604a42;
+  --track: #473731;
   --good-ink: #d3e8ff;
   --good-bg: #37414f;
   --watch: #d99a5b;
@@ -91,7 +92,7 @@
   --urgent: #df7a5e;
   --urgent-ink: #f8cdbf;
   --urgent-bg: #502f26;
-  --briefing: linear-gradient(115deg, #5b3c2a, #462c1d 58%);
+  --briefing: linear-gradient(115deg, #4a352d, #3a2620 58%);
   --shadow: 0 16px 44px #0a0605b0, 0 2px 8px #0a060570;
 }
 
