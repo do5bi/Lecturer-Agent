@@ -2,7 +2,7 @@
 .course-page .course-context { overflow-wrap: anywhere; }
 .course-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
 .course-page-head > div:first-child { min-width: 0; }
-.course-page h1, .sign-in h1 { font: 490 clamp(37px, 4.3vw, 58px)/1 var(--serif); letter-spacing: -.036em; margin-top: 9px; overflow-wrap: anywhere; }
+.course-page h1 { font: 490 clamp(37px, 4.3vw, 58px)/1 var(--serif); letter-spacing: -.036em; margin-top: 9px; overflow-wrap: anywhere; }
 .course-page-head p { color: var(--muted); font-size: 14px; line-height: 1.5; margin-top: 5px; }
 .course-actions, .form-actions, .item-actions, .course-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .course-actions { flex: none; }
@@ -64,20 +64,22 @@
 .sign-out { width: 100%; text-align: left; color: var(--ink); }
 .profile-error { margin: 0 10px 10px; }
 .sign-in { display: grid; place-items: center; min-height: 100dvh; max-height: 100dvh; overflow-y: auto; padding: 25px 15px; }
-.sign-in-card { display: grid; gap: 12px; width: min(100%, 490px); padding: clamp(18px, 4vw, 34px); }
-.sign-in-brand { display: flex; align-items: center; gap: 10px; font-weight: 850; margin-bottom: 10px; }
-.sign-in h1 { font-size: clamp(36px, 5vw, 49px); margin: 0 0 6px; }
+.sign-in-card { display: grid; gap: 14px; width: min(100%, 500px); padding: clamp(18px, 4vw, 38px); border-radius: 24px; }
+.sign-in-brand { display: flex; align-items: center; justify-content: center; gap: 16px; margin: calc(-1 * clamp(18px, 4vw, 38px)); margin-bottom: 12px; padding: 22px; border-radius: 23px 23px 0 0; background: var(--panel); }
+.sign-in-drawing { width: 100px; height: auto; }
+.sign-in-name { width: 150px; height: auto; }
+.sign-in h1 { margin: 0 0 8px; font: 500 clamp(36px, 5vw, 50px)/1.04 var(--serif); letter-spacing: -.031em; overflow-wrap: anywhere; }
 .sign-in p { color: var(--muted); font-size: 13px; }
 .sign-in .course-error { color: var(--urgent-ink); }
 .sign-in button { width: fit-content; }
-/* Wide screens: the name stands on a brown side, and the form on cream beside it. */
+.sign-in .primary-button { min-height: 48px; padding-inline: 22px; font-size: 14.5px; }
+/* Wide screens: the logo stands on a brown side, and the form on cream beside it. */
 @media (min-width: 821px) {
-  .sign-in { position: relative; grid-template-columns: 38% minmax(0, 1fr); background: linear-gradient(90deg, var(--panel) 38%, var(--canvas) 38%); }
+  .sign-in { position: relative; grid-template-columns: 42% minmax(0, 1fr); background: linear-gradient(90deg, var(--panel) 42%, var(--canvas) 42%); }
   .sign-in-card { grid-column: 2; }
-  .sign-in-brand { position: absolute; left: clamp(28px, 4vw, 64px); bottom: clamp(30px, 7vh, 68px); flex-direction: column; align-items: flex-start; gap: 22px; margin: 0; color: var(--panel-ink); }
-  .sign-in-brand strong { font: 500 clamp(54px, 7vw, 116px)/.86 var(--serif); letter-spacing: -.05em; }
-  .sign-in-brand .brand-mark { width: 68px; height: 68px; border-radius: 20px; }
-  .sign-in-brand .brand-mark > svg { width: 34px; height: 34px; }
+  .sign-in-brand { position: absolute; inset: 0 58% 0 0; flex-direction: column; gap: clamp(26px, 5vh, 52px); margin: 0; }
+  .sign-in-drawing { width: min(30vw, 74vh, 560px); }
+  .sign-in-name { width: min(25vw, 60vh, 440px); }
 }
 .dashboard-course-panel { margin-bottom: 14px; }
 @media (max-width: 720px) {

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, LockKeyhole, Network } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { errorMessage } from '../../app/api'
+import { LogoDrawing, LogoName } from '../../app/shell/Logo'
 import { PasswordField } from './LecturerSettings'
 
 export function LecturerSignIn({ signIn, loading, notice, retry }: {
@@ -28,8 +29,7 @@ export function LecturerSignIn({ signIn, loading, notice, retry }: {
 
   return <main className="sign-in">
     <div className="sign-in-card panel">
-      <div className="sign-in-brand"><span className="brand-mark"><Network size={22} /></span><strong>Cassandra</strong></div>
-      <div className="section-kicker"><LockKeyhole size={14} /> Workspace access</div>
+      <div className="sign-in-brand" role="img" aria-label="Cassandra"><LogoDrawing className="sign-in-drawing" /><LogoName className="sign-in-name" /></div>
       <h1>Sign in to your workspace</h1>
       {loading ? <p role="status">Checking your session…</p> : <>
         {notice && <div className="course-notice" role="status"><span>{notice}</span>{retry && <button className="plain-button" type="button" onClick={retry}>Check again</button>}</div>}
