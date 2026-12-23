@@ -22,10 +22,12 @@ export function AssistantLauncher({ subtitle, teaser, children }: { subtitle: st
   const titleId = useId()
   const panelId = useId()
 
+  // The greeting shows once a visit and leaves by itself, so it does not stand over the page.
   useEffect(() => {
     if (teaserClosed()) return
-    const timer = window.setTimeout(() => setShowTeaser(true), 1400)
-    return () => window.clearTimeout(timer)
+    const show = window.setTimeout(() => setShowTeaser(true), 1400)
+    const hide = window.setTimeout(closeTeaser, 9400)
+    return () => { window.clearTimeout(show); window.clearTimeout(hide) }
   }, [])
 
   useEffect(() => {
