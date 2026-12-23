@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Field, useSubmission } from './CourseForms'
 import { useResource, type Course, type CourseDetail } from './courseApi'
 import { fileSize, materialsFor, materialsPath, materialTypes, saveMaterial, type Material } from './materialApi'
 import { useWorkspaceQuery, WorkspaceLink } from './routes'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 
 function MaterialForm({ material, courses, csrf, onSaved }: {
   material?: Material
@@ -114,13 +116,15 @@ export function MaterialEditor({ id, courses, coursesLoading, coursesError, retr
 }) {
   const [retry, setRetry] = useState(0)
   const resource = useResource<Material>(id ? '/materials/' + id : null, retry)
-  const title = id ? 'Edit material' : 'Upload material'
-  return <section className="materials-page material-editor">
-    <WorkspaceLink className="course-back" href={materialsPath}><ArrowLeft size={16} aria-hidden="true" /> Learning materials</WorkspaceLink>
-    <header className="materials-head"><h1 id="workspace-title" tabIndex={-1}>{title}</h1></header>
-    {coursesError ? <p className="course-error" role="alert">{coursesError} <button className="plain-button" onClick={retryCourses}>Try again</button></p>
-      : coursesLoading || (id && resource.state === 'loading') ? <p role="status">Loading material form…</p>
-      : id && resource.state === 'error' ? <p className="course-error" role="alert">{resource.message} <button className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>
-      : <MaterialForm material={resource.state === 'ready' ? resource.data : undefined} courses={courses} csrf={csrf} onSaved={onSaved} />}
-  </section>
+  const material = resource.state === 'ready' ? resource.data : undefined
+  return <>
+    <PageHead title={id ? material?.title ?? 'Edit material' : 'Upload material'}
+      detail={id ? material && material.original_filename : 'Add a file to the course materials library.'} />
+    <Sheet title={id ? 'Edit material' : 'File and details'} note="You choose who can use the file: the students of the course, and their Personal Agent.">
+      {coursesError ? <p className="course-error" role="alert">{coursesError} <button className="plain-button" onClick={retryCourses}>Try again</button></p>
+        : coursesLoading || (id && resource.state === 'loading') ? <p role="status">Loading material form…</p>
+        : id && resource.state === 'error' ? <p className="course-error" role="alert">{resource.message} <button className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>
+        : <MaterialForm material={material} courses={courses} csrf={csrf} onSaved={onSaved} />}
+    </Sheet>
+  </>
 }

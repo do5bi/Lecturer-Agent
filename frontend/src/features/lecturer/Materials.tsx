@@ -5,6 +5,8 @@ import { useResource, type Course, type CourseDetail } from './courseApi'
 import { deleteMaterial, fileSize, materialFile, materialsFor, materialsPath, materialTypes, type Material } from './materialApi'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Dialog } from './ui'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 import './materials.css'
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
@@ -18,7 +20,7 @@ function MaterialRow({ material, onPreview, onRemove }: {
     <div className="material-identity">
       <span className="material-kind">{material.file_type.toUpperCase()}</span>
       <div className="material-name">
-        <h2>{material.title}</h2><p title={material.original_filename}>{material.original_filename}</p>
+        <h3>{material.title}</h3><p title={material.original_filename}>{material.original_filename}</p>
       </div>
     </div>
     <div className="material-placement">
@@ -79,12 +81,10 @@ export function Materials({ courses, coursesLoading, coursesError, retryCourses,
     updateWorkspaceQuery({ course_id: '', topic_id: '', file_type: '', q: '' })
   }
 
-  return <section className="materials-page">
-    <header className="materials-head">
-      <div><h1 id="workspace-title" tabIndex={-1}>Learning materials</h1><p>Find and organize resources for your courses.</p></div>
-      <WorkspaceLink className="button primary-button" href={uploadLink}><Plus size={17} aria-hidden="true" /> Upload material</WorkspaceLink>
-    </header>
-    <div className="material-filters" role="group" aria-label="Filter learning materials">
+  return <>
+    <PageHead title="Learning materials" detail="Find and organize resources for your courses."
+      actions={<WorkspaceLink className="button primary-button" href={uploadLink}><Plus size={17} aria-hidden="true" /> Upload material</WorkspaceLink>} />
+    <Sheet title="Find a material" aside={<div className="sheet-controls material-filters" role="group" aria-label="Filter learning materials">
       <label className="course-field"><span>Search by title</span>
         <span className="course-search-input"><Search size={17} aria-hidden="true" />
           <input type="search" name="q" maxLength={120} value={input} onChange={event => updateWorkspaceQuery({ q: event.target.value }, true)} placeholder="Find a material…" />
@@ -105,12 +105,11 @@ export function Materials({ courses, coursesLoading, coursesError, retryCourses,
       <Field label="File type"><select value={type} onChange={event => updateWorkspaceQuery({ file_type: event.target.value })}>
         <option value="">All file types</option>{materialTypes.map(kind => <option key={kind} value={kind}>{kind.toUpperCase()}</option>)}
       </select></Field>
-    </div>
-    {coursesError && <p className="course-error" role="alert">{coursesError} <button type="button" className="plain-button" onClick={retryCourses}>Try again</button></p>}
-    {courseId && topicList.state === 'error' && <p className="course-error" role="alert">{topicList.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Retry weekly topics</button></p>}
-    {message && <p className="course-notice" role="status" ref={status} tabIndex={-1}>{message}</p>}
-    <div className="material-results">
-      <div className="material-results-head">
+    </div>}>
+      {coursesError && <p className="course-error" role="alert">{coursesError} <button type="button" className="plain-button" onClick={retryCourses}>Try again</button></p>}
+      {courseId && topicList.state === 'error' && <p className="course-error" role="alert">{topicList.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Retry weekly topics</button></p>}
+      {message && <p className="course-notice" role="status" ref={status} tabIndex={-1}>{message}</p>}
+      <div className="list-head">
         <p role="status">{materials.state === 'ready' ? `${materials.data.length} ${materials.data.length === 1 ? 'material' : 'materials'}` : materials.state === 'loading' ? 'Loading materials…' : 'Materials unavailable'}</p>
         {filtersActive && <button className="plain-button" type="button" onClick={clearFilters}>Clear filters</button>}
       </div>
@@ -119,12 +118,12 @@ export function Materials({ courses, coursesLoading, coursesError, retryCourses,
         ? <ul aria-label="Learning materials list">{materials.data.map(material => (
           <MaterialRow key={material.id} material={material} onPreview={() => setPreview(material)} onRemove={() => setRemoving(material)} />
         ))}</ul>
-        : <div className="material-empty">
-          <FileText size={23} aria-hidden="true" />
-          <h2>{filtersActive ? 'No matching materials' : 'No learning materials yet'}</h2>
+        : <div className="list-empty">
+          <FileText size={30} strokeWidth={1.5} aria-hidden="true" />
+          <h3>{filtersActive ? 'No matching materials' : 'No learning materials yet'}</h3>
           <p>{filtersActive ? 'Try another title or adjust the filters.' : 'Upload a file to add the first resource to your library.'}</p>
         </div>)}
-    </div>
+    </Sheet>
     {preview && <Dialog title={preview.title} className="material-preview" onClose={() => setPreview(null)}>
       <a className="text-link" href={materialFile(preview.id)} download={preview.original_filename}><Download size={16} aria-hidden="true" /> Download PDF</a>
       <iframe src={materialFile(preview.id, true)} title={`PDF preview of ${preview.title}`} />
@@ -137,5 +136,5 @@ export function Materials({ courses, coursesLoading, coursesError, retryCourses,
         setMessage('Material deleted.')
         setRevision(value => value + 1)
       }} />}
-  </section>
+  </>
 }

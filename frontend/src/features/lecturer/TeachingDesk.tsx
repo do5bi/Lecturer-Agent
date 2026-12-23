@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronDown, RotateCw } from 'lucide-react'
 import { apiJson, errorMessage } from '../../app/api'
 import { analyticsFor } from '../analytics/analyticsApi'
@@ -11,6 +11,8 @@ import {
 } from './recommendationApi'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Dialog } from './ui'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 import './decision-desk.css'
 
 const Markdown = lazy(() => import('./AgentMarkdown'))
@@ -154,26 +156,27 @@ export function TeachingDesk({ course, csrf }: { course: Course; csrf: string })
     })
   }
 
-  return <section className="recommendation-workspace" aria-label="Teaching recommendations" aria-busy={refreshing}>
+  return <Sheet title="Review queue" note="Your decision is recorded here. Course records change only through their own pages." aside={directory && <>
+    <dl className="recommendation-summary">
+      <div><dt>Needs review</dt><dd>{active.filter(item => item.status === 'pending').length}</dd></div>
+      <div><dt>High priority</dt><dd>{active.filter(item => item.priority === 'high' && item.status === 'pending').length}</dd></div>
+      <div><dt>Accepted</dt><dd>{items.filter(item => item.status === 'accepted').length}</dd></div>
+      <div><dt>Resolved</dt><dd>{items.filter(item => item.status === 'resolved').length}</dd></div>
+    </dl>
+    <div className="sheet-controls">
+      <Field label="Review status"><select name="recommendation_status" value={filter}
+        onChange={event => updateWorkspaceQuery({ recommendation_status: event.target.value, recommendation: '' })}>
+        <option value="">All recommendations</option>{Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select></Field>
+      {!archived && <button className="button secondary-button" type="button" onClick={refresh} disabled={refreshing || submit.busy}>
+        <RotateCw size={15} aria-hidden="true" /> {refreshing ? 'Refreshing…' : 'Refresh recommendations'}
+      </button>}
+    </div>
+  </>}><section className="recommendation-workspace" aria-label="Teaching recommendations" aria-busy={refreshing}>
     {archived && <p className="course-notice">This course is archived. Saved reviews are read-only.</p>}
     {failure && <p className="course-error" role="alert">{failure} <button type="button" className="plain-button" onClick={refresh}>Try again</button></p>}
     {!directory && !failure && <p role="status">Checking course records…</p>}
     {directory && <>
-      <dl className="recommendation-summary">
-        <div><dt>Needs review</dt><dd>{active.filter(item => item.status === 'pending').length}</dd></div>
-        <div><dt>High priority</dt><dd>{active.filter(item => item.priority === 'high' && item.status === 'pending').length}</dd></div>
-        <div><dt>Accepted</dt><dd>{items.filter(item => item.status === 'accepted').length}</dd></div>
-        <div><dt>Resolved</dt><dd>{items.filter(item => item.status === 'resolved').length}</dd></div>
-      </dl>
-      <div className="recommendation-toolbar">
-        <Field label="Review status"><select name="recommendation_status" value={filter}
-          onChange={event => updateWorkspaceQuery({ recommendation_status: event.target.value, recommendation: '' })}>
-          <option value="">All recommendations</option>{Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></Field>
-        {!archived && <button className="button secondary-button" type="button" onClick={refresh} disabled={refreshing || submit.busy}>
-          <RotateCw size={15} aria-hidden="true" /> {refreshing ? 'Refreshing…' : 'Refresh recommendations'}
-        </button>}
-      </div>
       {notice && <p className="course-notice" role="status">{notice}</p>}
       <div className="decision-desk">
         {entry ? <section className="decision-detail" id={selectedId} aria-labelledby={selectedId + '-title'}>
@@ -239,20 +242,18 @@ export function TeachingDesk({ course, csrf }: { course: Course; csrf: string })
           onClick={() => void review(option.action)} disabled={submit.busy}>{option.label}</button>)}</div>
       </Dialog>}
     </>}
-  </section>
+  </section></Sheet>
 }
 
-export function RecommendationPage({ course, csrf, loading, error, retry }: {
-  course?: Course; csrf: string; loading: boolean; error: string; retry: () => void
+export function RecommendationPage({ course, csrf, loading, error, retry, switcher }: {
+  course?: Course; csrf: string; loading: boolean; error: string; retry: () => void; switcher: ReactNode
 }) {
-  return <div className="desk-page recommendation-page">
-    <header className="desk-intro">
-      <h1 id="workspace-title" tabIndex={-1}>Teaching recommendations</h1>
-      {course && <p className="desk-meta"><strong>{course.code} · {course.name}</strong>
-        {course.status === 'archived' && <span>Archived</span>}</p>}
-    </header>
-    {loading ? <p role="status">Loading courses…</p> : error
-      ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
-      : course ? <TeachingDesk key={course.id} course={course} csrf={csrf} /> : <p>Choose a course using the topbar to review its recommendations.</p>}
-  </div>
+  return <>
+    <PageHead title="Teaching recommendations" detail={<>{switcher}{course?.status === 'archived' && <span>Archived</span>}</>} />
+    {!loading && !error && course ? <TeachingDesk key={course.id} course={course} csrf={csrf} /> : <Sheet title="Review queue">
+      {loading ? <p role="status">Loading courses…</p> : error
+        ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
+        : <p>Choose a course above to review its recommendations.</p>}
+    </Sheet>}
+  </>
 }

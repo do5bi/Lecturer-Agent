@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Check, Eye, EyeOff, Monitor, Moon, Sun } from 'lucide-react'
 import { errorMessage } from '../../app/api'
 import type { BrowserSession } from '../../app/session'
+import { PageHead } from '../../app/shell/PageHead'
 import { Sheet } from '../../app/shell/Sheet'
 import { switchAppearance } from '../../app/shell/ThemeToggle'
 import type { useLecturerSettings } from './useLecturerSettings'
@@ -142,9 +143,9 @@ export function LecturerSettings({ session, settings, onProfile, onPasswordChang
   onProfile: (user: BrowserSession['user']) => void; onPasswordChanged: () => void
 }) {
   const { preferences, error, busy, save, retry, savedSection } = settings
-  return <section className="lecturer-account" aria-labelledby="workspace-title">
-    <Sheet id="account-profile-title" title="Profile" note="Your name and account details."
-      top={<header className="account-heading"><h1 id="workspace-title" tabIndex={-1}>Settings</h1></header>}>
+  return <>
+    <PageHead title="Settings" detail="Your profile, the look of the workspace, notifications, and your password." />
+    <Sheet id="account-profile-title" title="Profile" note="Your name and account details.">
       <ProfileForm session={session} onProfile={onProfile} />
     </Sheet>
     <Sheet id="account-appearance-title" title="Appearance" note="Light, dark, or the same as your device.">
@@ -175,5 +176,5 @@ export function LecturerSettings({ session, settings, onProfile, onPasswordChang
     <Sheet id="account-security-title" title="Account & security" note="Changing your password signs you out of all sessions.">
       <PasswordForm csrf={session.csrf_token} onChanged={onPasswordChanged} />
     </Sheet>
-  </section>
+  </>
 }

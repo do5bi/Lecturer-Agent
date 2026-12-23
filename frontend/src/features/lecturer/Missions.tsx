@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronRight, Plus, Search } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Plus, Search } from 'lucide-react'
 import { ConfirmCourseAction, coursePath, Field } from './CourseForms'
 import { useResource, type Course } from './courseApi'
 import type { MissionCourseProps } from './MissionEditor'
-import { changeMission, missionCreatePath, missionLabels, missionPath, missionStatuses, missionsFor, missionsPath,
+import { changeMission, missionCreatePath, missionLabels, missionPath, missionStatuses, missionsFor,
   studentMissionLabels, type MissionAction, type MissionDetail, type MissionProgress, type MissionStatus,
   type MissionSummary } from './missionApi'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
 import { policiesFor } from './policyApi'
+import { PageHead } from '../../app/shell/PageHead'
 import { Sheet } from '../../app/shell/Sheet'
 import './missions.css'
 
@@ -69,14 +70,12 @@ export function MissionLibrary({ courses, loading, error, retry }: MissionCourse
   const selected = courses.find(item => item.id === courseId)
   const resource = useResource<MissionSummary[]>('/missions?' + query, revision)
 
-  return <section className="missions-page">
-    <header className="missions-head">
-      <h1 id="workspace-title" tabIndex={-1}>Learning missions</h1>
-      {selected?.status !== 'archived' && <WorkspaceLink className="button primary-button" href={missionCreatePath(selected?.id)}>
+  return <>
+    <PageHead title="Learning missions" detail="Draft, publish, and archive learning missions."
+      actions={selected?.status !== 'archived' && <WorkspaceLink className="button primary-button" href={missionCreatePath(selected?.id)}>
         <Plus size={16} aria-hidden="true" /> Create a mission
-      </WorkspaceLink>}
-    </header>
-    <div className="missions-filters" role="group" aria-label="Filter missions">
+      </WorkspaceLink>} />
+    <Sheet title="Find a mission" aside={<div className="sheet-controls missions-filters" role="group" aria-label="Filter missions">
       <label className="course-field"><span>Search by title</span><span className="course-search-input"><Search size={16} aria-hidden="true" />
         <input type="search" value={input} maxLength={120} onChange={event => updateWorkspaceQuery({ q: event.target.value }, true)} />
       </span></label>
@@ -88,10 +87,9 @@ export function MissionLibrary({ courses, loading, error, retry }: MissionCourse
         <option value="">All statuses</option>
         {missionStatuses.map(item => <option value={item} key={item}>{missionLabels[item]}</option>)}
       </select></Field>
-    </div>
-    {error && <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>}
-    <div className="missions-results">
-      <div className="missions-results-head">
+    </div>}>
+      {error && <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>}
+      <div className="list-head">
         <p role="status">{resource.state === 'ready' ? `${resource.data.length} ${resource.data.length === 1 ? 'mission' : 'missions'}` : resource.state === 'loading' ? 'Loading missions…' : 'Missions unavailable'}</p>
         {filtered && <button type="button" className="plain-button" onClick={() => updateWorkspaceQuery({ course_id: '', status: '', q: '' })}>Clear filters</button>}
       </div>
@@ -109,9 +107,9 @@ export function MissionLibrary({ courses, loading, error, retry }: MissionCourse
             <small>Updated <MissionTime value={item.updated_at} /></small>
           </div>
         </li>)}
-      </ul> : <p className="mission-empty">{filtered ? 'No missions match these filters.' : 'No learning missions yet. Create a mission to save your first draft.'}</p>)}
-    </div>
-  </section>
+      </ul> : <div className="list-empty"><p>{filtered ? 'No missions match these filters.' : 'No learning missions yet. Create a mission to save your first draft.'}</p></div>)}
+    </Sheet>
+  </>
 }
 
 export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
@@ -124,42 +122,33 @@ export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
   const resource = useResource<MissionDetail>('/missions/' + id, retry)
   const mission = updated ?? (resource.state === 'ready' ? resource.data : null)
   const allowed = mission?.course_status === 'active'
-  return <div className="missions-page mission-details"><section className="sheet" data-label="Mission" aria-labelledby="workspace-title">
-    <WorkspaceLink className="course-back" href={missionsPath}>
-      <ArrowLeft size={16} aria-hidden="true" /> Learning missions
-    </WorkspaceLink>
-    <header className="missions-head">
-      <div><h1 id="workspace-title" tabIndex={-1}>{mission?.title ?? 'Mission details'}</h1>
-        {mission && <p><WorkspaceLink className="text-link" href={coursePath(mission.course_id)}>{mission.course_code} · {mission.course_name}</WorkspaceLink></p>}
-      </div>
-      {mission && allowed && <div className="mission-detail-actions">
+  return <>
+    <PageHead title={mission?.title ?? 'Mission details'}
+      detail={mission && <><WorkspaceLink className="text-link" href={coursePath(mission.course_id)}>{mission.course_code} · {mission.course_name}</WorkspaceLink><MissionBadge status={mission.status} /></>}
+      actions={mission && allowed && <>
         {mission.status === 'draft' && <button type="button" className="button primary-button" onClick={() => setAction('publish')}>Publish mission</button>}
         {mission.status === 'archived' ? <button type="button" className="button primary-button" onClick={() => setAction('restore')}>Restore to draft</button>
-          : <><WorkspaceLink className="button secondary-button" href={missionPath(id) + '/edit'}>Edit mission</WorkspaceLink>
-            <button type="button" className="button secondary-button" onClick={() => setAction('archive')}>Archive mission</button></>}
-      </div>}
-    </header>
-    {message && <p className="course-notice" role="status" ref={messageRef} tabIndex={-1}>{message}</p>}
-    {!mission && resource.state === 'loading' && <p role="status">Loading mission…</p>}
-    {!mission && resource.state === 'error' && <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>}
-    {mission && <>
-      {!allowed && <p className="course-notice">Restore this course to make mission changes.</p>}
-      <dl className="mission-meta">
-        <div><dt>Status</dt><dd><MissionBadge status={mission.status} /></dd></div>
-        <div><dt>Due date and time</dt><dd>{mission.due_at ? <MissionTime value={mission.due_at} /> : 'No deadline'}</dd></div>
-        <div><dt>Weekly topic</dt><dd>{mission.topic_title ?? 'No weekly topic'}</dd></div>
-        <div><dt>Updated</dt><dd><MissionTime value={mission.updated_at} /></dd></div>
-      </dl>
-      <p className="mission-policy-link"><WorkspaceLink className="text-link" href={policiesFor(mission.course_id)}>Course academic policies</WorkspaceLink></p>
-      <div className="mission-copies">
-      {mission.description && <section className="mission-detail-copy"><h2>Description</h2><p>{mission.description}</p></section>}
-      <section className="mission-detail-copy on-panel"><h2>Instructions</h2><p>{mission.instructions || 'No instructions yet.'}</p></section>
-      <section className="mission-detail-copy"><h2>Learning objectives</h2>
-        {mission.objectives.length ? <ul>{mission.objectives.map(item => <li key={item.id}>{item.text}{item.archived_at ? ' (archived)' : ''}</li>)}</ul> : <p>No linked objectives.</p>}
-      </section>
-      </div>
-    </>}
-    </section>
+          : <button type="button" className="button secondary-button" onClick={() => setAction('archive')}>Archive mission</button>}
+      </>} />
+    <Sheet title="Mission details" note="What students read once the mission is published."
+      actions={mission && <WorkspaceLink className="text-link" href={policiesFor(mission.course_id)}>Course academic policies <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>}>
+      {message && <p className="course-notice" role="status" ref={messageRef} tabIndex={-1}>{message}</p>}
+      {!mission && resource.state === 'loading' && <p role="status">Loading mission…</p>}
+      {!mission && resource.state === 'error' && <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>}
+      {mission && <>
+        {!allowed && <p className="course-notice">Restore this course to make mission changes.</p>}
+        <dl className="mission-meta">
+          <div><dt>Due date and time</dt><dd>{mission.due_at ? <MissionTime value={mission.due_at} /> : 'No deadline'}</dd></div>
+          <div><dt>Weekly topic</dt><dd>{mission.topic_title ?? 'No weekly topic'}</dd></div>
+          <div><dt>Updated</dt><dd><MissionTime value={mission.updated_at} /></dd></div>
+        </dl>
+        {mission.description && <section className="mission-detail-copy"><h3>Description</h3><p>{mission.description}</p></section>}
+        <section className="mission-detail-copy"><h3>Instructions</h3><p>{mission.instructions || 'No instructions yet.'}</p></section>
+        <section className="mission-detail-copy"><h3>Learning objectives</h3>
+          {mission.objectives.length ? <ul>{mission.objectives.map(item => <li key={item.id}>{item.text}{item.archived_at ? ' (archived)' : ''}</li>)}</ul> : <p>No linked objectives.</p>}
+        </section>
+      </>}
+    </Sheet>
     {mission && mission.status !== 'draft' && <StudentProgress id={id} revision={mission.status + ':' + (mission.published_at ?? '')} />}
     {action && <ConfirmCourseAction title={lifecycle[action].label + '?'} label={lifecycle[action].label}
       description={lifecycle[action].description} close={() => setAction(null)} operation={async () => {
@@ -167,7 +156,7 @@ export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
         setMessage(lifecycle[action].message)
         setAction(null)
       }} />}
-  </div>
+  </>
 }
 
 export function DashboardMissions({ course }: { course: Course }) {

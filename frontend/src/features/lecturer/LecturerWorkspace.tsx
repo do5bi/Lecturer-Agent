@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
-  ArrowLeft, ArrowRight, Bell, BookOpen, Check, ChevronDown, ChevronsUpDown, CircleHelp, Command,
-  LogOut, Network, Search, Settings, X,
+  ArrowLeft, ArrowRight, Bell, BookOpen, Check, ChevronsUpDown, LogOut, Search, Settings, X,
 } from 'lucide-react'
 import type { BrowserSession } from '../../app/session'
 import { errorMessage } from '../../app/api'
@@ -23,8 +22,9 @@ import { MaterialEditor } from './MaterialEditor'
 import { materialsFor, materialsPath } from './materialApi'
 import { clearCourseDraft, CourseFormPage, coursePath, coursesPath } from './CourseForms'
 import { useResource, type Course } from './courseApi'
-import { courseLocation, destinations, isCoursePath, navigation, overviewPath, selectRoute, updateWorkspaceQuery, useWorkspacePath, useWorkspaceQuery, WorkspaceLink } from './routes'
-import { Dialog, Pill } from './ui'
+import { lecturerPlace } from './places'
+import { courseLocation, destinations, isCoursePath, overviewPath, selectRoute, updateWorkspaceQuery, useWorkspacePath, useWorkspaceQuery, WorkspaceLink } from './routes'
+import { Dialog } from './ui'
 import { AppearanceOptions, LecturerSettings, SaveFeedback } from './LecturerSettings'
 import { NotificationHistory, NotificationPopover, useNotifications } from './Notifications'
 import { useAppearance, useLecturerSettings } from './useLecturerSettings'
@@ -34,8 +34,10 @@ import { LearningAnalytics } from '../analytics/LearningAnalytics'
 import { analyticsPath } from '../analytics/analyticsApi'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
-import { Sidebar, SidebarButton, useSidebar } from '../../app/shell/Sidebar'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
+import { UpperBar } from '../../app/shell/UpperBar'
 import { LecturerQuickChat } from './QuickChat'
 
 type Panel = 'course' | 'notifications' | 'profile'
@@ -47,16 +49,6 @@ function readLocal(key: string) {
 
 function saveLocal(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* The current session remains usable. */ }
-}
-
-function sidebarGroups(path: string, courseId?: string) {
-  return navigation.map(group => ({
-    label: group.label,
-    items: group.items.map(item => ({
-      href: courseLocation(item.href, courseId), label: item.label, icon: item.icon,
-      active: path === item.href || (item.href !== overviewPath && path.startsWith(item.href + '/')),
-    })),
-  }))
 }
 
 function SearchDialog({ onClose, courseId }: { onClose: () => void; courseId?: string }) {
@@ -111,19 +103,14 @@ function SearchDialog({ onClose, courseId }: { onClose: () => void; courseId?: s
   </Dialog>
 }
 
-function Upcoming({ path }: { path: string }) {
+function Unavailable({ path }: { path: string }) {
   const item = destinations.find(destination => destination.href === path)
-  const label = item?.label ?? 'Page unavailable'
-  const Icon = item?.icon ?? CircleHelp
-  const phase = item?.phase
-  const description = item?.description ?? 'Choose a destination from the lecturer workspace.'
-  return <section className="upcoming panel" aria-labelledby="workspace-title">
-    <span className="upcoming-icon"><Icon size={25} /></span>
-    {item && <Pill tone="watch">{phase ? `Upcoming · Phase ${phase}` : 'Upcoming feature'}</Pill>}
-    <h1 id="workspace-title" tabIndex={-1}>{label}</h1>
-    <p>{description}</p>
-    <WorkspaceLink className="button secondary-button" href={overviewPath}><ArrowLeft size={15} /> Back to overview</WorkspaceLink>
-  </section>
+  return <>
+    <PageHead title={item?.label ?? 'Page unavailable'} detail={item?.description ?? 'Choose a destination from the lecturer workspace.'} />
+    <Sheet title="Nothing here yet" actions={<WorkspaceLink className="button primary-button" href={overviewPath}><ArrowLeft size={15} aria-hidden="true" /> Back to overview</WorkspaceLink>}>
+      <p>This page is not part of the workspace.</p>
+    </Sheet>
+  </>
 }
 
 export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChanged }: {
@@ -135,7 +122,6 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
   const settings = useLecturerSettings(session.csrf_token)
   useAppearance(settings.preferences?.appearance ?? 'system')
   const path = useWorkspacePath()
-  const activePage = destinations.find(destination => destination.href === path)
   const [revision, setRevision] = useState(0)
   const inbox = useNotifications(session.csrf_token, settings.savedSounds, revision)
   const [notice, setNotice] = useState<{ path: string; message: string } | null>(null)
@@ -177,20 +163,26 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
   const profile = session.user.display_name
   const initials = profile.trim().split(/\s+/).slice(-2).map(name => name[0]).join('').toUpperCase()
 
-  const sidebar = useSidebar(path)
-  const closeSidebar = sidebar.close
   const [searchOpen, setSearchOpen] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
-  const header = useRef<HTMLElement>(null)
   const scrollArea = useRef<HTMLElement>(null)
   const previousPath = useRef(path)
+  // The parts of a course and the policies are separate options in the bar, so each one also opens at its top.
+  const part = path + '?' + (query.get('view') ?? '') + (query.get('activity') ?? '')
+  const previousPart = useRef(part)
 
+  useEffect(() => {
+    if (part === previousPart.current) return
+    previousPart.current = part
+    scrollArea.current?.scrollTo(0, 0)
+    // A link that left the bar with the old options took the focus with it.
+    if (document.activeElement === document.body) document.getElementById('workspace-title')?.focus({ preventScroll: true })
+  }, [part])
 
   useEffect(() => {
     if (path === previousPath.current) return
     previousPath.current = path
     setNotice(current => current?.path === path ? current : null)
-    scrollArea.current?.scrollTo(0, 0)
     const focus = requestAnimationFrame(() => document.getElementById('workspace-title')?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(focus)
   }, [path])
@@ -200,13 +192,12 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setPanel(null)
-        closeSidebar()
         setSearchOpen(true)
       }
     }
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
-  }, [closeSidebar])
+  }, [])
 
   useEffect(() => {
     if (!panel) return
@@ -220,7 +211,7 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
       setPanel(null)
-      header.current?.querySelector<HTMLElement>(`[data-popover-trigger="${panel}"]`)?.focus()
+      document.querySelector<HTMLElement>(`[data-popover-trigger="${panel}"]`)?.focus()
     }
     document.addEventListener('pointerdown', outsideClick)
     document.addEventListener('focusin', outsideFocus)
@@ -265,122 +256,114 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
   function closePanel() { setPanel(null) }
   function openSearch() { closePanel(); setSearchOpen(true) }
 
+  // Shown in the title band of every page that is about one course.
+  const switcher = <div className="course-switch">
+    <button type="button" className="course-button" {...trigger('course')} aria-label="Switch course">
+      <BookOpen size={17} aria-hidden="true" /><span>{selectedCourse ? selectedCourse.code + ' · ' + selectedCourse.name : (directory.state === 'loading' ? 'Loading courses…' : 'Select a course')}</span><ChevronsUpDown size={15} aria-hidden="true" />
+    </button>
+    {panel === 'course' && <section className="topbar-popover course-popover" id="popover-course" aria-label="Available courses">
+      <div className="popover-heading"><strong>Switch course</strong></div>
+      <div className="course-picker-list">
+        {directory.state === 'loading' && <p role="status">Loading your courses…</p>}
+        {directory.state === 'error' && <p role="alert">{directory.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
+        {directory.state === 'ready' && !courses.length && <p>No courses yet.</p>}
+        {(['active', 'archived'] as const).map(status => {
+          const items = courses.filter(item => item.status === status)
+          if (!items.length) return null
+          return <div className="course-picker-group" key={status} role="group" aria-label={status === 'active' ? 'Active courses' : 'Archived courses'}>
+            {status === 'archived' && <p>Archived courses</p>}
+            {items.map(item => <WorkspaceLink key={item.id} className="popover-row" href={courseLocation(pickerPath, item.id)}
+              aria-current={item.id === selectedCourse?.id ? 'true' : undefined} onClick={closePanel}>
+              <BookOpen size={17} aria-hidden="true" /><span><strong>{item.name}</strong><small>{item.code} · {item.semester} · {item.academic_year}</small></span>
+              {item.id === selectedCourse?.id && <Check size={16} aria-hidden="true" />}
+            </WorkspaceLink>)}
+          </div>
+        })}
+      </div>
+      <WorkspaceLink className="popover-footer" href="/lecturer/courses" onClick={closePanel}>My Courses <ArrowRight size={15} /></WorkspaceLink>
+    </section>}
+  </div>
+
   return (
     <div className="workspace">
       <a href="#workspace-main" className="skip-link">Skip to content</a>
-      <Sidebar sidebar={sidebar} label="Lecturer navigation" home={courseLocation(overviewPath, selectedCourse?.id)} groups={sidebarGroups(path, selectedCourse?.id)} />
-      <div className="workspace-body">
-        <header className="topbar" ref={header}>
-          <SidebarButton sidebar={sidebar} />
-          <div className="topbar-course">
-            <button type="button" className="course-button" {...trigger('course')} aria-label="Switch course">
-              <span className="course-icon"><Network size={16} /></span><span>{selectedCourse?.name ?? (directory.state === 'loading' ? 'Loading courses…' : 'Select a course')}</span><ChevronsUpDown size={15} />
-            </button>
-            {panel === 'course' && <section className="topbar-popover course-popover" id="popover-course" aria-label="Available courses">
-              <div className="popover-heading"><strong>Switch course</strong></div>
-              <div className="course-picker-list">
-                {directory.state === 'loading' && <p role="status">Loading your courses…</p>}
-                {directory.state === 'error' && <p role="alert">{directory.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
-                {directory.state === 'ready' && !courses.length && <p>No courses yet.</p>}
-                {(['active', 'archived'] as const).map(status => {
-                  const items = courses.filter(item => item.status === status)
-                  if (!items.length) return null
-                  return <div className="course-picker-group" key={status} role="group" aria-label={status === 'active' ? 'Active courses' : 'Archived courses'}>
-                    {status === 'archived' && <p>Archived courses</p>}
-                    {items.map(item => <WorkspaceLink key={item.id} className="popover-row" href={courseLocation(pickerPath, item.id)}
-                      aria-current={item.id === selectedCourse?.id ? 'true' : undefined} onClick={closePanel}>
-                      <BookOpen size={17} aria-hidden="true" /><span><strong>{item.name}</strong><small>{item.code} · {item.semester} · {item.academic_year}</small></span>
-                      {item.id === selectedCourse?.id && <Check size={16} aria-hidden="true" />}
-                    </WorkspaceLink>)}
-                  </div>
-                })}
-              </div>
-              <WorkspaceLink className="popover-footer" href="/lecturer/courses" onClick={closePanel}>My Courses <ArrowRight size={15} /></WorkspaceLink>
-            </section>}
-          </div>
-          <div className="topbar-tools">
-            <button className="search-button" type="button" onClick={openSearch} aria-label="Search workspace">
-              <Search size={18} /><span>Search workspace</span><kbd><Command size={12} /> / Ctrl K</kbd>
-            </button>
-            <ThemeToggle disabled={!settings.preferences || settings.busy} onChange={appearance => void settings.save({ appearance })} />
-            <div className="topbar-control">
-              <button type="button" className="icon-button bell-button" {...trigger('notifications')} aria-label="Notifications"
-                aria-description={inbox.recent ? inbox.recent.unread + ' unread' : undefined}>
-                <Bell aria-hidden="true" />
-                {!!inbox.recent?.unread && <span className="inbox-badge" aria-hidden="true">{inbox.recent.unread > 99 ? '99+' : inbox.recent.unread}</span>}
-              </button>
-              {panel === 'notifications' && <NotificationPopover inbox={inbox} close={closePanel} />}
-            </div>
-            <div className="topbar-control">
-              <button type="button" className="profile-button" {...trigger('profile')} aria-label="Lecturer profile">
-                <span className="profile-avatar">{initials}</span><span className="profile-name">{profile}</span><ChevronDown size={14} />
-              </button>
-              {panel === 'profile' && <section className="topbar-popover profile-popover" id="popover-profile" aria-label="Lecturer profile and appearance">
-                <div className="popover-heading"><div><strong>{profile}</strong><small>Lecturer · {session.user.email}</small></div></div>
-                <fieldset className="appearance"><legend>Appearance</legend>
-                  <AppearanceOptions value={settings.preferences?.appearance} disabled={!settings.preferences || settings.busy}
-                    onChange={(value, origin) => switchAppearance(value, origin, appearance => void settings.save({ appearance }))} />
-                  <SaveFeedback message={settings.savedSection === 'appearance' ? 'Appearance saved.' : undefined} />
-                  {settings.error && <p className="course-error" role="alert">{settings.error} <button className="plain-button" onClick={settings.retry}>Try again</button></p>}
-                </fieldset>
-                <WorkspaceLink className="popover-footer" href="/lecturer/settings" onClick={closePanel}><Settings size={15} /> Settings <ArrowRight size={15} /></WorkspaceLink>
-                <button type="button" className="popover-footer sign-out" disabled={exitBusy} onClick={() => void exit()}><LogOut size={15} /> {exitBusy ? 'Signing out…' : 'Sign out'}</button>
-                {exitError && <p className="course-error profile-error" role="alert">{exitError}</p>}
-              </section>}
-            </div>
-          </div>
-        </header>
-        <main className="workspace-scroll" id="workspace-main" tabIndex={0} ref={scrollArea}>
-          <div className="workspace-main">
-            {path !== overviewPath && <nav className="breadcrumbs" aria-label="Breadcrumb">
-              <WorkspaceLink href={courseLocation(overviewPath, selectedCourse?.id)}>Lecturer workspace</WorkspaceLink><span aria-hidden="true">/</span><span aria-current="page">{activePage?.label ?? (missionRoute || missionNew ? 'Learning missions' : studentProfile || path === enrollPath ? 'Students' : materialEdit || materialUpload ? 'Learning materials' : courseRoute ? 'Course details' : path === coursesPath + '/archived' ? 'Archived courses' : 'Page unavailable')}</span>
-            </nav>}
-            {notice?.path === path && <div role="status" className="course-notice course-flash"><span>{notice.message}</span><button type="button" className="icon-button" aria-label="Dismiss message" onClick={() => setNotice(null)}><X size={16} /></button></div>}
-            {path === overviewPath ? <Dashboard course={selectedCourse} revision={revision}
-              loading={directory.state === 'loading'} error={directory.state === 'error' ? directory.message : ''}
-              retry={() => setRevision(current => current + 1)} />
-              : path === coursesPath || path === coursesPath + '/archived' ? <CourseIndex key={path} archived={path.endsWith('/archived')} revision={revision} />
-              : path === coursesPath + '/new' || courseRoute?.[2] ? <CourseFormPage key={path} courseId={courseRoute?.[1]} userId={session.user.id} csrf={session.csrf_token} onSaved={item => {
-                if (!courseRoute) selectCourse(item.id)
-                changed(courseRoute ? 'Course changes saved.' : 'Course created.', coursePath(item.id))
-                selectRoute(coursePath(item.id))
+      <UpperBar home={courseLocation(overviewPath, selectedCourse?.id)}
+        place={lecturerPlace(path, query, selectedCourse?.id, id => courses.find(item => item.id === id)?.status !== 'archived')}>
+        <ThemeToggle disabled={!settings.preferences || settings.busy} onChange={appearance => void settings.save({ appearance })} />
+        <button className="icon-button" type="button" onClick={openSearch} aria-label="Search workspace" title="Search workspace (Ctrl K)"><Search aria-hidden="true" /></button>
+        <div className="topbar-control">
+          <button type="button" className="icon-button bell-button" {...trigger('notifications')} aria-label="Notifications"
+            aria-description={inbox.recent ? inbox.recent.unread + ' unread' : undefined}>
+            <Bell aria-hidden="true" />
+            {!!inbox.recent?.unread && <span className="inbox-badge" aria-hidden="true">{inbox.recent.unread > 99 ? '99+' : inbox.recent.unread}</span>}
+          </button>
+          {panel === 'notifications' && <NotificationPopover inbox={inbox} close={closePanel} />}
+        </div>
+        <div className="topbar-control">
+          <button type="button" className="profile-button" {...trigger('profile')} aria-label="Lecturer profile">
+            <span className="profile-avatar">{initials}</span>
+          </button>
+          {panel === 'profile' && <section className="topbar-popover profile-popover" id="popover-profile" aria-label="Lecturer profile and appearance">
+            <div className="popover-heading"><div><strong>{profile}</strong><small>Lecturer · {session.user.email}</small></div></div>
+            <fieldset className="appearance"><legend>Appearance</legend>
+              <AppearanceOptions value={settings.preferences?.appearance} disabled={!settings.preferences || settings.busy}
+                onChange={(value, origin) => switchAppearance(value, origin, appearance => void settings.save({ appearance }))} />
+              <SaveFeedback message={settings.savedSection === 'appearance' ? 'Appearance saved.' : undefined} />
+              {settings.error && <p className="course-error" role="alert">{settings.error} <button className="plain-button" onClick={settings.retry}>Try again</button></p>}
+            </fieldset>
+            <WorkspaceLink className="popover-footer" href="/lecturer/settings" onClick={closePanel}><Settings size={15} /> Settings <ArrowRight size={15} /></WorkspaceLink>
+            <button type="button" className="popover-footer sign-out" disabled={exitBusy} onClick={() => void exit()}><LogOut size={15} /> {exitBusy ? 'Signing out…' : 'Sign out'}</button>
+            {exitError && <p className="course-error profile-error" role="alert">{exitError}</p>}
+          </section>}
+        </div>
+      </UpperBar>
+      <main className="workspace-scroll" id="workspace-main" tabIndex={0} ref={scrollArea}>
+        <div className="workspace-main">
+          {path === overviewPath ? <Dashboard course={selectedCourse} revision={revision} switcher={switcher}
+            loading={directory.state === 'loading'} error={directory.state === 'error' ? directory.message : ''}
+            retry={() => setRevision(current => current + 1)} />
+            : path === coursesPath || path === coursesPath + '/archived' ? <CourseIndex key={path} archived={path.endsWith('/archived')} revision={revision} />
+            : path === coursesPath + '/new' || courseRoute?.[2] ? <CourseFormPage key={path} courseId={courseRoute?.[1]} known={courses.find(item => item.id === courseRoute?.[1])} userId={session.user.id} csrf={session.csrf_token} onSaved={item => {
+              if (!courseRoute) selectCourse(item.id)
+              changed(courseRoute ? 'Course changes saved.' : 'Course created.', coursePath(item.id))
+              selectRoute(coursePath(item.id))
+            }} />
+            : path === studentsPath ? <StudentDirectory {...courseProps} />
+            : path === enrollPath ? <StudentEnrollment {...courseProps} onEnrolled={item => {
+              const target = profilePath(item.id)
+              changed('Student enrolled.', target)
+              selectRoute(target)
+            }} />
+            : studentProfile ? <StudentProfile key={studentProfile[1]} id={studentProfile[1]} csrf={session.csrf_token} />
+            : path === notificationsPath ? <NotificationHistory inbox={inbox} courses={courses} />
+            : path === settingsPath ? <LecturerSettings session={session} settings={settings} onProfile={onProfile} onPasswordChanged={onPasswordChanged} />
+            : path === recommendationsPath ? <RecommendationPage {...courseProps} course={selectedCourse} switcher={switcher} />
+            : path === agentPath ? <CentralAgent {...courseProps} selectedCourseId={selectedCourse?.id} switcher={switcher} />
+            : path === policiesPath ? <AcademicPolicies {...courseProps} selectedCourseId={selectedCourse?.id} switcher={switcher} />
+            : path === missionsPath ? <MissionLibrary {...courseProps} />
+            : path === analyticsPath ? <LearningAnalytics {...courseProps} selectedCourseId={selectedCourse?.id} switcher={switcher} />
+            : missionNew || missionRoute?.[2] ? <MissionEditor key={path} {...courseProps} id={missionRoute?.[1]} onSaved={item => {
+              const target = missionPath(item.id)
+              changed(item.status === 'draft' ? 'Draft saved.' : 'Mission updated.', target)
+              selectRoute(target)
+            }} />
+            : missionRoute ? <MissionPage key={missionRoute[1]} id={missionRoute[1]} csrf={session.csrf_token} />
+            : path === materialsPath ? <Materials
+              courses={directory.state === 'ready' ? directory.data : []} coursesLoading={directory.state === 'loading'}
+              coursesError={directory.state === 'error' ? directory.message : ''} retryCourses={() => setRevision(value => value + 1)} csrf={session.csrf_token} />
+            : materialUpload || materialEdit ? <MaterialEditor key={path} id={materialEdit?.[1]}
+              courses={directory.state === 'ready' ? directory.data : []} coursesLoading={directory.state === 'loading'}
+              coursesError={directory.state === 'error' ? directory.message : ''} retryCourses={() => setRevision(value => value + 1)}
+              csrf={session.csrf_token} onSaved={(item, message) => {
+                changed(message, materialsPath)
+                selectRoute(materialsFor(item.course_id, item.topic_id ?? undefined))
               }} />
-              : path === studentsPath ? <StudentDirectory {...courseProps} />
-              : path === enrollPath ? <StudentEnrollment {...courseProps} onEnrolled={item => {
-                const target = profilePath(item.id)
-                changed('Student enrolled.', target)
-                selectRoute(target)
-              }} />
-              : studentProfile ? <StudentProfile key={studentProfile[1]} id={studentProfile[1]} csrf={session.csrf_token} />
-              : path === notificationsPath ? <NotificationHistory inbox={inbox} courses={courses} />
-              : path === settingsPath ? <LecturerSettings session={session} settings={settings} onProfile={onProfile} onPasswordChanged={onPasswordChanged} />
-              : path === recommendationsPath ? <RecommendationPage {...courseProps} course={selectedCourse} />
-              : path === agentPath ? <CentralAgent {...courseProps} selectedCourseId={selectedCourse?.id} />
-              : path === policiesPath ? <AcademicPolicies {...courseProps} selectedCourseId={selectedCourse?.id} />
-              : path === missionsPath ? <MissionLibrary {...courseProps} />
-              : path === analyticsPath ? <LearningAnalytics {...courseProps} selectedCourseId={selectedCourse?.id} />
-              : missionNew || missionRoute?.[2] ? <MissionEditor key={path} {...courseProps} id={missionRoute?.[1]} onSaved={item => {
-                const target = missionPath(item.id)
-                changed(item.status === 'draft' ? 'Draft saved.' : 'Mission updated.', target)
-                selectRoute(target)
-              }} />
-              : missionRoute ? <MissionPage key={missionRoute[1]} id={missionRoute[1]} csrf={session.csrf_token} />
-              : path === materialsPath ? <Materials
-                courses={directory.state === 'ready' ? directory.data : []} coursesLoading={directory.state === 'loading'}
-                coursesError={directory.state === 'error' ? directory.message : ''} retryCourses={() => setRevision(value => value + 1)} csrf={session.csrf_token} />
-              : materialUpload || materialEdit ? <MaterialEditor key={path} id={materialEdit?.[1]}
-                courses={directory.state === 'ready' ? directory.data : []} coursesLoading={directory.state === 'loading'}
-                coursesError={directory.state === 'error' ? directory.message : ''} retryCourses={() => setRevision(value => value + 1)}
-                csrf={session.csrf_token} onSaved={(item, message) => {
-                  changed(message, materialsPath)
-                  selectRoute(materialsFor(item.course_id, item.topic_id ?? undefined))
-                }} />
-              : courseRoute ? <CoursePage key={courseRoute[1]} courseId={courseRoute[1]} csrf={session.csrf_token} revision={revision} onChange={changed} onSelect={selectCourse} />
-              : <Upcoming path={path} />}
-          </div>
-        </main>
-        <SectionRail scroller={scrollArea} path={path} />
-      </div>
+            : courseRoute ? <CoursePage key={courseRoute[1]} courseId={courseRoute[1]} known={courses.find(item => item.id === courseRoute[1])} csrf={session.csrf_token} revision={revision} onChange={changed} onSelect={selectCourse} />
+            : <Unavailable path={path} />}
+        </div>
+      </main>
+      <SectionRail scroller={scrollArea} path={part} />
+      {notice?.path === path && <div role="status" className="course-notice course-flash"><span>{notice.message}</span><button type="button" className="icon-button" aria-label="Dismiss message" onClick={() => setNotice(null)}><X size={16} /></button></div>}
       <AssistantLauncher subtitle={selectedCourse ? 'Lecturer Agent · ' + selectedCourse.code : 'Lecturer Agent'} teaser="Hi! Ask me about your course.">
         <LecturerQuickChat courseId={selectedCourse?.id} courseCode={selectedCourse?.code} csrf={session.csrf_token} />
       </AssistantLauncher>

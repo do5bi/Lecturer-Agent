@@ -1,43 +1,11 @@
-.desk-page { max-width: 1216px; margin-inline: auto; }
-.desk-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 16px; margin-bottom: 17px; }
-.desk-intro h1 { grid-column: 1 / -1; margin: 0; font: 520 clamp(31px, 3vw, 48px)/1.06 var(--serif); letter-spacing: -.026em; text-wrap: balance; }
-.desk-meta { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: center; color: var(--muted); font-size: 13px; }
-.desk-meta strong { color: var(--ink); font-weight: 790; }
-.desk-intro > .text-link { min-height: 36px; }
-.recommendation-page .desk-intro h1 { font-size: clamp(30px, 2.7vw, 43px); }
 
-.recommendation-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); }
-.recommendation-summary > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 9px; padding: 9px clamp(8px, 2vw, 21px); }
-.recommendation-summary > div + div { border-inline-start: 1px solid var(--line); }
-.recommendation-summary dt { color: var(--muted); font-size: 13px; font-weight: 710; }
-.recommendation-summary dd { font: 540 1.85rem/1 var(--serif); font-variant-numeric: tabular-nums; }
+.recommendation-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 380px; }
+.recommendation-summary > div { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 96px; padding: 13px 16px; border-radius: 18px; background: var(--soft); }
+.recommendation-summary > div:first-child { background: var(--primary); color: var(--primary-ink); }
+.recommendation-summary dt { font-size: 13.5px; font-weight: 720; }
+.recommendation-summary dd { font: 480 42px/.85 var(--serif); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 
-/* The first sheet of the overview: the course and its briefing on one side, four numbers as colour blocks on the other. */
-.teaching-overview { max-width: none; }
-.overview-start-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: clamp(20px, 3.4vh, 34px) clamp(20px, 2.6vw, 38px); }
-.teaching-overview .desk-intro { gap: 10px 16px; margin: 0; align-content: start; }
-.teaching-overview .desk-intro h1 { font-size: clamp(38px, 4.7vw, 65px); line-height: .98; letter-spacing: -.036em; }
-.teaching-overview .desk-meta { font-size: 14px; }
-.teaching-overview .overview-start-grid > section:nth-of-type(1) { grid-column: 2; grid-row: 1 / 3; }
-.overview-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; height: 100%; }
-.overview-metrics > div { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 150px; padding: clamp(16px, 1.7vw, 24px); border-radius: 22px; background: var(--soft); }
-.overview-metrics > div:nth-child(1) { background: var(--primary); color: var(--primary-ink); }
-.overview-metrics > div:nth-child(4) { background: var(--panel); color: var(--panel-ink); }
-.overview-metrics dt { font-size: 14px; font-weight: 730; }
-.overview-metrics dt a { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 28px; }
-.overview-metrics dt a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.overview-metrics > div:nth-child(4) a:focus-visible { outline-color: var(--panel-ink); }
-.overview-metrics dd { font: 480 clamp(58px, 7.4vw, 108px)/.8 var(--serif); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .overview-resource-note { margin-block: 7px; color: var(--muted); font-size: 14px; line-height: 1.55; }
-.overview-briefing { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: clamp(18px, 2.4vw, 34px); border-radius: 22px; color: var(--briefing-ink); background: var(--briefing); }
-.overview-briefing h2 { font: 520 clamp(26px, 2.7vw, 40px)/1.08 var(--serif); letter-spacing: -.024em; }
-.overview-briefing p { max-width: 44ch; margin-top: 10px; color: var(--panel-muted); font-size: 16px; line-height: 1.5; }
-.overview-briefing .overview-agent-button { min-height: 48px; padding-inline: 18px; border-radius: 12px; background: var(--primary); color: var(--primary-ink); font-size: 14.5px; }
-.overview-briefing .overview-agent-button:hover { background: var(--primary-hover); filter: none; }
-.overview-briefing a:focus-visible { outline-color: var(--panel-ink); }
-.teaching-overview .overview-briefing { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
-.teaching-overview .overview-briefing h2 { color: var(--panel-muted); font: 750 15px/1.3 var(--sans); letter-spacing: 0; }
-.teaching-overview .overview-briefing p { max-width: 19ch; margin-top: 12px; color: var(--panel-ink); font: 480 clamp(27px, 3.05vw, 46px)/1.1 var(--serif); letter-spacing: -.028em; }
 /* The next action and the next deadline are the loudest things on their sheets. */
 .overview-primary { margin-bottom: 14px; padding: clamp(18px, 2.1vw, 28px); border-radius: 18px; background: var(--primary); color: var(--primary-ink); }
 .overview-primary .decision-priority { background: #ffffff8c; color: inherit; }
@@ -58,17 +26,12 @@
 .overview-deadlines a { min-height: 44px; font: 520 clamp(21px, 2vw, 28px)/1.15 var(--serif); letter-spacing: -.018em; }
 .overview-deadlines time { display: block; color: var(--muted); font-size: 14px; }
 
-.recommendation-workspace { margin-bottom: 24px; min-width: 0; }
-.recommendation-summary { margin-bottom: 12px; }
-.recommendation-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 6px 12px; margin-bottom: 11px; }
-.recommendation-toolbar .course-field { width: min(100%, 228px); }
-.recommendation-toolbar select { min-width: 0; color: var(--ink); background: var(--surface); text-overflow: ellipsis; }
-.recommendation-toolbar .button { min-height: 42px; }
+.recommendation-workspace { min-width: 0; }
 .recommendation-note { color: var(--muted); font-size: 13px; line-height: 1.55; }
 .recommendation-note .text-link { display: inline; margin: 0; font-size: inherit; }
-.recommendation-workspace > .recommendation-note { margin-top: 10px; }
-.decision-desk { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: clamp(16px, 2.7vw, 35px); }
-.decision-detail, .decision-empty { min-width: 0; padding: clamp(13px, 1.7vw, 23px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.recommendation-workspace > .recommendation-note { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.decision-desk { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(20px, 2.6vw, 38px); }
+.decision-detail, .decision-empty { min-width: 0; }
 .decision-priority-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 730; }
 .decision-priority, .decision-status { display: inline-flex; padding: 3px 7px; font-size: 12px; font-weight: 790; }
 .decision-priority { border-radius: 4px; background: var(--soft); color: var(--ink); }
@@ -76,11 +39,17 @@
 .decision-priority.priority-medium { background: var(--watch-bg); color: var(--watch-ink); }
 .decision-status { border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
 .decision-status.status-accepted, .decision-status.status-resolved { color: var(--good-ink); }
-.decision-detail h2, .decision-empty h2 { margin: 0 0 6px; font: 550 clamp(23px, 2.15vw, 32px)/1.12 var(--serif); letter-spacing: -.017em; text-wrap: balance; overflow-wrap: anywhere; }
-.decision-impact { max-width: 64ch; color: var(--muted); font-size: 14px; line-height: 1.54; }
-.decision-intervention { margin-top: 10px; padding-block: 8px 4px; border-top: 1px solid var(--line); }
-.decision-intervention h3, .recommendation-analysis h3 { margin: 0 0 3px; font-size: 13px; font-weight: 820; }
-.decision-intervention p { max-width: 64ch; font-size: 14px; line-height: 1.53; }
+.decision-detail h2, .decision-empty h2 { margin: 0 0 6px; font: 520 clamp(26px, 2.4vw, 36px)/1.1 var(--serif); letter-spacing: -.024em; text-wrap: balance; overflow-wrap: anywhere; }
+.decision-impact { max-width: 64ch; color: var(--muted); font-size: 15px; line-height: 1.55; }
+/* The suggested action looks the same as on the overview: a blue block with a brown button. */
+.decision-intervention { margin-block: 18px 10px; padding: 20px 22px 22px; border-radius: 20px; background: var(--primary); color: var(--primary-ink); }
+.decision-intervention .button { background: var(--brown); border-color: transparent; box-shadow: none; color: var(--cream); }
+.decision-intervention .primary-button:not(:disabled):hover { background: var(--brown); filter: brightness(1.25); }
+.decision-intervention :is(.text-link, .plain-button) { color: inherit; text-decoration-color: var(--brown); }
+.decision-intervention :focus-visible { outline-color: var(--brown); }
+.decision-intervention h3, .recommendation-analysis h3 { margin: 0 0 4px; font-size: 13.5px; font-weight: 760; }
+.decision-intervention p { max-width: 64ch; font-size: 15px; line-height: 1.55; }
+.decision-record-actions .button { padding-inline: 18px; }
 .decision-record-actions, .decision-dialog-actions, .decision-ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin-top: 7px; }
 .decision-record-actions > *, .decision-dialog-actions .button, .decision-ai-actions > * { min-height: 44px; max-width: 100%; }
 .decision-course-link { min-height: 38px; }
@@ -97,29 +66,15 @@
 .recommendation-analysis { margin-top: 6px; }
 .recommendation-analysis h3 { margin-top: 8px; }
 .recommendation-analysis .recommendation-note { margin-top: 4px; }
-.other-recommendations { min-width: 0; }
+.other-recommendations { min-width: 0; padding-left: clamp(16px, 2vw, 28px); border-left: 1px solid var(--line); }
 .other-recommendations h2 { margin: 0 0 3px; color: var(--muted); font-size: 13px; font-weight: 810; }
-.other-recommendations li { border-bottom: 1px solid var(--line); }
+.other-recommendations li + li { border-top: 1px solid var(--line); }
 .other-recommendations li:nth-child(n+20) { content-visibility: auto; contain-intrinsic-size: auto 48px; }
-.decision-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding-block: 5px; text-align: start; font-size: 14px; font-weight: 735; line-height: 1.34; overflow-wrap: anywhere; }
+.decision-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 62px; padding-block: 9px; text-align: start; font-size: 14.5px; font-weight: 720; line-height: 1.34; overflow-wrap: anywhere; }
 .decision-option:hover { color: var(--accent); }
 .decision-option small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 650; }
 
-@media (max-width: 960px) {
-  .overview-start-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .teaching-overview .overview-start-grid > section:nth-of-type(1) { grid-column: auto; grid-row: auto; }
-}
-@media (max-width: 700px) {
-  .desk-intro { margin-bottom: 12px; }
-  .desk-intro h1 { font-size: clamp(28px, 7.5vw, 34px); }
-  .teaching-overview .desk-intro h1 { font-size: clamp(36px, 10.5vw, 48px); }
-  .desk-meta { font-size: 12px; }
-  .overview-metrics { gap: 10px; }
-  .overview-metrics > div { min-height: 128px; border-radius: 18px; }
-  .overview-metrics dd { font-size: 54px; }
-  .recommendation-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .recommendation-summary > div:nth-child(odd) { border-inline-start: 0; }
-  .recommendation-summary > div:nth-child(n+3) { border-top: 1px solid var(--line); }
-  .recommendation-toolbar .course-field { width: 100%; }
+@container card (max-width: 620px) {
   .decision-desk { grid-template-columns: minmax(0, 1fr); }
+  .other-recommendations { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }

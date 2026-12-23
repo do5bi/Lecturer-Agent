@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Check, FlaskConical, Lock, Sparkles } from 'lucide-react'
 import { errorMessage } from '../../app/api'
 import { useResource, type Course } from '../lecturer/courseApi'
 import { updateWorkspaceQuery, useWorkspaceQuery } from '../lecturer/routes'
 import { Dialog, Pill } from '../lecturer/ui'
+import { PageHead } from '../../app/shell/PageHead'
 import { Sheet } from '../../app/shell/Sheet'
 import {
   approveIntervention, courseEndpoint, impactEndpoint, levelLabels, levelTone, percent,
@@ -19,22 +20,25 @@ type Props = {
   retry: () => void
   csrf: string
   selectedCourseId?: string
+  switcher: ReactNode
 }
 
-export function LearningAnalytics({ courses, loading, error, retry, csrf, selectedCourseId }: Props) {
+export function LearningAnalytics({ courses, loading, error, retry, csrf, selectedCourseId, switcher }: Props) {
   const course = courses.find(item => item.id === selectedCourseId)
   if (!course) {
-    return <section className="analytics-page">
-      <h1 id="workspace-title" tabIndex={-1}>Learning Analytics</h1>
-      {loading ? <p role="status">Loading your courses…</p>
-        : error ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
-        : <p>Select a course with the course switcher to see its learning analytics.</p>}
-    </section>
+    return <>
+      <PageHead title="Learning Analytics" detail={switcher} />
+      <Sheet title="Monitoring">
+        {loading ? <p role="status">Loading your courses…</p>
+          : error ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
+          : <p>Select a course with the course switcher to see its learning analytics.</p>}
+      </Sheet>
+    </>
   }
-  return <CourseAnalytics key={course.id} course={course} csrf={csrf} />
+  return <CourseAnalytics key={course.id} course={course} csrf={csrf} switcher={switcher} />
 }
 
-function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
+function CourseAnalytics({ course, csrf, switcher }: { course: Course; csrf: string; switcher: ReactNode }) {
   const params = useWorkspaceQuery()
   const asOf = params.get('as_of') ?? undefined
   const [revision, setRevision] = useState(0)
@@ -69,35 +73,26 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
   }
   const askApproval = (insight: { id: string; title: string; action: string }) => { setApproveError(''); setPending(insight) }
 
-  return <div className="analytics-page">
-    <section className="sheet analytics-start" aria-labelledby="workspace-title">
-    <header className="analytics-head">
-      <div>
-        <h1 id="workspace-title" tabIndex={-1}>Learning Analytics</h1>
-        <p className="analytics-meta"><strong>{course.code} · {course.name}</strong>
-          {badge && <Pill tone="watch"><FlaskConical size={12} aria-hidden="true" /> {badge}</Pill>}</p>
-      </div>
-      <div className="snapshot-picker" role="group" aria-label="Replay estimates as of">
+  return <>
+    <PageHead title="Learning Analytics" detail={<>{switcher}{badge && <Pill tone="watch"><FlaskConical size={12} aria-hidden="true" /> {badge}</Pill>}</>}
+      actions={<div className="snapshot-picker" role="group" aria-label="Replay estimates as of">
         {snapshots.state === 'ready' && snapshots.data.filter(item => item.as_of <= today).map(item => <button type="button" key={item.as_of}
           aria-pressed={asOf === item.as_of} onClick={() => updateWorkspaceQuery({ as_of: item.as_of })}>
           {item.label}<small>{item.as_of}</small></button>)}
         <button type="button" aria-pressed={!asOf} onClick={() => updateWorkspaceQuery({ as_of: '' })}>Today<small>live</small></button>
-      </div>
-    </header>
+      </div>} />
 
-    <aside className="privacy-boundary" aria-label="Privacy boundary">
-      <Lock size={16} aria-hidden="true" />
-      <div>
-        <strong>Privacy boundary</strong>
+    <Sheet id="analytics-monitoring" title="Monitoring"
+      note={summary.state === 'ready' && `${summary.data.sharing} of ${summary.data.enrolled} enrolled students share progress. Estimates use only their evidence.`}
+      aside={<aside className="privacy-boundary" aria-label="Privacy boundary">
+        <strong><Lock size={15} aria-hidden="true" /> Privacy boundary</strong>
         <p>{summary.state === 'ready' ? summary.data.privacy : 'You see aggregates of students who chose to share.'}</p>
         <p>{summary.state === 'ready' ? summary.data.notice : 'Estimates from learning evidence, not official grades.'}</p>
-      </div>
-    </aside>
-
-    {summary.state === 'error' && <p className="course-error" role="alert">{summary.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
-    {summary.state === 'loading' && <p role="status">Loading estimates…</p>}
-    {summary.state === 'ready' && <Monitoring summary={summary.data} />}
-    </section>
+      </aside>}>
+      {summary.state === 'error' && <p className="course-error" role="alert">{summary.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
+      {summary.state === 'loading' && <p role="status">Loading estimates…</p>}
+      {summary.state === 'ready' && <Monitoring summary={summary.data} />}
+    </Sheet>
 
     <Sheet className="sheet-wide" id="analytics-map" title="Knowledge map" note="Which concept builds on which, and how strong the class is in each.">
       {map.state === 'loading' && <p role="status">Loading the knowledge map…</p>}
@@ -141,7 +136,7 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
         </div>
       </div>
     </Dialog>}
-  </div>
+  </>
 }
 
 function Count({ label, value, minGroup, tone }: { label: string; value: number | null; minGroup: number; tone?: string }) {
@@ -153,14 +148,12 @@ function Count({ label, value, minGroup, tone }: { label: string; value: number 
 }
 
 function Monitoring({ summary }: { summary: Summary }) {
-  return <section className="analytics-section" aria-labelledby="analytics-monitoring">
-    <h2 id="analytics-monitoring">Monitoring</h2>
+  return <div className="analytics-section">
     <dl className="analytics-cards">
       <Count label="Enrolled" value={summary.enrolled} minGroup={summary.min_group} />
       <Count label="On track" value={summary.on_track} minGroup={summary.min_group} tone="good" />
       <Count label="Need support" value={summary.need_support} minGroup={summary.min_group} tone="urgent" />
     </dl>
-    <p className="analytics-hint">{summary.sharing} of {summary.enrolled} enrolled students share progress. Estimates use only their evidence.</p>
     <ul className="mastery-bars" aria-label="Estimated class mastery by concept">
       {summary.concepts.map(item => <li key={item.id}>
         <span className="mastery-name">{item.name}</span>
@@ -170,7 +163,7 @@ function Monitoring({ summary }: { summary: Summary }) {
         <span className="mastery-value">{item.value !== null ? percent(item.value) : ''} <Pill tone={levelTone[item.level]}>{levelLabels[item.level]}</Pill></span>
       </li>)}
     </ul>
-    <div className="analytics-columns on-panel">
+    <div className="analytics-columns">
       <div>
         <h3>Common errors <small>last 21 days</small></h3>
         {summary.common_errors.length ? <ul className="analytics-list">{summary.common_errors.map(item =>
@@ -188,7 +181,7 @@ function Monitoring({ summary }: { summary: Summary }) {
           : <p className="analytics-empty">No group-level root cause at this point.</p>}
       </div>
     </div>
-  </section>
+  </div>
 }
 
 const NODE_W = 168, NODE_H = 58, GAP_X = 74, GAP_Y = 34

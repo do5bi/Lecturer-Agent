@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowUpRight, BookOpen, Copy, FileText, Plus, Send } from 'lucide-react'
 import { apiJson } from '../../app/api'
 import { ConfirmCourseAction, Field, useSubmission } from './CourseForms'
@@ -8,6 +8,8 @@ import { agentFor, agentMutation, conversationsEndpoint, providerEndpoint,
   type AgentAnswer, type AgentDirectory, type AgentThread, type Conversation, type Evidence, type ProviderStatus, type Turn } from './agentApi'
 import { recommendationEndpoint, type Recommendation } from './recommendationApi'
 import { selectRoute, useWorkspaceQuery, WorkspaceLink } from './routes'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 import './central-agent.css'
 
 const labels: Record<AgentAnswer['mode'], string> = {
@@ -332,28 +334,12 @@ function CourseAgent({ courseId, courseCode, csrf }: { courseId: string; courseC
     })
   }
 
-  return <>
-    <div className="agent-provider">
-      <p role="status">
-        {status?.provider === 'ollama' ? <>
-          <strong>Ollama · <bdi>{status.model}</bdi></strong>
-          {' · '}{status.state === 'ready' ? 'Ready for local inference' : status.state === 'busy' ? 'Local model busy' : status.detail}
-        </> : status?.provider === 'mock' ? 'Demo adapter · Sample response with real course evidence'
-          : status?.provider === 'evidence' ? 'Evidence lookup · No model provider connected'
-          : readiness.state === 'error' ? 'Unable to check provider availability.'
-          : status?.provider === 'model' ? 'Model connected · Read-only course evidence' : 'Checking local provider…'}
-      </p>
-      {(status?.provider === 'ollama' || readiness.state === 'error') &&
-        <button type="button" className="plain-button" onClick={checkStatus}>Check connection</button>}
-    </div>
-    {conversation && <button type="button" className="agent-history-toggle button secondary-button"
-      aria-expanded={historyOpen} aria-controls="agent-history" onClick={() => setHistoryOpen(value => !value)}>Conversations</button>}
-    <div className="agent-workspace-grid">
-      <section id="agent-history" className="agent-history" data-mobile-hidden={!!conversation && !historyOpen} aria-labelledby="agent-history-title">
-        <div className="agent-history-head">
-          <h2 id="agent-history-title">Conversations</h2>
-          <button type="button" className="button secondary-button" disabled={submission.busy} onClick={() => createConversation()}><Plus size={16} aria-hidden="true" /> New conversation</button>
-        </div>
+  return <Sheet className="sheet-chat" id="agent-history-title" title="Conversations"
+    actions={<button type="button" className="button secondary-button" disabled={submission.busy} onClick={() => createConversation()}><Plus size={16} aria-hidden="true" /> New conversation</button>}
+    aside={<>
+      {conversation && <button type="button" className="chat-list-toggle button secondary-button"
+        aria-expanded={historyOpen} aria-controls="agent-history" onClick={() => setHistoryOpen(value => !value)}>All conversations</button>}
+      <section id="agent-history" className="chat-list" data-mobile-hidden={!!conversation && !historyOpen} aria-labelledby="agent-history-title">
         <Field label="Search conversations"><input type="search" name="conversation_search" value={search} maxLength={120}
           onChange={event => { setSearch(event.target.value); refresh() }} placeholder="Search by title" /></Field>
         {directory.state === 'loading' && <p role="status">Loading conversations…</p>}
@@ -373,6 +359,20 @@ function CourseAgent({ courseId, courseCode, csrf }: { courseId: string; courseC
         {data && !data.conversations.length && <p className="agent-empty">{search.trim() ? "No conversations match your search." : "No saved conversations for this course."}</p>}
         {submission.error && <p className="course-error" role="alert">{submission.error}</p>}
       </section>
+    </>}>
+      <div className="agent-provider">
+        <p role="status">
+          {status?.provider === 'ollama' ? <>
+            <strong>Ollama · <bdi>{status.model}</bdi></strong>
+            {' · '}{status.state === 'ready' ? 'Ready for local inference' : status.state === 'busy' ? 'Local model busy' : status.detail}
+          </> : status?.provider === 'mock' ? 'Demo adapter · Sample response with real course evidence'
+            : status?.provider === 'evidence' ? 'Evidence lookup · No model provider connected'
+            : readiness.state === 'error' ? 'Unable to check provider availability.'
+            : status?.provider === 'model' ? 'Model connected · Read-only course evidence' : 'Checking local provider…'}
+        </p>
+        {(status?.provider === 'ollama' || readiness.state === 'error') &&
+          <button type="button" className="plain-button" onClick={checkStatus}>Check connection</button>}
+      </div>
       {conversation ? thread.state === 'ready'
         ? <ThreadView key={conversation} thread={thread.data} csrf={csrf} onChange={refresh} onStatusCheck={checkStatus}
           courseCode={courseCode} draft={drafts[conversation] ?? emptyDraft}
@@ -401,23 +401,19 @@ function CourseAgent({ courseId, courseCode, csrf }: { courseId: string; courseC
             && <p className="agent-empty" role="status">This recommendation is unavailable for the selected course.</p>}
           <AgentWelcome courseCode={courseCode} onQuestion={createConversation} />
         </div>}
-    </div>
-  </>
+  </Sheet>
 }
 
-export function CentralAgent({ courses, loading, error, retry, csrf, selectedCourseId }: MissionCourseProps & { csrf: string; selectedCourseId?: string }) {
+export function CentralAgent({ courses, loading, error, retry, csrf, selectedCourseId, switcher }: MissionCourseProps & { csrf: string; selectedCourseId?: string; switcher: ReactNode }) {
   const courseId = useWorkspaceQuery().get('course_id') ?? selectedCourseId ?? courses[0]?.id ?? ''
-  return <section className="agent-page">
-    <header className="agent-page-heading">
-      <div><h1 id="workspace-title" tabIndex={-1}>Central Lecturer Agent</h1>
-        <p>Find course evidence and keep a private record of your questions.</p></div>
-      {!!courses.length && <Field label="Course"><select name="course" value={courseId} onChange={event => selectRoute(agentFor(event.target.value))}>
-        {!courses.some(item => item.id === courseId) && <option value={courseId}>Choose a course</option>}
-        {courses.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}{item.status === 'archived' ? ' (archived)' : ''}</option>)}
-      </select></Field>}
-    </header>
-    {loading ? <p role="status">Loading courses…</p> : error
-      ? <p role="alert" className="course-error">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
-      : courseId ? <CourseAgent key={courseId} courseId={courseId} courseCode={courses.find(item => item.id === courseId)?.code ?? "this course"} csrf={csrf} /> : <p className="agent-empty">Create a course to start a conversation.</p>}
-  </section>
+  return <>
+    <PageHead title="Central Lecturer Agent" detail={<>{switcher}<span>Find course evidence and keep a private record of your questions.</span></>} />
+    {!loading && !error && courseId
+      ? <CourseAgent key={courseId} courseId={courseId} courseCode={courses.find(item => item.id === courseId)?.code ?? "this course"} csrf={csrf} />
+      : <Sheet title="Conversations">
+        {loading ? <p role="status">Loading courses…</p> : error
+          ? <p role="alert" className="course-error">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
+          : <p>Create a course to start a conversation.</p>}
+      </Sheet>}
+  </>
 }

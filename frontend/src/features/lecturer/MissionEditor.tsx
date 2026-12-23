@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Field, useSubmission } from './CourseForms'
 import { useResource, type Course, type CourseDetail } from './courseApi'
 import { missionPath, missionsFor, missionsPath, saveMission, type MissionDetail } from './missionApi'
 import { useWorkspaceQuery, WorkspaceLink } from './routes'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 
 function localTimestamp(iso: string | null | undefined) {
   if (!iso) return ''
@@ -116,16 +118,16 @@ export function MissionEditor({ id, courses, loading, error, retry, csrf, onSave
   const active = courses.filter(item => item.status === 'active')
   const mission = resource.state === 'ready' ? resource.data : undefined
   const locked = mission && (mission.status === 'archived' || mission.course_status === 'archived')
-  return <section className="missions-page">
-    <WorkspaceLink className="course-back" href={mission ? missionPath(mission.id) : preferred ? missionsFor(preferred) : missionsPath}>
-      <ArrowLeft size={16} aria-hidden="true" /> {mission ? 'Mission details' : 'Learning missions'}
-    </WorkspaceLink>
-    <header className="missions-head"><h1 id="workspace-title" tabIndex={-1}>{id ? 'Edit mission' : 'Create a mission'}</h1></header>
-    {loading || (id && resource.state === 'loading') ? <p role="status">Loading mission form…</p>
-      : error ? <p className="course-error" role="alert">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
-      : id && resource.state === 'error' ? <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>
-      : locked ? <p className="course-notice">Restore {mission.course_status === 'archived' ? 'the course' : 'this mission'} before editing.</p>
-      : !active.length ? <p className="course-notice">Create or restore a course before drafting a mission.</p>
-      : <MissionForm mission={mission} courses={active} preferredCourse={active.some(item => item.id === preferred) ? preferred! : ''} csrf={csrf} onSaved={onSaved} />}
-  </section>
+  return <>
+    <PageHead title={id ? mission?.title ?? 'Edit mission' : 'Create a mission'}
+      detail={id ? mission && mission.course_code + ' · ' + mission.course_name : 'Prepare a learning mission for your review before students see it.'} />
+    <Sheet title={id ? 'Edit mission' : 'Mission details'} note={id ? 'Change the instructions, the topic, the objectives or the deadline.' : 'The mission is saved as a draft. You publish it from its own page.'}>
+      {loading || (id && resource.state === 'loading') ? <p role="status">Loading mission form…</p>
+        : error ? <p className="course-error" role="alert">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
+        : id && resource.state === 'error' ? <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>
+        : locked ? <p className="course-notice">Restore {mission.course_status === 'archived' ? 'the course' : 'this mission'} before editing.</p>
+        : !active.length ? <p className="course-notice">Create or restore a course before drafting a mission.</p>
+        : <MissionForm mission={mission} courses={active} preferredCourse={active.some(item => item.id === preferred) ? preferred! : ''} csrf={csrf} onSaved={onSaved} />}
+    </Sheet>
+  </>
 }

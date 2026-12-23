@@ -1,9 +1,11 @@
 import { cloneElement, useId, useState, type FormEvent, type ReactElement } from 'react'
-import { ArrowLeft, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { ApiError, errorMessage } from '../../app/api'
 import { courseMutation, semesters, useResource, type Course, type CourseDetail, type CourseInput, type CourseTopic, type LearningObjective, type ObjectiveInput, type Semester, type TopicInput } from './courseApi'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 import { WorkspaceLink } from './routes'
-import { Dialog } from './ui'
+import { Dialog, Pill } from './ui'
 
 export const coursesPath = '/lecturer/courses'
 
@@ -142,27 +144,33 @@ function CourseForm({ course, userId, csrf, onSaved }: { course?: Course, userId
   </form>
 }
 
-export function CourseFormPage({ courseId, userId, csrf, onSaved }: {
+/** The line under the name of an opened course. It stays the same on every page of that course. */
+export function CourseFacts({ course }: { course: Pick<Course, 'code' | 'semester' | 'academic_year' | 'status'> }) {
+  return <><strong>{course.code}</strong><span>{course.semester} · {course.academic_year}</span>
+    <Pill tone={course.status === 'active' ? 'good' : 'neutral'}>{course.status === 'active' ? 'Active' : 'Archived'}</Pill></>
+}
+
+export function CourseFormPage({ courseId, known, userId, csrf, onSaved }: {
   courseId?: string
+  known?: Course
   userId: string
   csrf: string
   onSaved: (course: Course) => void
 }) {
   const resource = useResource<CourseDetail>(courseId ? '/courses/' + courseId : null)
   const course = resource.state === 'ready' ? resource.data : undefined
-  return <section className="course-page">
-    <WorkspaceLink className="course-back" href={courseId ? coursePath(courseId) : coursesPath}><ArrowLeft size={15} /> {courseId ? 'Course details' : 'My courses'}</WorkspaceLink>
-    <div className="course-page-head">
-      <div><div className="section-kicker">Course management</div><h1 id="workspace-title" tabIndex={-1}>{courseId ? 'Edit course' : 'Create a course'}</h1>
-        <p>{courseId ? 'Update the course information for this offering.' : 'Set up a course offering. You can add weekly topics and objectives after saving.'}</p></div>
-    </div>
-    <div className="panel course-panel edit-panel">
+  const shown = course ?? known
+  return <>
+    <PageHead title={courseId ? shown?.name ?? 'Course details' : 'Create a course'}
+      detail={courseId ? shown && <CourseFacts course={shown} /> : 'Set up a course offering for one semester.'} />
+    <Sheet title={courseId ? 'Edit course' : 'Course details'}
+      note={courseId ? 'Update the course information for this offering.' : 'You can add weekly topics and objectives after saving.'}>
       {courseId && resource.state === 'loading' ? <p role="status">Loading course…</p>
         : courseId && resource.state === 'error' ? <p className="course-error" role="alert">{resource.message}</p>
         : course?.status === 'archived' ? <p className="course-notice">Restore this course before editing it.</p>
         : <CourseForm key={course?.id ?? 'new'} course={course} userId={userId} csrf={csrf} onSaved={onSaved} />}
-    </div>
-  </section>
+    </Sheet>
+  </>
 }
 
 export type ItemEditor = { type: 'topic'; item?: CourseTopic } | { type: 'objective'; item?: LearningObjective }

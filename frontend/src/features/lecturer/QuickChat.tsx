@@ -28,7 +28,7 @@ function saveConversation(courseId: string, id: string | null) {
 
 /** A short Lecturer Agent conversation inside the floating chat panel. The full history stays on the Lecturer Agent page. */
 export function LecturerQuickChat({ courseId, courseCode, csrf }: { courseId?: string; courseCode?: string; csrf: string }) {
-  if (!courseId) return <div className="assistant-body"><p>Choose a course in the top bar, then ask Cassandra about it.</p></div>
+  if (!courseId) return <div className="assistant-body"><p>Choose a course on the Overview page, then ask Cassandra about it.</p></div>
   return <CourseChat key={courseId} courseId={courseId} courseCode={courseCode ?? 'this course'} csrf={csrf} />
 }
 

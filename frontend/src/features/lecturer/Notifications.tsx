@@ -3,6 +3,8 @@ import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight } from 'lucide-react
 import { errorMessage } from '../../app/api'
 import type { Course } from './courseApi'
 import { selectRoute, WorkspaceLink } from './routes'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 import { categoryLabels, getNotifications, notificationsPath, type Notice, type NoticePage, writeWorkspace } from './workspaceApi'
 
 const pageSize = 12
@@ -221,36 +223,34 @@ export function NotificationHistory({ inbox, courses }: { inbox: Notifications; 
     setPage(0)
     categoryControl.current?.focus()
   }
-  return <section className="lecturer-account" aria-labelledby="workspace-title">
-    <header className="account-heading">
-      <div><h1 id="workspace-title" tabIndex={-1}>Notifications</h1><p>Course reminders and updates that need your attention.</p></div>
-      <MarkAll inbox={inbox} />
-    </header>
-    <div className="inbox-toolbar">
+  return <>
+    <PageHead title="Notifications" detail="Course reminders and updates that need your attention." />
+    <Sheet title="Inbox" actions={<MarkAll inbox={inbox} />} aside={<div className="sheet-controls inbox-toolbar">
       <div role="group" aria-label="Read status" className="segmented account-choice inbox-status">
         <button type="button" aria-pressed={!unread} onClick={() => { setUnread(false); setPage(0) }}>All</button>
         <button ref={unreadControl} type="button" aria-pressed={unread} onClick={() => { setUnread(true); setPage(0) }}>Unread</button>
       </div>
-      <label htmlFor="notification-category"><span>Category</span><select ref={categoryControl} id="notification-category" aria-label="Category" value={category} onChange={event => { setCategory(event.target.value); setPage(0) }}>
+      <label className="course-field" htmlFor="notification-category"><span>Category</span><select ref={categoryControl} id="notification-category" aria-label="Category" value={category} onChange={event => { setCategory(event.target.value); setPage(0) }}>
         <option value="">All categories</option>{Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
-      <label htmlFor="notification-course"><span>Course</span><select id="notification-course" aria-label="Course" value={course} onChange={event => { setCourse(event.target.value); setPage(0) }}>
+      <label className="course-field" htmlFor="notification-course"><span>Course</span><select id="notification-course" aria-label="Course" value={course} onChange={event => { setCourse(event.target.value); setPage(0) }}>
         <option value="">All courses</option>{courses.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
       </select></label>
-    </div>
-    {error && <InboxError message={error} retry={() => setAttempt(value => value + 1)} />}
-    {inbox.error && <InboxError message={inbox.error} retry={() => void inbox.refresh()} />}
-    <div className="inbox-history">
-      {current?.items.length ? <Rows items={current.items} inbox={inbox}
-        focusAfterRead={unread ? () => unreadControl.current?.focus() : undefined} />
-        : !error && (current
-          ? <InboxEmpty kind={emptyKind} reset={emptyKind === 'filtered' ? clearFilters : undefined} />
-          : <p className="inbox-message" role="status">Loading notifications…</p>)}
-    </div>
-    {pages > 1 && <nav className="inbox-pages" aria-label="Notification pages">
-      <button type="button" className="icon-button" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft /></button>
-      <span aria-live="polite">Page {page + 1} of {pages}</span>
-      <button type="button" className="icon-button" aria-label="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight /></button>
-    </nav>}
-  </section>
+    </div>}>
+      {error && <InboxError message={error} retry={() => setAttempt(value => value + 1)} />}
+      {inbox.error && <InboxError message={inbox.error} retry={() => void inbox.refresh()} />}
+      <div className="inbox-history">
+        {current?.items.length ? <Rows items={current.items} inbox={inbox}
+          focusAfterRead={unread ? () => unreadControl.current?.focus() : undefined} />
+          : !error && (current
+            ? <InboxEmpty kind={emptyKind} reset={emptyKind === 'filtered' ? clearFilters : undefined} />
+            : <p className="inbox-message" role="status">Loading notifications…</p>)}
+      </div>
+      {pages > 1 && <nav className="inbox-pages" aria-label="Notification pages">
+        <button type="button" className="icon-button" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft /></button>
+        <span aria-live="polite">Page {page + 1} of {pages}</span>
+        <button type="button" className="icon-button" aria-label="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight /></button>
+      </nav>}
+    </Sheet>
+  </>
 }

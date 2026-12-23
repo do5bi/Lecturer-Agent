@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { WorkspaceLink } from './routes'
 import { agentFor } from './agentApi'
@@ -8,10 +8,11 @@ import { recommendationEndpoint, recommendationsFor, priorityLabels, type Recomm
 import { materialsFor, type Material } from './materialApi'
 import { DashboardMissions } from './Missions'
 import { studentsFor, type Enrollment } from './enrollmentApi'
+import { PageHead } from '../../app/shell/PageHead'
 import { Sheet } from '../../app/shell/Sheet'
 import './decision-desk.css'
 
-function OverviewCourse({ course, revision }: { course: Course; revision: number }) {
+function OverviewCourse({ course, revision, switcher }: { course: Course; revision: number; switcher: ReactNode }) {
   const [attempt, setAttempt] = useState(0)
   const version = revision + attempt
   const query = new URLSearchParams({ course_id: course.id })
@@ -43,33 +44,20 @@ function OverviewCourse({ course, revision }: { course: Course; revision: number
         + (lead.priority === 'high' ? 'Start with the high-priority item below.' : 'The next action is highlighted below.')
     : 'No recommendations need review for this course.'
 
-  return <div className="desk-page teaching-overview">
-    <section className="sheet overview-start" aria-labelledby="overview-briefing"><div className="overview-start-grid">
-    <header className="desk-intro">
-      <h1 id="workspace-title" tabIndex={-1}>Teaching Decision Desk</h1>
-      <p className="desk-meta"><strong>{course.code} · {course.name}</strong>
-        <span>{course.semester} · {course.academic_year}</span>{archived && <span>Archived</span>}</p>
-      <WorkspaceLink className="text-link" href={coursePath(course.id)}>Course plan <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
-    </header>
+  return <>
+    <PageHead title="Teaching Decision Desk" detail={<>{switcher}<span>{course.semester} · {course.academic_year}</span>{archived && <span>Archived</span>}</>}
+      actions={<WorkspaceLink className="button secondary-button" href={coursePath(course.id)}>Course plan <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>} />
 
-    <section aria-label="Course overview metrics" aria-busy={metricsPending}>
-      <dl className="overview-metrics">{metrics.map(metric => <div key={metric.label}>
-        <dt><WorkspaceLink href={metric.href}>{metric.label} <ArrowUpRight size={13} aria-hidden="true" /></WorkspaceLink></dt>
-        <dd>{metric.value ?? <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>}</dd>
-      </div>)}</dl>
-      {metricsError && <p className="overview-resource-note" role="alert">Some course counts are unavailable. <button type="button" className="plain-button" onClick={retry}>Try again</button></p>}
-    </section>
-
-    <section className="overview-briefing" aria-labelledby="overview-briefing">
-      <div>
-        <h2 id="overview-briefing">Agent briefing</h2>
-        <p>{briefing}</p>
-      </div>
-      <WorkspaceLink className="button overview-agent-button" href={agentFor(course.id)}>
-        Open Lecturer Agent <ArrowUpRight size={15} aria-hidden="true" />
-      </WorkspaceLink>
-    </section>
-    </div></section>
+    <Sheet className="sheet-tiles" id="overview-briefing" title="Agent briefing" note={briefing}
+      actions={<WorkspaceLink className="button primary-button" href={agentFor(course.id)}>Open Lecturer Agent <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>}>
+      <section aria-label="Course overview metrics" aria-busy={metricsPending}>
+        <dl className="tiles overview-metrics">{metrics.map(metric => <div className="tile" key={metric.label}>
+          <dt><WorkspaceLink className="tile-label" href={metric.href}>{metric.label} <ArrowUpRight size={17} aria-hidden="true" /></WorkspaceLink></dt>
+          <dd className="tile-value">{metric.value ?? <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>}</dd>
+        </div>)}</dl>
+        {metricsError && <p className="overview-resource-note" role="alert">Some course counts are unavailable. <button type="button" className="plain-button" onClick={retry}>Try again</button></p>}
+      </section>
+    </Sheet>
 
     <Sheet id="overview-recommendations" title="Teaching priorities" note="What to do next in this course, based on its own records."
       actions={<WorkspaceLink className="text-link" href={recommendationsFor(course.id)}>View all recommendations <ArrowRight size={15} aria-hidden="true" /></WorkspaceLink>}>
@@ -91,20 +79,20 @@ function OverviewCourse({ course, revision }: { course: Course; revision: number
         </>}
     </Sheet>
     <DashboardMissions course={course} />
-  </div>
+  </>
 }
 
-export function Dashboard({ course, revision, loading, error, retry }: {
-  course?: Course; revision: number; loading: boolean; error: string; retry: () => void
+export function Dashboard({ course, revision, loading, error, retry, switcher }: {
+  course?: Course; revision: number; loading: boolean; error: string; retry: () => void; switcher: ReactNode
 }) {
-  if (course) return <OverviewCourse key={course.id} course={course} revision={revision} />
-  return <section className="course-page">
-    <div className="course-page-head"><div><h1 id="workspace-title" tabIndex={-1}>Teaching Decision Desk</h1></div></div>
-    <div className="panel course-panel course-summary">
+  if (course) return <OverviewCourse key={course.id} course={course} revision={revision} switcher={switcher} />
+  return <>
+    <PageHead title="Teaching Decision Desk" detail={switcher} />
+    <Sheet title="Select a course" note="Use the course switcher or create a course to see its overview."
+      actions={!loading && !error && <WorkspaceLink className="button primary-button" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>}>
       {loading ? <p role="status">Loading your courses…</p> : error
         ? <p className="course-error" role="alert">{error} <button className="plain-button" type="button" onClick={retry}>Try again</button></p>
-        : <><h2>Select a course</h2><p>Use the course switcher or create a course to see its overview.</p>
-          <WorkspaceLink className="button primary-button" href={coursesPath + '/new'}>Create a course <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink></>}
-    </div>
-  </section>
+        : <p>No course is selected.</p>}
+    </Sheet>
+  </>
 }

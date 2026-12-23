@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronRight, Search, UserPlus } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Search, UserPlus } from 'lucide-react'
 import { ConfirmCourseAction, coursePath, Field, useSubmission } from './CourseForms'
 import { useResource, type Course } from './courseApi'
 import { analyticsFor } from '../analytics/analyticsApi'
 import { missionsFor } from './missionApi'
-import { enrollFor, enrollPath, enrollmentRequest, profilePath, studentsFor, studentsPath,
+import { enrollFor, enrollPath, enrollmentRequest, profilePath,
   type Candidate, type Enrollment, type StudentProfileData } from './enrollmentApi'
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
+import { PageHead } from '../../app/shell/PageHead'
+import { Sheet } from '../../app/shell/Sheet'
 import './students.css'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
@@ -18,13 +20,13 @@ function EnrollmentBadge({ status }: { status: Enrollment['status'] }) {
   return <Pill tone={status === 'active' ? 'good' : 'neutral'}>{status === 'active' ? 'Active' : 'Removed'}</Pill>
 }
 
-function EnrollmentAction({ item, csrf, onChange }: { item: Enrollment; csrf: string; onChange: (message: string) => void }) {
+function EnrollmentAction({ item, csrf, onChange, button }: { item: Enrollment; csrf: string; onChange: (message: string) => void; button?: boolean }) {
   const [confirm, setConfirm] = useState(false)
   const removing = item.status === 'active'
   const label = removing ? 'Remove enrollment' : 'Restore enrollment'
   if (item.course_status === 'archived') return null
   return <>
-    <button type="button" className={`roster-action${removing ? ' roster-remove' : ''}`} aria-label={`${label} for ${item.student.display_name}`}
+    <button type="button" className={button ? 'button secondary-button' : `roster-action${removing ? ' roster-remove' : ''}`} aria-label={`${label} for ${item.student.display_name}`}
       onClick={() => setConfirm(true)}>{label}</button>
     {confirm && <ConfirmCourseAction title={label + '?'} label={label} close={() => setConfirm(false)}
       description={removing ? `Remove ${item.student.display_name} from ${item.course_code}? The student account and enrollment history will be kept.`
@@ -50,7 +52,7 @@ function Roster({ query, csrf, courseOnly, empty }: {
     {data.state === 'loading' ? <p className="roster-empty" role="status">Loading students…</p>
       : data.state === 'error' ? <p className="course-error" role="alert">{data.message} <button className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>
       : <>
-        <p className="roster-result" role="status">{data.data.length} {data.data.length === 1 ? 'enrollment' : 'enrollments'}</p>
+        <div className="list-head"><p role="status">{data.data.length} {data.data.length === 1 ? 'enrollment' : 'enrollments'}</p></div>
         {data.data.length ? <ul aria-label={courseOnly ? 'Course enrollments' : 'Student enrollments'}>{data.data.map(item => (
           <li className={`roster-row${courseOnly ? ' roster-row-course' : ''}`} key={item.id}>
             <div className="roster-identity">
@@ -69,7 +71,7 @@ function Roster({ query, csrf, courseOnly, empty }: {
               setRevision(value => value + 1)
             }} />
           </li>
-        ))}</ul> : <p className="roster-empty">{empty}</p>}
+        ))}</ul> : <div className="list-empty"><p>{empty}</p></div>}
       </>}
   </div>
 }
@@ -93,14 +95,12 @@ export function StudentDirectory({ courses, loading, error, retry, csrf }: {
   if (status) query.set('status', status)
   if (search) query.set('q', search)
   const filtered = Boolean(courseId || status || input)
-  return <section className="student-page">
-    <header className="student-page-head">
-      <h1 id="workspace-title" tabIndex={-1}>Students</h1>
-      {selected?.status !== 'archived' && <WorkspaceLink className="button primary-button" href={selected ? enrollFor(selected.id) : enrollPath}>
+  return <>
+    <PageHead title="Students" detail="Manage course enrollments and open student profiles."
+      actions={selected?.status !== 'archived' && <WorkspaceLink className="button primary-button" href={selected ? enrollFor(selected.id) : enrollPath}>
         <UserPlus size={16} aria-hidden="true" /> Enroll student
-      </WorkspaceLink>}
-    </header>
-    <div className="roster-filters" role="group" aria-label="Filter students">
+      </WorkspaceLink>} />
+    <Sheet title="Find a student" aside={<div className="sheet-controls roster-filters" role="group" aria-label="Filter students">
       <label className="course-field"><span>Search name or email</span><span className="course-search-input"><Search size={16} aria-hidden="true" />
         <input type="search" value={input} maxLength={120} onChange={event => updateWorkspaceQuery({ q: event.target.value }, true)} />
       </span></label>
@@ -115,22 +115,19 @@ export function StudentDirectory({ courses, loading, error, retry, csrf }: {
           <option value="">All statuses</option><option value="active">Active</option><option value="removed">Removed</option>
         </select>
       </Field>
-    </div>
-    {error && <p className="course-error" role="alert">{error} <button className="plain-button" onClick={retry}>Try again</button></p>}
-    {filtered && <button className="plain-button roster-clear" onClick={() => updateWorkspaceQuery({ course_id: '', status: '', q: '' })}>Clear filters</button>}
-    <Roster query={query.toString()} csrf={csrf} empty={filtered ? 'No enrollments match these filters.' : 'No enrollments yet. Enroll a student to start a course roster.'} />
-  </section>
+      {filtered && <button className="plain-button roster-clear" onClick={() => updateWorkspaceQuery({ course_id: '', status: '', q: '' })}>Clear filters</button>}
+    </div>}>
+      {error && <p className="course-error" role="alert">{error} <button className="plain-button" onClick={retry}>Try again</button></p>}
+      <Roster query={query.toString()} csrf={csrf} empty={filtered ? 'No enrollments match these filters.' : 'No enrollments yet. Enroll a student to start a course roster.'} />
+    </Sheet>
+  </>
 }
 
 export function CourseRoster({ course, csrf }: { course: Course; csrf: string }) {
-  return <section className="course-roster" aria-labelledby="course-roster-title">
-    <div className="course-plan-head">
-      <h2 id="course-roster-title">Course roster</h2>
-      {course.status === 'active' && <WorkspaceLink className="button primary-button" href={enrollFor(course.id)}><UserPlus size={16} aria-hidden="true" /> Enroll student</WorkspaceLink>}
-    </div>
-    {course.status === 'archived' && <p className="course-notice">Restore this course to change its enrollments.</p>}
+  return <Sheet id="course-roster-title" title="Course roster" note={course.status === 'archived' ? 'Restore this course to change its enrollments.' : 'The students enrolled in this course.'}
+    actions={course.status === 'active' && <WorkspaceLink className="button primary-button" href={enrollFor(course.id)}><UserPlus size={16} aria-hidden="true" /> Enroll student</WorkspaceLink>}>
     <Roster query={new URLSearchParams({ course_id: course.id }).toString()} csrf={csrf} courseOnly empty="No students are enrolled in this course." />
-  </section>
+  </Sheet>
 }
 
 export function StudentProfile({ id, csrf }: { id: string; csrf: string }) {
@@ -140,46 +137,45 @@ export function StudentProfile({ id, csrf }: { id: string; csrf: string }) {
   const statusMessage = useRef<HTMLParagraphElement>(null)
   useEffect(() => { if (message) statusMessage.current?.focus() }, [message, revision])
   const item = resource.state === 'ready' ? resource.data : null
-  return <section className="student-page student-profile">
-    <WorkspaceLink className="course-back" href={item ? studentsFor(item.course_id) : studentsPath}><ArrowLeft size={16} aria-hidden="true" /> Students</WorkspaceLink>
-    <header className="student-page-head"><div>
-      <h1 id="workspace-title" tabIndex={-1}>{item?.student.display_name ?? 'Student profile'}</h1>
-      {item && <p>{item.student.email}</p>}
-    </div>{item && <EnrollmentAction item={item} csrf={csrf} onChange={text => {
-      setMessage(text)
-      setRevision(value => value + 1)
-    }} />}</header>
-    {message && <p className="course-notice" role="status" ref={statusMessage} tabIndex={-1}>{message}</p>}
-    {resource.state === 'loading' && <p role="status">Loading profile…</p>}
-    {resource.state === 'error' && <p className="course-error" role="alert">{resource.message} <button className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
-    {item && <>
-      <dl className="profile-enrollment">
-        <div><dt>Course</dt><dd><WorkspaceLink className="text-link" href={coursePath(item.course_id)}>{item.course_code} · {item.course_name} <ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink></dd></div>
-        <div><dt>Status</dt><dd><EnrollmentBadge status={item.status} /></dd></div>
-        <div><dt>Enrolled on</dt><dd><time dateTime={item.enrolled_at}>{dateFormat.format(new Date(item.enrolled_at))}</time></dd></div>
-        {item.removed_at && <div><dt>Removed on</dt><dd><time dateTime={item.removed_at}>{dateFormat.format(new Date(item.removed_at))}</time></dd></div>}
-      </dl>
-      {item.course_status === 'archived' && <p className="course-notice">Restore this course to change its enrollments.</p>}
-      <div className="profile-sections">
-        <section><h2>Learning objectives</h2>
-          {item.objectives.length ? <ul className="profile-objectives">{item.objectives.map(objective => <li key={objective.id}>{objective.text}</li>)}</ul>
-            : <p>No active objectives for this course.</p>}
-        </section>
-        <section><h2>Enrollment history</h2><ol className="profile-history">{item.history.map(event => (
+  return <>
+    <PageHead title={item?.student.display_name ?? 'Student profile'} detail={item && <><span>{item.student.email}</span><EnrollmentBadge status={item.status} /></>}
+      actions={item && <EnrollmentAction item={item} csrf={csrf} button onChange={text => {
+        setMessage(text)
+        setRevision(value => value + 1)
+      }} />} />
+    <Sheet title="Enrollment" note="The course of this student, and every change to the enrollment.">
+      {message && <p className="course-notice" role="status" ref={statusMessage} tabIndex={-1}>{message}</p>}
+      {resource.state === 'loading' && <p role="status">Loading profile…</p>}
+      {resource.state === 'error' && <p className="course-error" role="alert">{resource.message} <button className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
+      {item && <>
+        {item.course_status === 'archived' && <p className="course-notice">Restore this course to change its enrollments.</p>}
+        <dl className="profile-enrollment">
+          <div><dt>Course</dt><dd><WorkspaceLink className="text-link" href={coursePath(item.course_id)}>{item.course_code} · {item.course_name} <ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink></dd></div>
+          <div><dt>Enrolled on</dt><dd><time dateTime={item.enrolled_at}>{dateFormat.format(new Date(item.enrolled_at))}</time></dd></div>
+          {item.removed_at && <div><dt>Removed on</dt><dd><time dateTime={item.removed_at}>{dateFormat.format(new Date(item.removed_at))}</time></dd></div>}
+        </dl>
+        <h3 className="card-title">Enrollment history</h3>
+        <ol className="profile-history">{item.history.map(event => (
           <li key={event.id}><span>{historyLabels[event.action]}</span>
             <time dateTime={event.occurred_at}>{historyFormat.format(new Date(event.occurred_at))}</time>
           </li>
-        ))}</ol></section>
-        <section><h2>Learning record</h2>
-          <dl className="profile-availability">
-            <div><dt>Learning estimates</dt><dd>Never shown by name. See class estimates in <WorkspaceLink className="text-link" href={analyticsFor(item.course_id)}>Learning Analytics</WorkspaceLink>.</dd></div>
-            <div><dt>Assigned missions</dt><dd>Open a published mission in <WorkspaceLink className="text-link" href={missionsFor(item.course_id, 'published')}>Learning Missions</WorkspaceLink> to see each student’s status.</dd></div>
-            <div><dt>Personal AI Agent</dt><dd>Conversations are private to the student.</dd></div>
-          </dl>
-        </section>
-      </div>
+        ))}</ol>
+      </>}
+    </Sheet>
+    {item && <>
+      <Sheet title="Learning objectives" note="What this student works towards in the course.">
+        {item.objectives.length ? <ul className="profile-objectives">{item.objectives.map(objective => <li key={objective.id}>{objective.text}</li>)}</ul>
+          : <p>No active objectives for this course.</p>}
+      </Sheet>
+      <Sheet title="Learning record" note="What you can see about this student, and where.">
+        <dl className="profile-availability">
+          <div><dt>Learning estimates</dt><dd>Never shown by name. See class estimates in <WorkspaceLink className="text-link" href={analyticsFor(item.course_id)}>Learning Analytics</WorkspaceLink>.</dd></div>
+          <div><dt>Assigned missions</dt><dd>Open a published mission in <WorkspaceLink className="text-link" href={missionsFor(item.course_id, 'published')}>Learning Missions</WorkspaceLink> to see each student’s status.</dd></div>
+          <div><dt>Personal AI Agent</dt><dd>Conversations are private to the student.</dd></div>
+        </dl>
+      </Sheet>
     </>}
-  </section>
+  </>
 }
 
 function EnrollForm({ courses, csrf, preferredId, onEnrolled }: {
@@ -235,12 +231,13 @@ export function StudentEnrollment({ courses, loading, error, retry, csrf, onEnro
 }) {
   const preferredId = useWorkspaceQuery().get('course_id') ?? ''
   const active = courses.filter(item => item.status === 'active')
-  return <section className="student-page student-enroll">
-    <WorkspaceLink className="course-back" href={preferredId ? studentsFor(preferredId) : studentsPath}><ArrowLeft size={16} aria-hidden="true" /> Students</WorkspaceLink>
-    <header className="student-page-head"><h1 id="workspace-title" tabIndex={-1}>Enroll student</h1></header>
-    {loading ? <p role="status">Loading courses…</p>
-      : error ? <p className="course-error" role="alert">{error} <button className="plain-button" onClick={retry}>Try again</button></p>
-      : !active.length ? <p className="course-notice">Create or restore a course to enroll students.</p>
-      : <EnrollForm key={preferredId} courses={active} csrf={csrf} preferredId={preferredId} onEnrolled={onEnrolled} />}
-  </section>
+  return <>
+    <PageHead title="Enroll student" detail="Add an existing student account to one of your courses." />
+    <Sheet title="Find the account" note="Look the student up first. You confirm the enrollment after you see the name.">
+      {loading ? <p role="status">Loading courses…</p>
+        : error ? <p className="course-error" role="alert">{error} <button className="plain-button" onClick={retry}>Try again</button></p>
+        : !active.length ? <p className="course-notice">Create or restore a course to enroll students.</p>
+        : <EnrollForm key={preferredId} courses={active} csrf={csrf} preferredId={preferredId} onEnrolled={onEnrolled} />}
+    </Sheet>
+  </>
 }

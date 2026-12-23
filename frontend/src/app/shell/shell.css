@@ -1,110 +1,176 @@
-/* Shared workspace chrome: sidebar, full-page sections, chat launcher and theme toggle. */
-:root { --rail-width: 72px; --edge: 92px; }
+/* The frame of every page in both workspaces: the upper bar, the title band, the sections, their numbers, the chat button
+   and the theme button. Pages only fill it, so nothing moves when the reader goes from one place to another. */
+:root { --edge: 100px; --page-edge: max(var(--edge), calc((100% - var(--page-width)) / 2)); --head: 178px; --gap: clamp(28px, 4.6vh, 48px); }
 
-/* ---------- Sidebar ---------- */
-/* Only the icons stay at the side. The pointer, the keyboard focus or Ctrl+B sets --shown to 1, and the width and the
-   names follow it. */
-.sidebar { --shown: 0; position: fixed; z-index: 22; inset: 0 auto 0 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: none;
-  width: calc(var(--rail-width) + var(--shown) * 184px); padding: 0 12px 16px; background: var(--panel); color: var(--panel-ink);
-  box-shadow: calc(var(--shown) * 1px) 0 0 var(--panel-line), 0 0 calc(var(--shown) * 60px) #0a060580; transition: width .4s var(--ease-out-expo) .16s, box-shadow .3s ease .16s; }
-.sidebar[data-open], .sidebar:has(:focus-visible) { --shown: 1; transition-delay: .06s; }
-.sidebar-label { white-space: nowrap; opacity: var(--shown); translate: calc((var(--shown) - 1) * 10px) 0;
-  transition: opacity .2s ease calc(var(--shown) * (60ms + var(--i, 0) * 12ms)), translate .4s var(--ease-out-expo) calc(var(--shown) * (60ms + var(--i, 0) * 12ms)); }
-.sidebar-brand { display: flex; align-items: center; gap: 13px; flex: none; height: var(--topbar-height); padding-left: 4px; }
-.sidebar-brand strong { font-size: 17px; font-weight: 800; letter-spacing: -.45px; }
-.sidebar .brand-mark { width: 40px; height: 40px; background: var(--panel-ink); color: var(--brown); }
-.sidebar-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-.sidebar-group > p { position: relative; display: flex; align-items: center; height: 32px; padding-left: 14px; color: var(--panel-muted); font-size: 11.5px; font-weight: 750; }
-.sidebar-group > p::before { content: ""; position: absolute; left: 13px; width: 22px; height: 1px; background: var(--panel-line); opacity: calc(1 - var(--shown)); transition: opacity .2s ease; }
-.sidebar-link { position: relative; display: flex; align-items: center; gap: 15px; height: 44px; padding-left: 14px; overflow: hidden; border-radius: 13px; color: var(--panel-muted);
-  font-size: 14px; font-weight: 700; transition: background-color .18s ease, color .18s ease; }
-.sidebar-link > svg { transition: scale .3s var(--ease-out-expo); }
-.sidebar-link:hover { background: var(--panel-raised); color: var(--panel-ink); }
-.sidebar-link:hover > svg { scale: 1.12; }
-.sidebar-link[aria-current] { background: var(--primary); color: var(--primary-ink); font-weight: 800; }
-.sidebar :focus-visible { outline: 2px solid var(--panel-ink); outline-offset: -2px; }
-.sidebar-link[aria-current]:focus-visible { outline-color: var(--brown); outline-offset: -4px; }
-.sidebar-scrim, .sidebar-button { display: none; }
-.workspace-body { padding-left: var(--rail-width); }
+/* On brown, the shared tokens turn to cream and blue, so every control inside follows without its own rules. */
+.topbar, .page-head, .sheet:nth-child(3n + 2 of .sheet) > .sheet-head {
+  --ink: var(--panel-ink); --muted: var(--panel-muted); --quiet: var(--panel-muted); --accent: var(--blue); --focus: var(--blue); --line: var(--panel-line);
+  --surface: var(--panel-raised); --raised: var(--panel-raised); --soft: var(--panel-raised); --hover: var(--panel-raised); color: var(--ink); }
 
-/* Small screens: the Menu button brings the sidebar in from the side, over a darkened page. */
-@media (max-width: 820px) {
-  :root { --rail-width: 0px; }
-  .sidebar { --shown: 1; width: min(290px, 84vw); visibility: hidden; translate: -102% 0; transition: translate .3s cubic-bezier(.5, 0, .75, 0), visibility 0s .3s; }
-  .sidebar[data-open] { visibility: visible; translate: 0 0; transition: translate .45s var(--ease-out-expo), visibility 0s; }
-  .sidebar-label { transition: none; }
-  .sidebar-link { height: 46px; font-size: 15px; }
-  .sidebar-scrim { display: block; position: fixed; z-index: 21; inset: 0; background: #120b0a99; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
-  .sidebar-scrim[data-open] { opacity: 1; pointer-events: auto; }
-  .sidebar-button { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--panel); color: var(--panel-ink); }
-}
+/* ---------- Upper bar ---------- */
+.topbar { position: relative; z-index: 5; display: flex; align-items: center; gap: 0 24px; min-height: 78px; padding-inline: clamp(16px, 1.8vw, 32px); background: var(--panel); }
+.topbar::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--panel-line); }
+.topbar-brand { display: flex; flex: none; align-items: center; gap: 13px; border-radius: 12px; }
+.logo-drawing { width: auto; height: 52px; }
+.logo-name { width: 138px; height: auto; }
+.topbar-nav { position: relative; display: flex; flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.bar-place { display: flex; flex: none; align-items: center; gap: 10px; margin-inline: auto; padding-block: 4px; }
+.bar-back { display: flex; align-items: center; gap: 5px; height: 48px; padding: 0 18px 0 12px; border: 1.5px solid var(--panel-line); border-radius: 999px; color: var(--panel-ink); font-size: 14px; font-weight: 750; white-space: nowrap; transition: border-color .2s ease; }
+.bar-back > svg { transition: translate .3s var(--ease-out-expo); }
+.bar-back:hover { border-color: var(--blue); }
+.bar-back:hover > svg { translate: -3px 0; }
+.bar-options { position: relative; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: var(--panel-raised); }
+.bar-options::before { content: ""; position: absolute; inset: 5px auto 5px 0; width: var(--mark-width, 0); translate: var(--mark-x, 0) 0; border-radius: 999px; background: var(--primary); opacity: 0;
+  transition: translate .5s var(--ease-out-expo), width .5s var(--ease-out-expo); }
+.bar-options[data-marked]::before { opacity: 1; }
+.bar-option { position: relative; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 999px; color: var(--panel-muted); font-size: 14px; font-weight: 720; white-space: nowrap; transition: color .22s ease; }
+.bar-option:hover { color: var(--panel-ink); }
+.bar-option[aria-current] { color: var(--primary-ink); }
+.topbar :is(.bar-option, .bar-back):focus-visible { outline-offset: -2px; }
+.bar-option[aria-current]:focus-visible { outline-color: var(--primary-ink); outline-offset: -5px; }
+/* Another place: its options come in from the side it lies on, one after the other. */
+@keyframes place-in { from { opacity: 0; translate: calc(var(--side) * 26px) 0; } }
+.bar-back, .bar-options > li { animation: place-in .5s var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 28ms); }
+.topbar:is([data-fit="text"], [data-fit="tight"]) .bar-option { padding-inline: 12px; font-size: 13.5px; }
+.topbar:is([data-fit="text"], [data-fit="tight"]) .bar-option > svg { display: none; }
+.topbar[data-fit="tight"] { column-gap: 14px; }
+.topbar[data-fit="tight"] .bar-option { padding-inline: 9px; font-size: 13px; }
+.topbar[data-fit="row"] { flex-wrap: wrap; padding-bottom: 8px; }
+.topbar[data-fit="row"] .topbar-brand { margin-right: auto; }
+.topbar[data-fit="row"] .topbar-nav { order: 3; flex: 1 0 100%; margin-inline: calc(-1 * clamp(16px, 1.8vw, 32px)); padding-inline: clamp(16px, 1.8vw, 32px); }
+.topbar[data-fit="row"] > :not(.topbar-nav) { min-height: 64px; }
+.topbar[data-fit="row"] .bar-option { gap: 7px; padding-inline: 12px; font-size: 13.5px; }
 
-/* ---------- Full-page sections ---------- */
-/* Each function of a page is one sheet, and a sheet fills the screen. The page scrolls freely from one to the next. The
-   sheets take turns in cream, brown and a deeper cream, so the change of page is easy to see. */
-.workspace-scroll { --sheet-height: calc(100dvh - var(--topbar-height)); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.workspace-main:has(.sheet) { padding: 0; counter-reset: sheet; }
-.sheet { position: relative; display: flex; flex-direction: column; min-height: var(--sheet-height); counter-increment: sheet;
-  padding: clamp(30px, 6vh, 60px) max(var(--edge), calc((100% - var(--page-width)) / 2)) clamp(100px, 13.4vh, 116px); }
-.sheet-top { flex: none; }
-.sheet-main { display: grid; grid-template-columns: minmax(230px, .44fr) minmax(0, 1fr); gap: clamp(30px, 5.4vw, 84px); align-items: start; margin-block: auto; }
-.sheet-top + .sheet-main { padding-top: 26px; }
-.sheet-head { position: sticky; top: clamp(30px, 6vh, 60px); display: grid; justify-items: start; gap: 14px; min-width: 0; }
-.sheet-num { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 19px; background: var(--primary); color: var(--primary-ink); font: 800 19px var(--sans); font-variant-numeric: tabular-nums; }
+.topbar-tools { display: flex; flex: none; align-items: center; gap: 8px; }
+.topbar-control { position: relative; }
+.topbar .icon-button, .topbar .theme-toggle { width: 42px; height: 42px; border: 1.5px solid var(--panel-line); border-radius: 50%; background: none; color: var(--panel-ink); }
+.topbar .icon-button:hover, .topbar .theme-toggle:hover { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
+.topbar .topbar-popover .icon-button { width: 32px; height: 32px; border: 0; color: var(--muted); }
+.topbar .topbar-popover .icon-button:hover { background: var(--hover); color: var(--ink); }
+.profile-button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; }
+.profile-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--primary); color: var(--primary-ink); font-size: 13px; font-weight: 850; transition: background-color .2s ease; }
+.profile-button:hover .profile-avatar { background: var(--primary-hover); }
+
+/* The course the page is about. It stands in the title band, and a press on it opens the other courses. */
+.course-switch { position: relative; min-width: 0; max-width: 100%; }
+.course-button { display: flex; align-items: center; gap: 10px; max-width: 100%; min-height: 40px; padding: 0 14px 0 15px; border: 1.5px solid var(--panel-line); border-radius: 999px; background: none; color: var(--panel-ink); font-size: 14px; font-weight: 750; transition: border-color .2s ease; }
+.course-button:hover, .course-button[aria-expanded="true"] { border-color: var(--blue); }
+.course-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.course-button > svg { color: var(--blue); }
+
+/* ---------- Title band ---------- */
+.page-head { position: relative; z-index: 2; display: grid; grid-template: "title title" auto "detail actions" auto / minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 10px 28px; min-height: var(--head); padding: 18px var(--page-edge) 20px; border-bottom: 8px solid var(--blue); background: var(--panel); }
+.page-head h1 { grid-area: title; font: 500 clamp(38px, 3.7vw, 60px)/1.06 var(--serif); letter-spacing: -.033em; text-wrap: balance; overflow-wrap: anywhere; }
+/* The title takes the focus after a move, so a screen reader starts there. It is not a control, so it has no ring. */
+.page-head h1:focus-visible { outline: none; }
+.page-head-detail { grid-area: detail; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 46px; color: var(--muted); font-size: 14.5px; font-weight: 600; line-height: 1.45; }
+.page-head-detail strong { color: var(--ink); font-weight: 780; }
+.page-head-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.page-head-actions .button { min-height: 46px; padding-inline: 19px; font-size: 14px; }
+
+/* ---------- Sections ---------- */
+/* Each function of a page is one section that fills the screen. The page scrolls freely, and a strip of the next section
+   shows at the bottom. The sections take turns in cream, brown and a deeper cream. */
+.workspace-scroll { container: page / size; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.workspace-main { counter-reset: sheet; }
+.sheet { --peek: 46px; position: relative; display: grid; grid-template-columns: minmax(240px, .42fr) minmax(0, 1fr); gap: 24px clamp(30px, 4.6vw, 72px); min-height: calc(100cqh - var(--peek)); padding: var(--gap) var(--page-edge); counter-increment: sheet; }
+.page-head ~ .sheet:nth-child(1 of .sheet) { min-height: calc(100cqh - var(--head) - var(--peek)); }
+.sheet:nth-last-child(1 of .sheet) { --peek: 0px; }
+.sheet-head { position: sticky; top: var(--gap); align-self: start; min-width: 0; }
+.sheet-head > * + * { margin-top: 20px; }
+.sheet-head > h2 + p { margin-top: 12px; }
+/* The number stands at the end of the title's first line, so a title starts at the same place on every page, with a
+   number or without, and its other lines have the full width. */
+.sheet-head > .sheet-num { float: right; display: grid; place-items: center; width: 46px; height: 46px; margin: 0 0 0 12px; border-radius: 50%; background: var(--primary); color: var(--primary-ink); font: 800 15.5px var(--sans); font-variant-numeric: tabular-nums; }
 .sheet-num::before { content: counter(sheet, decimal-leading-zero); }
-/* A number means nothing on a page with one sheet. */
+/* A number means nothing on a page with one section. */
 .workspace-main:not(:has(.sheet ~ .sheet)) .sheet-num { display: none; }
-.sheet-head h2 { font: 500 clamp(34px, 3.7vw, 54px)/1.03 var(--serif); letter-spacing: -.032em; text-wrap: balance; overflow-wrap: anywhere; }
-.sheet-head > p { max-width: 38ch; color: var(--muted); font-size: 15px; line-height: 1.55; }
-.sheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 4px; }
+.sheet-head > h2 { margin-top: 0; font: 500 clamp(31px, 3.05vw, 46px)/1.05 var(--serif); letter-spacing: -.031em; text-wrap: balance; overflow-wrap: anywhere; }
+.sheet-head > p { max-width: 40ch; color: var(--muted); font-size: 15.5px; line-height: 1.55; }
+.sheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.sheet-actions .button { min-height: 46px; padding-inline: 19px; font-size: 14px; }
 .sheet-actions .text-link { min-height: 40px; margin: 0; font-size: 14px; }
-.sheet-body { min-width: 0; padding: clamp(18px, 2.2vw, 32px); border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
-/* One line of text alone, such as "No missions yet", still holds its page. */
-.sheet-body:has(> p:only-child) { display: grid; place-content: center; min-height: clamp(200px, 38vh, 330px); text-align: center; }
+/* The controls of a list, one under the other: search, filters, and so on. */
+.sheet-controls { display: grid; gap: 13px; width: 100%; max-width: 380px; }
+.sheet-body { container: card / inline-size; min-width: 0; padding: clamp(18px, 2vw, 30px); border: 1px solid var(--line); border-radius: 24px; background: var(--surface); }
+/* One line of text alone, such as "No missions yet", stands in the middle of its card. */
+.sheet-body:has(> p:only-child) { display: grid; place-content: center; min-height: 240px; text-align: center; }
 .sheet-body > p:only-child { max-width: 42ch; color: var(--muted); font-size: 16px; line-height: 1.5; text-wrap: balance; }
 .sheet:nth-child(3n + 2 of .sheet) { background: var(--panel); }
 .sheet:nth-child(3n of .sheet) { background: var(--canvas-deep); }
-.sheet:nth-child(3n of .sheet) > .sheet-main > .sheet-body { background: var(--deep-card); }
-.sheet:nth-child(3n + 2 of .sheet) > .sheet-main > .sheet-body { border-color: transparent; background: var(--canvas); }
+.sheet:nth-child(3n of .sheet) > .sheet-body { background: var(--deep-card); }
+.sheet:nth-child(3n + 2 of .sheet) > .sheet-body { border-color: transparent; background: var(--canvas); }
 
-/* A wide sheet puts its title above the content, for maps and comparisons that need the full width. */
-.sheet-wide > .sheet-main { grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 3.4vh, 32px); }
-.sheet-wide > .sheet-main > .sheet-head { position: static; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 18px; }
-.sheet-wide > .sheet-main > .sheet-head > .sheet-num { grid-row: 1 / 3; }
-.sheet-wide > .sheet-main > .sheet-head > h2 { align-self: end; }
-.sheet-wide > .sheet-main > .sheet-head > p { grid-column: 2; align-self: start; max-width: 80ch; }
+/* What lists have in common, in every module: the line with the count, and the message of an empty list. */
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; font-weight: 720; }
+.list-head .plain-button { font-size: 13px; }
+.list-empty { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 300px; padding: 30px 16px; color: var(--muted); font-size: 15px; line-height: 1.5; text-align: center; }
+.list-empty > svg { color: var(--accent); }
+.list-empty h3 { color: var(--ink); font: 520 30px/1.12 var(--serif); letter-spacing: -.02em; }
+.list-empty p { max-width: 42ch; }
+.list-empty .button { margin-top: 6px; }
+.card-title { margin: 0 0 6px; font: 520 25px/1.15 var(--serif); letter-spacing: -.02em; }
 
-/* What stands above the first sheet floats in its margin, so the sheet still fills the screen exactly. */
-.workspace-main:has(.sheet) > .breadcrumbs { position: absolute; z-index: 1; top: 18px; left: max(var(--edge), calc((100% - var(--page-width)) / 2)); margin: 0; }
-.workspace-main:has(.sheet):has(> .breadcrumbs) .sheet:nth-child(1 of .sheet) { padding-top: 58px; }
-.workspace-main > .course-flash { position: absolute; z-index: 4; top: 14px; right: max(var(--edge), calc((100% - var(--page-width)) / 2)); margin: 0; box-shadow: var(--shadow); }
+/* A wide section puts its title above the card, for maps and comparisons that need the full width. */
+.sheet-wide { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.sheet-wide > .sheet-head { position: static; }
+.sheet-wide > .sheet-head > * + p { margin-top: 8px; }
+.sheet-wide > .sheet-head > p { max-width: 80ch; }
 
-/* A page with a single function has no sheets. Its title stands on a brown band with a baby blue edge. The band is a
-   border image, which reaches both sides of the page without making it wider. */
-.workspace-scroll .workspace-main:not(:has(.sheet)) :is(.breadcrumbs, section > .course-back, .page-intro, .course-page-head, .account-heading, .materials-head, .missions-head, .student-page-head, .agent-page-heading, .policies-heading, .recommendation-page > .desk-intro) {
-  margin-top: 0; background: var(--panel); border-image: linear-gradient(var(--panel) 0 0) 0 fill / 0 / 0 100vw; }
-.workspace-scroll .workspace-main:not(:has(.sheet)) .breadcrumbs { margin: 0; padding: 20px 0 14px; }
-.workspace-scroll .workspace-main:not(:has(.sheet)) section > .course-back { display: flex; width: fit-content; min-width: 100%; margin-bottom: 0; padding-bottom: 12px; }
-.workspace-scroll .workspace-main:not(:has(.sheet)) :is(.page-intro, .course-page-head, .account-heading, .materials-head, .missions-head, .student-page-head, .agent-page-heading, .policies-heading, .recommendation-page > .desk-intro) { margin-bottom: 28px; padding: 4px 0 34px; border-image-source: linear-gradient(var(--panel) calc(100% - 6px), var(--blue) 0); }
-.workspace-scroll .workspace-main:not(:has(.sheet)):not(:has(> .breadcrumbs)) .page-intro { padding-top: 36px; }
-.workspace-main:not(:has(.sheet)) :is(.page-intro, .course-page-head, .account-heading, .materials-head, .missions-head, .student-page-head, .agent-page-heading, .policies-heading, .recommendation-page > .desk-intro) h1 { margin: 0; font: 500 clamp(36px, 4.1vw, 58px)/1.02 var(--serif); letter-spacing: -.033em; }
+/* Four tiles in place of the card: the numbers of an overview, or the parts of a course. */
+.sheet-tiles > .sheet-body { display: grid; padding: 0; border: 0; border-radius: 0; background: none; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; height: 100%; min-height: 380px; }
+.tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 150px; padding: clamp(18px, 1.7vw, 26px); border-radius: 24px; background: var(--soft); color: var(--ink); text-align: left; }
+.tile:nth-child(1) { background: var(--primary); color: var(--primary-ink); }
+.tile:nth-child(4) { background: var(--panel); color: var(--panel-ink); }
+.tile-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 730; line-height: 1.35; }
+.tile-label > svg { transition: translate .3s var(--ease-out-expo); }
+.tile:is(a, button, :has(a)):hover .tile-label > svg { translate: 3px -3px; }
+.tile-value { font: 480 clamp(62px, 7vw, 112px)/.8 var(--serif); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.tile-icon { width: clamp(50px, 5vw, 78px); height: auto; stroke-width: 1.25; }
+/* The whole tile opens its page, not only its name. */
+.tile a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tile a:focus-visible { outline: none; }
+.tile:has(a:focus-visible), .tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-/* On brown, the shared tokens turn to cream and blue, so every control inside follows without its own rules. */
-.on-panel, .course-bar, .sheet:nth-child(3n + 2 of .sheet) > .sheet-main > .sheet-head,
-.workspace-main:not(:has(.sheet)) :is(.breadcrumbs, section > .course-back, .page-intro, .course-page-head, .account-heading, .materials-head, .missions-head, .student-page-head, .agent-page-heading, .policies-heading, .recommendation-page > .desk-intro) {
-  --ink: var(--panel-ink); --muted: var(--panel-muted); --quiet: var(--panel-muted); --accent: var(--blue); --focus: var(--blue); --line: var(--panel-line); --surface: var(--panel-raised); --raised: var(--panel-raised); --soft: var(--panel-raised); --hover: var(--panel-raised); color: var(--ink); }
-.on-panel, .course-bar { background: var(--panel); }
+/* A conversation: the list at the left, the messages in the card, and the message field always in view. */
+.sheet-chat { height: calc(100cqh - var(--head)); min-height: 540px; grid-template-rows: minmax(0, 1fr); }
+.sheet-chat > .sheet-head { position: static; display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; }
+.sheet-chat > .sheet-head > .chat-list { flex: 1; }
+.sheet-chat > .sheet-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+/* What was just saved, at the bottom of the screen, clear of the title and of the chat button. */
+.course-notice.course-flash { position: fixed; z-index: 6; bottom: 28px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 210px); margin: 0; padding: 7px 9px 7px 22px; border-radius: 999px; background: var(--primary); box-shadow: var(--shadow); color: var(--primary-ink); font-weight: 740; animation: assistant-rise .45s var(--ease-out-expo); }
+.course-flash .icon-button { width: 34px; height: 34px; border-radius: 50%; color: inherit; }
+.course-flash .icon-button:hover { background: #ffffff66; }
 
 @media (max-width: 960px) {
-  :root { --edge: clamp(15px, 4vw, 40px); }
-  .sheet-main { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  :root { --edge: clamp(16px, 4vw, 40px); --head: 150px; }
+  .page-head { grid-template: "title" auto "detail" auto "actions" auto / minmax(0, 1fr); padding-block: 20px 22px; }
+  .page-head-detail { min-height: 0; }
+  .page-head-actions { justify-content: flex-start; }
+  .sheet, .page-head ~ .sheet:nth-child(1 of .sheet) { min-height: 0; padding-block: 32px 40px; }
+  .sheet { grid-template-columns: minmax(0, 1fr); }
   .sheet-head { position: static; }
+  .sheet-controls { max-width: none; }
+  .sheet:nth-last-child(1 of .sheet) { padding-bottom: 104px; }
+  .tiles { min-height: 0; gap: 10px; }
+  .sheet-chat { height: auto; grid-template-rows: none; }
+  .course-notice.course-flash { bottom: 20px; left: 16px; translate: none; max-width: calc(100vw - 110px); }
 }
-@media (max-width: 820px) {
-  .sheet { min-height: 0; padding-block: 34px 44px; }
-  .sheet:last-of-type { padding-bottom: 104px; }
-  .sheet-num { width: 48px; height: 48px; border-radius: 15px; font-size: 16px; }
+@media (max-width: 640px) {
+  .topbar-tools { gap: 5px; }
+  .topbar :is(.icon-button, .theme-toggle), .profile-button, .profile-avatar { width: 38px; height: 38px; }
+  .topbar-brand { gap: 8px; }
+  .logo-drawing { height: 37px; }
+  .logo-name { width: 96px; }
+  .page-head h1 { font-size: clamp(33px, 9.4vw, 44px); }
+  .page-head-actions { gap: 8px; }
+  .page-head-actions .button { min-height: 44px; padding-inline: 14px; font-size: 13.5px; }
+  .sheet-head > .sheet-num { width: 40px; height: 40px; font-size: 14px; }
   .sheet-body { padding: 16px; border-radius: 18px; }
+  .tile { min-height: 124px; border-radius: 18px; }
+  .tile-value { font-size: 56px; }
 }
 
 /* ---------- Theme toggle ---------- */
@@ -133,40 +199,24 @@
 /* The new page must already show its final colours, so only the sun and moon keep moving. */
 :root.theme-switching :not(.theme-toggle, .theme-toggle *) { transition: none !important; }
 
-/* ---------- Section list ---------- */
+/* ---------- Section numbers ---------- */
 .section-rail { display: none; }
-@media (min-width: 960px) and (min-height: 560px) {
-  .section-rail { display: block; position: fixed; z-index: 3; top: calc(50% + var(--topbar-height) / 2); left: calc(var(--rail-width) + 18px); translate: 0 -50%; }
+@media (min-width: 961px) and (min-height: 480px) {
+  .section-rail { display: block; position: fixed; z-index: 3; top: calc(50% + 39px); left: clamp(16px, 1.8vw, 32px); translate: 0 -50%; }
 }
-.section-rail { --mark: var(--ink); --faint: var(--quiet); --spine: var(--line); }
-.section-rail[data-tone="panel"] { --mark: var(--panel-ink); --faint: var(--panel-muted); --spine: var(--panel-line); --focus: var(--blue); }
-.section-rail ol { position: relative; display: flex; flex-direction: column; gap: 2px; }
-.section-rail-spine { position: absolute; top: .75rem; bottom: .75rem; left: 0; width: 1px; background: var(--spine); overflow: hidden; }
-.section-rail-progress { position: absolute; inset: 0; background: var(--mark); transform-origin: center top; transform: scaleY(0); }
-.section-rail-link { position: relative; display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 .4rem 0 0;
-  border-radius: 7px; color: var(--faint); font: inherit; transition: color .25s ease; }
-.section-rail-tick { width: .75rem; height: 1px; background: currentColor; transition: width .35s var(--ease-out-expo), height .2s ease; }
-.section-rail-num { padding: 3px 6px; border-radius: 7px; font-variant-numeric: tabular-nums; font-size: .8125rem; font-weight: 650; letter-spacing: .02em; transition: background-color .25s ease, color .25s ease; }
-.section-rail-name { position: absolute; left: calc(100% + .25rem); padding: .35rem .7rem; border-radius: 8px;
-  background: var(--panel); box-shadow: 0 0 0 1px var(--panel-line); color: var(--panel-ink); white-space: nowrap;
-  font-size: .875rem; font-weight: 650; opacity: 0; translate: -.375rem 0; pointer-events: none;
-  transition: opacity .2s ease, translate .35s var(--ease-out-expo); }
-.section-rail-link:hover, .section-rail-link:focus-visible, .section-rail-link[aria-current] { color: var(--mark); }
-.section-rail-link:hover .section-rail-name, .section-rail-link:focus-visible .section-rail-name { opacity: 1; translate: 0 0; }
-.section-rail-link[aria-current] .section-rail-num { background: var(--primary); color: var(--primary-ink); font-weight: 850; }
-.section-rail-link[aria-current] .section-rail-tick { width: 1.25rem; height: 2px; }
+.section-rail ol { position: relative; display: grid; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); box-shadow: var(--shadow); }
+.section-rail ol::before { content: ""; position: absolute; top: 0; left: 5px; width: 40px; height: 40px; translate: 0 var(--mark-y, 5px); border-radius: 50%; background: var(--primary); transition: translate .5s var(--ease-out-expo); }
+.section-rail-link { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--quiet); font: 750 13.5px var(--sans); font-variant-numeric: tabular-nums; transition: color .22s ease; }
+.section-rail-link:hover { color: var(--ink); }
+.section-rail-link[aria-current] { color: var(--primary-ink); font-weight: 850; }
+.section-rail-name { position: absolute; left: calc(100% + 12px); padding: 7px 13px; border-radius: 999px; background: var(--panel); box-shadow: 0 0 0 1px var(--panel-line); color: var(--panel-ink); white-space: nowrap;
+  font-size: 14px; font-weight: 700; opacity: 0; translate: -6px 0; pointer-events: none; transition: opacity .2s ease, translate .35s var(--ease-out-expo); }
+.section-rail-link:is(:hover, :focus-visible) .section-rail-name { opacity: 1; translate: 0 0; }
 
 /* ---------- Chat launcher and panel ---------- */
 .assistant-dock { position: fixed; z-index: 20; right: clamp(16px, 2.2vw, 32px); bottom: clamp(16px, 2.2vw, 32px);
   display: flex; flex-direction: column; align-items: flex-end; gap: 14px; pointer-events: none; }
 .assistant-dock > * { pointer-events: auto; }
-.workspace-main:not(:has(.sheet)) { padding-bottom: 112px; }
-/* The Lecturer Agent fills the screen by itself, down to its message field. */
-.workspace-scroll .workspace-main:has(> .agent-page) { padding-bottom: 20px; }
-.workspace-scroll .workspace-main:has(> .agent-page) .agent-page-heading { margin-bottom: 12px; }
-/* The Lecturer Agent's own Send button sits in that corner, so it stays clear of the chat button. */
-@media (max-width: 1500px) { .agent-compose-actions { padding-right: 84px; } }
-
 /* The ring turns slowly through the brand colours; the glow follows it. */
 @property --ring-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .assistant-launcher { position: relative; isolation: isolate; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
@@ -202,7 +252,7 @@
 .assistant-panel[data-open] { animation: assistant-rise .45s var(--ease-out-expo); transform-origin: bottom right; }
 @keyframes assistant-rise { from { opacity: 0; translate: 0 12px; scale: .97; } }
 
-.assistant-head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 14px 16px; background: var(--briefing); color: var(--panel-ink); }
+.assistant-head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 14px 16px; background: var(--panel); color: var(--panel-ink); }
 .assistant-head > div { flex: 1; min-width: 0; }
 .assistant-head h2 { font: 750 17px var(--sans); letter-spacing: -.2px; }
 .assistant-head p { margin-top: 2px; color: var(--panel-muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -249,7 +299,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .assistant-launcher, .assistant-launcher::before, .typing span { animation: none; }
-  .assistant-panel[data-open], .assistant-teaser { animation: none; }
-  .theme-toggle-icon, .assistant-launcher-icon, .section-rail-name, .section-rail-tick, .sidebar, .sidebar * { transition: none !important; }
+  .assistant-panel[data-open], .assistant-teaser, .course-flash, .bar-back, .bar-options > li { animation: none; }
+  .theme-toggle-icon, .assistant-launcher-icon, .section-rail *, .section-rail ol::before, .bar-options::before { transition: none !important; }
 }
 .assistant-turn { display: flex; flex-direction: column; gap: 10px; }

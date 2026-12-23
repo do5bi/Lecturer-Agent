@@ -3,8 +3,9 @@ import { errorMessage } from '../../app/api'
 import { WorkspaceLink } from '../lecturer/routes'
 import { coursePath, formatDate, writeStudent, type CourseDetail } from './api'
 import { studentAgentApi, type CheckQuestion, type Conversation, type Memory, type Plan, type Preferences, type AgentApi, type Status, type Turn } from '../ai-agent/agentApi'
+import { Plus, Send, Sparkles } from 'lucide-react'
 import { Sheet } from '../../app/shell/Sheet'
-import { Panel } from './StudentPages'
+import '../lecturer/central-agent.css'
 
 const suggestions = ['Explain the main idea using an example.', 'Ask me a question to check my understanding.',
   'Give me a hint for getting started.']
@@ -63,7 +64,7 @@ export function CheckCard({ check, answerCheck }: { check: CheckQuestion; answer
   </section>
 }
 
-function Chat({ api, contextId, title, answerCheck }: { api: AgentApi; contextId: string; title: string; answerCheck: AnswerCheck }) {
+function Chat({ api, contextId, title, answerCheck, picker }: { api: AgentApi; contextId: string; title: string; answerCheck: AnswerCheck; picker: ReactNode }) {
   const [history, setHistory] = useState<Conversation[]>([])
   const [more, setMore] = useState<string | null>(null)
   const [selected, setSelected] = useState<Conversation>()
@@ -112,22 +113,28 @@ function Chat({ api, contextId, title, answerCheck }: { api: AgentApi; contextId
     })
   }
 
+  // The newest message stays in view, as in any chat. Loading earlier messages does not move the page.
+  const transcript = useRef<HTMLDivElement>(null)
+  const newest = turns[0]?.id
+  useEffect(() => { transcript.current?.scrollTo({ top: transcript.current.scrollHeight }) }, [selected?.id, newest])
+
   const conversations = history.filter(item => item.context_id === contextId)
-  return <div className="student-agent-grid">
-    <Panel title="Conversations">
+  return <Sheet className="sheet-chat" id="student-conversations" title="Conversations"
+    actions={<button type="button" className="button secondary-button" disabled={action.busy || loading} onClick={() => void action.run(async () => {
+      const shortTitle = Array.from(title).slice(0, 80).join('')
+      const item = await api.create(shortTitle + ' · ' + new Date().toLocaleDateString(), contextId)
+      setHistory(items => [item, ...items])
+      setSelected(item); setTurns([]); setOlder(null); setMessage(''); setExcerpt(undefined)
+    })}><Plus size={16} aria-hidden="true" /> New conversation</button>}
+    aside={<section className="chat-list" aria-labelledby="student-conversations">
+      {picker}
       {loading && <p role="status">Loading conversations…</p>}
       {loadError && <p role="alert">{loadError} <button className="plain-button" onClick={() => {
         setLoadError(''); setLoading(true); setRevision(value => value + 1)
       }}>Try again</button></p>}
-      <button className="button secondary-button" disabled={action.busy || loading} onClick={() => void action.run(async () => {
-        const shortTitle = Array.from(title).slice(0, 80).join('')
-        const item = await api.create(shortTitle + ' · ' + new Date().toLocaleDateString(), contextId)
-        setHistory(items => [item, ...items])
-        setSelected(item); setTurns([]); setOlder(null); setMessage(''); setExcerpt(undefined)
-      })}>New conversation</button>
-      {!conversations.length && !loading && <p>No conversations for this study activity yet.</p>}
-      <ul className="student-choice-list">{conversations.map(item => <li key={item.id}>
-        <button className="button secondary-button" aria-pressed={item.id === selected?.id} disabled={action.busy}
+      {!conversations.length && !loading && <p className="agent-empty">No conversations for this study activity yet.</p>}
+      <ul>{conversations.map(item => <li key={item.id}>
+        <button type="button" aria-pressed={item.id === selected?.id} disabled={action.busy}
           onClick={() => void action.run(() => open(item))}>{item.title}</button>
       </li>)}</ul>
       {more && <button className="plain-button" disabled={action.busy} onClick={() => void action.run(async () => {
@@ -135,26 +142,32 @@ function Chat({ api, contextId, title, answerCheck }: { api: AgentApi; contextId
         setHistory(items => [...items, ...page.items.filter(item => !items.some(old => old.id === item.id))])
         setMore(page.next_after)
       })}>Load more conversations</button>}
-    </Panel>
-    <Panel title={selected?.title ?? 'Study conversation'}>
-      <ActionState {...action} />
-      {!selected ? <p>Choose a conversation or start a new one.</p> : <>
-        <button className="plain-button" disabled={action.busy} onClick={() => {
+    </section>}>
+    {!selected ? <div className="agent-context"><ActionState {...action} /><div className="agent-welcome">
+      <Sparkles size={30} strokeWidth={1.5} aria-hidden="true" />
+      <h3>Study {title}</h3>
+      <p>Choose a conversation or start a new one. Your Personal Agent explains, gives hints, and asks you questions.</p>
+    </div></div> : <section className="agent-thread" aria-label="Selected conversation">
+      <header className="agent-thread-head">
+        <h3 dir="auto">{selected.title}</h3>
+        <div className="agent-thread-actions"><button type="button" className="plain-button" disabled={action.busy} onClick={() => {
           if (!window.confirm('Delete this conversation and its messages?')) return
           void action.run(async () => {
             await api.remove(selected.id)
             setHistory(items => items.filter(item => item.id !== selected.id))
             setSelected(undefined); setTurns([]); setExcerpt(undefined); setMessage('')
           })
-        }}>Delete conversation</button>
+        }}>Delete conversation</button></div>
+      </header>
+      <div className="agent-transcript" ref={transcript} tabIndex={0} aria-label="Conversation messages">
         {older !== null && <button className="plain-button" disabled={action.busy} onClick={() => void action.run(async () => {
           const page = await api.turns(selected.id, older)
           setTurns(items => [...items, ...page.items]); setOlder(page.next_before)
         })}>Load earlier messages</button>}
-        <ol className="student-turns">{[...turns].reverse().map(turn => <li key={turn.id}>
-          <div className="student-question-copy"><strong>You:</strong> {turn.question}</div>
-          <div className="student-agent-reply">
-          <strong className="student-agent-speaker">Agent:</strong>
+        <ol className="agent-turns">{[...turns].reverse().map(turn => <li className="agent-turn" key={turn.id}>
+          <div className="agent-question-wrap"><div className="agent-message-meta"><span>You</span></div><p className="agent-question" dir="auto">{turn.question}</p></div>
+          <div className="agent-reply student-agent-reply">
+          <div className="agent-reply-head"><h4>Agent</h4></div>
           <div className="agent-response">{turn.reply
             ? <Suspense fallback={<p>{turn.reply.answer}</p>}><AgentMarkdown message={turn.reply.answer} /></Suspense>
             : <p>This previous reply is unavailable.</p>}</div>
@@ -177,19 +190,20 @@ function Chat({ api, contextId, title, answerCheck }: { api: AgentApi; contextId
           {turn.check && <CheckCard key={turn.check.question_id} check={turn.check} answerCheck={answerCheck} />}
           </div>
         </li>)}</ol>
-        {!turns.length && <div className="student-actions">{suggestions.map(item => <button key={item} className="button secondary-button"
-          disabled={action.busy} onClick={() => setMessage(item)}>{item}</button>)}</div>}
-        <form className="course-form" onSubmit={send}>
-          <label className="course-field"><span>Ask a course question</span><textarea rows={3} value={message}
-            required maxLength={4000} disabled={action.busy} onChange={event => setMessage(event.target.value)} /></label>
-          <button className="button primary-button" disabled={action.busy || !message.trim()}>Send message</button>
-        </form>
-      </>}
-    </Panel>
-  </div>
+        {!turns.length && <div className="agent-welcome"><h3>Start with a question</h3>
+          <ul>{suggestions.map(item => <li key={item}><button type="button" disabled={action.busy} onClick={() => setMessage(item)}>{item}</button></li>)}</ul></div>}
+      </div>
+      <form className="agent-compose" onSubmit={send}>
+        <label className="course-field"><span>Ask a course question</span><textarea rows={2} value={message}
+          required maxLength={4000} disabled={action.busy} onChange={event => setMessage(event.target.value)} /></label>
+        <div className="agent-compose-actions"><ActionState {...action} />
+          <button className="button primary-button" disabled={action.busy || !message.trim()}><Send size={16} aria-hidden="true" /> Send message</button></div>
+      </form>
+    </section>}
+  </Sheet>
 }
 
-function PlanView({ api, contextId, course, top }: { api: AgentApi; contextId: string; course: CourseDetail; top: ReactNode }) {
+function PlanView({ api, contextId, course, picker }: { api: AgentApi; contextId: string; course: CourseDetail; picker: ReactNode }) {
   const [plans, setPlans] = useState<Plan[]>()
   const [loadError, setLoadError] = useState('')
   const action = useAction()
@@ -201,7 +215,12 @@ function PlanView({ api, contextId, course, top }: { api: AgentApi; contextId: s
     return () => controller.abort()
   }, [api, contextId])
 
-  return <Sheet title="Learning plan" note="Suggested practice from your learning agent." top={top}>
+  return <Sheet title="Learning plan" note="Suggested practice from your learning agent." actions={<>
+    <button className="button primary-button" disabled={action.busy} onClick={() => void action.run(async () => {
+      setPlans([await api.plan(contextId)]); setLoadError('')
+    })}>{plans?.length ? 'Refresh plan' : 'Generate plan'}</button>
+    <WorkspaceLink className="button secondary-button" href={coursePath(course.id) + '/practice'}>Open practice</WorkspaceLink>
+  </>} aside={<div className="sheet-controls">{picker}</div>}>
     <ActionState {...action} />
     {!plans && !loadError && <p role="status">Loading your plan…</p>}
     {loadError && <p role="alert" className="course-error">{loadError}</p>}
@@ -210,12 +229,6 @@ function PlanView({ api, contextId, course, top }: { api: AgentApi; contextId: s
       <strong>{item.objective}</strong><p>{item.difficulty.replaceAll('_', ' ')} · {item.provenance === 'demo' ? 'Demo recommendation' : 'Suggested'}</p>
       <p>{item.activity}</p>{item.material_titles.length ? <p>Resources: {item.material_titles.join(', ')}</p> : null}
     </li>)}</ol>}
-    <div className="student-actions">
-      <button className="button primary-button" disabled={action.busy} onClick={() => void action.run(async () => {
-        setPlans([await api.plan(contextId)]); setLoadError('')
-      })}>{plans?.length ? 'Refresh plan' : 'Generate plan'}</button>
-      <WorkspaceLink className="button secondary-button" href={coursePath(course.id) + '/practice'}>Open practice</WorkspaceLink>
-    </div>
   </Sheet>
 }
 
@@ -303,30 +316,29 @@ export function StudentAgent({ course, csrf, view }: { course: CourseDetail; csr
   }, [api, revision])
   const selected = course.topics.find(topic => topic.id === contextId)
 
-  if (!state || state !== 'active') return <Panel title={view === 'agent' ? 'Personal agent' : view === 'plan' ? 'Learning plan' : 'Memory and privacy'}>
+  const heading = view === 'agent' ? 'Conversations' : view === 'plan' ? 'Learning plan' : 'Learning memory and privacy'
+  if (!state || state !== 'active') return <Sheet title={heading}>
     <ActionState {...action} />
     {!state && !loadError && <p role="status">Checking agent availability…</p>}
     {loadError && <p role="alert" className="course-error">{loadError} <button className="plain-button" onClick={() => {
       setLoadError(''); setRevision(value => value + 1)
     }}>Try again</button></p>}
     {state === 'inactive' && <p>Agent access for this course is inactive.</p>}
-    {state === 'unprovisioned' && <button className="button primary-button" disabled={action.busy}
-      onClick={() => void action.run(async () => setState((await api.provision()).state))}>Activate personal agent</button>}
-  </Panel>
+    {state === 'unprovisioned' && <div className="list-empty"><Sparkles size={30} strokeWidth={1.5} aria-hidden="true" />
+      <h3>Meet your Personal Agent</h3><p>It explains topics, gives hints, and asks you questions about this course.</p>
+      <button className="button primary-button" disabled={action.busy}
+        onClick={() => void action.run(async () => setState((await api.provision()).state))}>Activate personal agent</button></div>}
+  </Sheet>
 
   if (view === 'privacy') return <PrivacyView api={api} />
   if (course.revision_assistance === 'disabled' || (view === 'plan' && course.revision_assistance !== 'full_assistance')) {
-    return <Panel title={view === 'plan' ? 'Learning plan' : 'Personal agent'}>
-      <p>The course’s lecture-revision policy does not allow this activity.</p>
-    </Panel>
+    return <Sheet title={heading}><p>The course’s lecture-revision policy does not allow this activity.</p></Sheet>
   }
-  const picker = selected ? <label className="course-field student-context"><span>Lecture revision topic</span>
+  if (!selected) return <Sheet title={heading}><p>No lecture revision activity is available for AI assistance.</p></Sheet>
+  const picker = <label className="course-field student-context"><span>Lecture revision topic</span>
     <select value={contextId} onChange={event => setContextId(event.target.value)}>
       {course.topics.map(topic => <option key={topic.id} value={topic.id}>Week {topic.week} · {topic.title}</option>)}
-    </select></label> : <p>No lecture revision activity is available for AI assistance.</p>
-  if (selected && view === 'plan') return <PlanView key={contextId} api={api} contextId={contextId} course={course} top={picker} />
-  return <div className="student-stack">
-    {picker}
-    {selected && (<Chat key={contextId} api={api} contextId={contextId} title={selected.title} answerCheck={answerCheck} />)}
-  </div>
+    </select></label>
+  return view === 'plan' ? <PlanView key={contextId} api={api} contextId={contextId} course={course} picker={picker} />
+    : <Chat key={contextId} api={api} contextId={contextId} title={selected.title} answerCheck={answerCheck} picker={picker} />
 }

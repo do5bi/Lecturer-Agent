@@ -1,24 +1,24 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import './shell.css'
 
 type Section = { label: string; sheet: HTMLElement }
 
 function findSections(scroller: HTMLElement): Section[] {
   return Array.from(scroller.querySelectorAll<HTMLElement>('.sheet'))
-    .map(sheet => ({ sheet, label: sheet.dataset.label ?? sheet.querySelector('h2')?.textContent?.trim().replace(/\s+/g, ' ') ?? '' }))
+    .map(sheet => ({ sheet, label: sheet.querySelector('h2')?.textContent?.trim().replace(/\s+/g, ' ') ?? '' }))
     .filter(section => section.label)
 }
 
 const same = (a: Section[], b: Section[]) => a.length === b.length && a.every((item, index) => item.sheet === b[index].sheet && item.label === b[index].label)
 
 /**
- * The numbered list of a page's sheets, fixed beside the content. The page scrolls freely: the marked number only
- * follows the reader. It reads the sheets from the page itself. A page with a single function has no list.
+ * The numbers of a page's sheets, fixed beside the content. The page scrolls freely: the marked number only follows
+ * the reader, and a press on a number goes to its sheet. A page with a single function has no numbers.
  */
 export function SectionRail({ scroller, path }: { scroller: RefObject<HTMLElement | null>; path: string }) {
   const [sections, setSections] = useState<Section[]>([])
   const [active, setActive] = useState(0)
-  const progress = useRef<HTMLSpanElement>(null)
+  const list = useRef<HTMLOListElement>(null)
 
   useEffect(() => {
     const area = scroller.current
@@ -44,13 +44,12 @@ export function SectionRail({ scroller, path }: { scroller: RefObject<HTMLElemen
     const track = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        const range = area.scrollHeight - area.clientHeight
-        const ratio = range > 0 ? Math.min(1, Math.max(0, area.scrollTop / range)) : 1
-        if (progress.current) progress.current.style.transform = `scaleY(${ratio})`
+        // The sheet at the middle of the screen is the one being read. At the very end of the page it is the last one.
         const { top, bottom } = area.getBoundingClientRect()
         const middle = (top + bottom) / 2
         let current = 0
         sections.forEach((section, index) => { if (section.sheet.getBoundingClientRect().top <= middle) current = index })
+        if (area.scrollTop > 0 && area.scrollTop + area.clientHeight >= area.scrollHeight - 2) current = sections.length - 1
         setActive(current)
       })
     }
@@ -62,22 +61,26 @@ export function SectionRail({ scroller, path }: { scroller: RefObject<HTMLElemen
     return () => { cancelAnimationFrame(frame); area.removeEventListener('scroll', track); resized.disconnect() }
   }, [scroller, sections])
 
+  // The same blue marker as in the upper bar. It glides from number to number.
+  useLayoutEffect(() => {
+    const current = list.current?.querySelector<HTMLElement>('[aria-current]')
+    if (current) list.current?.style.setProperty('--mark-y', current.offsetTop + 'px')
+  }, [active, sections])
+
   if (sections.length < 2) return null
 
   function go(index: number) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    sections[index].sheet.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    // The first sheet stands under the title band, so its number goes back to the top of the page.
+    if (index === 0) scroller.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+    else sections[index].sheet.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
   }
 
-  // One sheet in three is brown in shell.css, so the list changes its colours with the sheet behind it.
-  const tone = active % 3 === 1 ? 'panel' : undefined
-  return <nav className="section-rail" aria-label="Sections on this page" data-tone={tone}>
-    <span className="section-rail-spine" aria-hidden="true"><span className="section-rail-progress" ref={progress} /></span>
-    <ol>{sections.map((section, index) => <li key={index}>
+  return <nav className="section-rail" aria-label="Sections on this page">
+    <ol ref={list}>{sections.map((section, index) => <li key={index}>
       <button type="button" className="section-rail-link" aria-current={index === active ? 'location' : undefined}
         aria-label={`Section ${index + 1}: ${section.label}`} onClick={() => go(index)}>
-        <span className="section-rail-tick" aria-hidden="true" />
-        <span className="section-rail-num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
         <span className="section-rail-name" aria-hidden="true">{section.label}</span>
       </button>
     </li>)}</ol>

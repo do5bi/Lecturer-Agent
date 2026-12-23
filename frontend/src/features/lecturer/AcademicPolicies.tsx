@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ChevronRight, RotateCcw, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ChevronRight, RotateCcw, ShieldCheck } from 'lucide-react'
 import { ConfirmCourseAction, Field } from './CourseForms'
 import { useResource } from './courseApi'
 import type { MissionCourseProps } from './MissionEditor'
@@ -7,6 +7,7 @@ import { activityLabels, assistance, policiesFor, policyEndpoint, restorePolicie
   type Assistance, type CoursePolicies, type Policy, type PolicyEdit } from './policyApi'
 import { selectRoute, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
+import { PageHead } from '../../app/shell/PageHead'
 import { Sheet } from '../../app/shell/Sheet'
 import './academic-policies.css'
 
@@ -78,7 +79,7 @@ function PolicyEditor({ policy, csrf, onSaved }: { policy: Policy; csrf: string;
   </>
 }
 
-export function AcademicPolicies({ courses, loading, error, retry, csrf, selectedCourseId }: MissionCourseProps & { csrf: string; selectedCourseId?: string }) {
+export function AcademicPolicies({ courses, loading, error, retry, csrf, selectedCourseId, switcher }: MissionCourseProps & { csrf: string; selectedCourseId?: string; switcher: ReactNode }) {
   const params = useWorkspaceQuery()
   const courseId = params.get('course_id') ?? selectedCourseId ?? courses[0]?.id ?? ''
   const activity = params.get('activity')
@@ -96,67 +97,44 @@ export function AcademicPolicies({ courses, loading, error, retry, csrf, selecte
   useEffect(() => { if (activeNotice) noticeRef.current?.focus() }, [activeNotice])
   useEffect(() => { if (policy?.activity) headingRef.current?.focus() }, [policy?.activity])
 
-  const head = <>
-    {policy && <WorkspaceLink className="course-back" href={policiesFor(courseId)}>
-      <ArrowLeft size={16} aria-hidden="true" /> Academic policies
-    </WorkspaceLink>}
-    <header className="policies-heading">
-      <div><h1 id="workspace-title" tabIndex={-1} ref={headingRef}>{policy ? activityLabels[policy.activity] : 'Academic policies'}</h1>
-        <p>{policy ? courses.find(course => course.id === courseId)?.name : 'Set AI assistance levels for each course. The student Personal Agent applies the Lecture Revision level: Full Assistance uses the local model, Guided Hints and Conceptual Guidance give a fixed prompt without the model, and Disabled turns the agent off. Levels for other activities are saved but not yet applied by any agent.'}</p></div>
-      {!policy && data && !archived && <button type="button" className="button secondary-button" onClick={() => setRestoring(true)}>
-        <RotateCcw size={16} aria-hidden="true" /> Restore defaults
-      </button>}
-    </header>
-    {!policy && !!courses.length && <div className="policies-course">
-      <Field label="Course"><select name="course" disabled={loading} value={courseId} onChange={event => {
-        setNotice(null)
-        setRestoring(false)
-        selectRoute(policiesFor(event.target.value))
-      }}>
-        {!courses.some(course => course.id === courseId) && <option value={courseId}>Select a course</option>}
-        {courses.map(course => <option key={course.id} value={course.id}>
-          {course.code} · {course.name}{course.status === 'archived' ? ' (archived)' : ''}
-        </option>)}
-      </select></Field>
-    </div>}
-    {activeNotice && <p className="course-notice" role="status" ref={noticeRef} tabIndex={-1}>{activeNotice}</p>}
-  </>
-  const listed = !error && !loading && !!data && !policy
+  const course = courses.find(item => item.id === courseId)
+  const closed = 'This course is archived. Restore it to edit policies. Its effective assistance level is Disabled.'
 
-  return <section className="policies-page">
-    {!listed && head}
-    {error ? <p className="course-error" role="alert">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
-      : loading || (courseId && resource.state === 'loading' && !data) ? <p role="status">Loading policies…</p>
-      : resource.state === 'error' && !data ? <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>
-      : !data ? <p className="course-notice">Create a course to configure academic policies.</p>
-      : <>
-        {policy && (archived || policy.protected_assessment) && <p className="policy-integrity">
-          <ShieldCheck size={19} aria-hidden="true" />
-          <span>{archived ? 'This course is archived. Restore it to edit policies. Its effective assistance level is Disabled.' : protection}</span>
-        </p>}
-        {policy ? <>
-          <div className="policy-current"><PolicyLevel policy={policy} /><PolicyDate updated={policy.updated_at} /></div>
-          {archived ? <dl className="policy-readout">
-            <dt>Policy explanation</dt><dd>{policy.explanation || 'None'}</dd>
-            <dt>Instructions for future agents</dt><dd>{policy.instructions || 'None'}</dd>
-          </dl> : <PolicyEditor key={policy.activity + ':' + courseId + ':' + policy.revision} policy={policy} csrf={csrf} onSaved={() => {
-            setRevision(value => value + 1)
-            setNotice({ courseId, text: 'Policy saved.' })
-            selectRoute(policiesFor(courseId))
-          }} />}
-        </> : [false, true].map(protectedAssessment => <Sheet key={String(protectedAssessment)} id={protectedAssessment ? 'policy-protected' : 'policy-learning'}
-            top={!protectedAssessment && head} title={protectedAssessment ? 'Protected assessments' : 'Learning and practice'}
-            note={archived ? 'This course is archived. Restore it to edit policies. Its effective assistance level is Disabled.'
-              : protectedAssessment ? protection : 'Open an activity to change how much help the agent gives.'}>
-            <ul className="policy-list">{data.policies.filter(item => item.protected_assessment === protectedAssessment).map(item => <li className="policy-row" key={item.activity}>
-              <WorkspaceLink className="policy-activity" href={policiesFor(courseId, item.activity)}>
-                {activityLabels[item.activity]} <ChevronRight size={16} aria-hidden="true" />
-              </WorkspaceLink>
-              <PolicyLevel policy={item} />
-              <PolicyDate updated={item.updated_at} />
-            </li>)}</ul>
-          </Sheet>)}
-      </>}
+  return <>
+    <PageHead title={policy ? activityLabels[policy.activity] : 'Academic policies'} titleRef={headingRef}
+      detail={policy ? course && course.code + ' · ' + course.name : switcher}
+      actions={!policy && data && !archived && <button type="button" className="button secondary-button" onClick={() => setRestoring(true)}>
+        <RotateCcw size={16} aria-hidden="true" /> Restore defaults
+      </button>} />
+    {error || loading || !data ? <Sheet title="Learning and practice">
+      {error ? <p className="course-error" role="alert">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
+        : loading || (courseId && resource.state === 'loading') ? <p role="status">Loading policies…</p>
+        : resource.state === 'error' ? <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>
+        : <p>Create a course to configure academic policies.</p>}
+    </Sheet> : policy ? <Sheet title="Assistance level" note={archived ? closed : policy.protected_assessment ? protection : 'How much help an agent may give during this activity.'}
+      aside={<div className="policy-current">{(archived || policy.protected_assessment) && <ShieldCheck size={19} aria-hidden="true" />}<PolicyLevel policy={policy} /><PolicyDate updated={policy.updated_at} /></div>}>
+      {archived ? <dl className="policy-readout">
+        <dt>Policy explanation</dt><dd>{policy.explanation || 'None'}</dd>
+        <dt>Instructions for future agents</dt><dd>{policy.instructions || 'None'}</dd>
+      </dl> : <PolicyEditor key={policy.activity + ':' + courseId + ':' + policy.revision} policy={policy} csrf={csrf} onSaved={() => {
+        setRevision(value => value + 1)
+        setNotice({ courseId, text: 'Policy saved.' })
+        selectRoute(policiesFor(courseId))
+      }} />}
+    </Sheet> : [false, true].map(protectedAssessment => <Sheet key={String(protectedAssessment)} id={protectedAssessment ? 'policy-protected' : 'policy-learning'}
+      title={protectedAssessment ? 'Protected assessments' : 'Learning and practice'}
+      note={archived ? closed : protectedAssessment ? protection : 'Open an activity to change how much help the agent gives.'}
+      aside={!protectedAssessment && <details className="policy-details"><summary>How the levels work</summary>
+        <p>The student Personal Agent applies the Lecture Revision level: Full Assistance uses the local model, Guided Hints and Conceptual Guidance give a fixed prompt without the model, and Disabled turns the agent off. Levels for other activities are saved but not yet applied by any agent.</p></details>}>
+      {!protectedAssessment && activeNotice && <p className="course-notice" role="status" ref={noticeRef} tabIndex={-1}>{activeNotice}</p>}
+      <ul className="policy-list">{data.policies.filter(item => item.protected_assessment === protectedAssessment).map(item => <li className="policy-row" key={item.activity}>
+        <WorkspaceLink className="policy-activity" href={policiesFor(courseId, item.activity)}>
+          {activityLabels[item.activity]} <ChevronRight size={16} aria-hidden="true" />
+        </WorkspaceLink>
+        <PolicyLevel policy={item} />
+        <PolicyDate updated={item.updated_at} />
+      </li>)}</ul>
+    </Sheet>)}
     {restoring && <ConfirmCourseAction title="Restore recommended defaults?" label="Restore defaults"
       description="This clears all custom assistance levels, explanations, and instructions for this course."
       close={() => setRestoring(false)} operation={async () => {
@@ -165,5 +143,5 @@ export function AcademicPolicies({ courses, loading, error, retry, csrf, selecte
         setNotice({ courseId, text: 'Recommended defaults restored.' })
         setRestoring(false)
       }} />}
-  </section>
+  </>
 }

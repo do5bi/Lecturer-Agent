@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, apiJson, errorMessage } from '../../app/api'
-import { WorkspaceLink } from '../lecturer/routes'
 import { coursePath, formatDate, writeStudent, type Attempt, type Course, type Mission, type Quiz } from './api'
 import { Sheet } from '../../app/shell/Sheet'
-import { Courses, MissionList, PageTitle, Panel, ResourcePage } from './StudentPages'
+import { Courses, MissionList, PageTitle, ResourcePage } from './StudentPages'
 
 function AttemptResult({ attempt }: { attempt: Attempt }) {
   return <div className="student-stack">
@@ -70,8 +69,8 @@ export function StudentPractice({ courseId, csrf }: { courseId: string; csrf: st
   const [revision, setRevision] = useState(0)
   const base = coursePath(courseId) + '/practice'
   return <>
-    <ResourcePage<Quiz[]> path={base}>{items => items.length ? items.map(quiz => <QuizForm key={quiz.id} quiz={quiz}
-      courseId={courseId} csrf={csrf} onComplete={() => setRevision(value => value + 1)} />) : <Sheet title="Available quizzes"><p>No practice quizzes are available for this course.</p></Sheet>}</ResourcePage>
+    <ResourcePage<Quiz[]> path={base} frame="Practice quizzes">{items => items.length ? items.map(quiz => <QuizForm key={quiz.id} quiz={quiz}
+      courseId={courseId} csrf={csrf} onComplete={() => setRevision(value => value + 1)} />) : <Sheet title="Practice quizzes"><p>No practice quizzes are available for this course.</p></Sheet>}</ResourcePage>
     <Sheet title="Attempt history" note="Your earlier answers, with the explanation of each question.">
       <ResourcePage<Attempt[]> key={revision} path={base + '/attempts'}>{items => <AttemptHistory items={items} />}</ResourcePage>
     </Sheet>
@@ -135,10 +134,9 @@ export function StudentProgress({ courseId }: { courseId: string }) {
 }
 
 export function ProgressIndex() {
-  return <><PageTitle title="Learning progress" detail="Choose a course to see activity, practice results, and any available estimates." />
-    <Panel title="Your courses"><ResourcePage<Course[]> path="/student/courses">{items => items.length
-      ? <ul className="student-rows">{items.map(item => <li key={item.id}><strong>{item.code} · {item.name}</strong>
-        <WorkspaceLink className="button primary-button" href={coursePath(item.id) + '/progress'}>View progress</WorkspaceLink></li>)}</ul>
-      : <Courses courses={items} />}</ResourcePage></Panel>
+  return <><PageTitle title="Learning progress" detail="Your activity, practice results, and any available estimates." />
+    <Sheet title="Choose a course" note="Each course keeps its own progress.">
+      <ResourcePage<Course[]> path="/student/courses">{items => <Courses courses={items} action="View progress" part="/progress" />}</ResourcePage>
+    </Sheet>
   </>
 }
