@@ -20,6 +20,9 @@
 .account-password-input input { padding-inline-end: 54px; min-height: 44px; }
 .account-password-input > button { position: absolute; inset-block: 0; inset-inline-end: 0; width: 44px; height: 100%; }
 .account-password-input > button:focus-visible { outline-offset: -4px; }
+/* On the sign-in card this field stands next to a .course-field, so the two share one look. */
+.sign-in .account-password > label { color: var(--ink); }
+.sign-in .account-password-input > input { background: var(--raised); }
 .account-preference { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .account-saved { display: inline-flex; align-items: center; gap: 5px; color: var(--good-ink); font-size: .8125rem; font-weight: 700; }
 .account-saved:empty { position: absolute; }
