@@ -23,7 +23,7 @@
 .student-course-nav { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 0 14px; }
 .student-course-nav a { display: grid; place-items: center; min-height: 41px; padding: 6px 10px; border-radius: 7px; color: var(--muted); font-size: 13px; font-weight: 770; }
 .student-course-nav a:hover { background: var(--hover); }
-.student-course-nav a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.student-course-nav a[aria-current="page"] { background: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary-line); }
 .student-topics details { border-bottom: 1px solid var(--line); padding: 8px 0; }
 .student-topics summary { cursor: pointer; font-weight: 780; padding: 5px 0; }
 .student-topics summary svg { display: inline; margin-right: 3px; vertical-align: middle; }
