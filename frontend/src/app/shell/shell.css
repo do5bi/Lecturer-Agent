@@ -1,6 +1,8 @@
 /* The frame of every page in both workspaces: the upper bar, the title band, the sections, their numbers, the chat button
    and the theme button. Pages only fill it, so nothing moves when the reader goes from one place to another. */
-:root { --edge: 100px; --page-edge: max(var(--edge), calc((100% - var(--page-width)) / 2)); --head: 178px; --gap: clamp(28px, 4.6vh, 48px); }
+/* The bar (80 px) and the title band (180 px) end on a whole pixel at the usual screen scalings, so their edges are sharp. */
+:root { --edge: 100px; --page-edge: max(var(--edge), calc((100% - var(--page-width)) / 2)); --head: 180px; --gap: clamp(28px, 4.6vh, 48px);
+  --band: linear-gradient(var(--panel) calc(100% - 8px), var(--blue) 0); }
 
 /* On brown, the shared tokens turn to cream and blue, so every control inside follows without its own rules. */
 .topbar, .page-head, .sheet:nth-child(3n + 2 of .sheet) > .sheet-head {
@@ -8,7 +10,7 @@
   --surface: var(--panel-raised); --raised: var(--panel-raised); --soft: var(--panel-raised); --hover: var(--panel-raised); color: var(--ink); }
 
 /* ---------- Upper bar ---------- */
-.topbar { position: relative; z-index: 5; display: flex; align-items: center; gap: 0 24px; min-height: 78px; padding-inline: clamp(16px, 1.8vw, 32px); background: var(--panel); }
+.topbar { position: relative; z-index: 5; display: flex; align-items: center; gap: 0 24px; min-height: 80px; padding-inline: clamp(16px, 1.8vw, 32px); background: var(--panel); }
 .topbar::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--panel-line); }
 .topbar-brand { display: flex; flex: none; align-items: center; gap: 13px; border-radius: 12px; }
 .logo-drawing { width: auto; height: 52px; }
@@ -59,7 +61,7 @@
 .course-button > svg { color: var(--blue); }
 
 /* ---------- Title band ---------- */
-.page-head { position: relative; z-index: 2; display: grid; grid-template: "title title" auto "detail actions" auto / minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 10px 28px; min-height: var(--head); padding: 18px var(--page-edge) 20px; border-bottom: 8px solid var(--blue); background: var(--panel); }
+.page-head { position: relative; z-index: 2; display: grid; grid-template: "title title" auto "detail actions" auto / minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 10px 28px; min-height: var(--head); padding: 18px var(--page-edge) 28px; background: var(--band); }
 .page-head h1 { grid-area: title; font: 500 clamp(38px, 3.7vw, 60px)/1.06 var(--serif); letter-spacing: -.033em; text-wrap: balance; overflow-wrap: anywhere; }
 /* The title takes the focus after a move, so a screen reader starts there. It is not a control, so it has no ring. */
 .page-head h1:focus-visible { outline: none; }
@@ -71,7 +73,15 @@
 /* ---------- Sections ---------- */
 /* Each function of a page is one section that fills the screen. The page scrolls freely, and a strip of the next section
    shows at the bottom. The sections take turns in cream, brown and a deeper cream. */
-.workspace-scroll { container: page / size; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* The place of the scrollbar is kept free on every page, so nothing moves sideways between a long page and a short one. */
+.workspace-scroll { container: page / size; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* The title band also fills that place, up to the edge of the screen, and leaves with the page when it scrolls. */
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 961px) {
+    .workspace-scroll:has(.page-head) { background: var(--band) right 0 top 0 / 30px var(--head) no-repeat; animation: band-leaves linear both; animation-timeline: scroll(self); animation-range: 0 var(--head); }
+  }
+}
+@keyframes band-leaves { to { background-position: right 0 top calc(-1 * var(--head)); } }
 .workspace-main { counter-reset: sheet; }
 .sheet { --peek: 46px; position: relative; display: grid; grid-template-columns: minmax(240px, .42fr) minmax(0, 1fr); gap: 24px clamp(30px, 4.6vw, 72px); min-height: calc(100cqh - var(--peek)); padding: var(--gap) var(--page-edge); counter-increment: sheet; }
 .page-head ~ .sheet:nth-child(1 of .sheet) { min-height: calc(100cqh - var(--head) - var(--peek)); }
@@ -146,7 +156,7 @@
 
 @media (max-width: 960px) {
   :root { --edge: clamp(16px, 4vw, 40px); --head: 150px; }
-  .page-head { grid-template: "title" auto "detail" auto "actions" auto / minmax(0, 1fr); padding-block: 20px 22px; }
+  .page-head { grid-template: "title" auto "detail" auto "actions" auto / minmax(0, 1fr); padding-block: 20px 30px; }
   .page-head-detail { min-height: 0; }
   .page-head-actions { justify-content: flex-start; }
   .sheet, .page-head ~ .sheet:nth-child(1 of .sheet) { min-height: 0; padding-block: 32px 40px; }
@@ -202,7 +212,7 @@
 /* ---------- Section numbers ---------- */
 .section-rail { display: none; }
 @media (min-width: 961px) and (min-height: 480px) {
-  .section-rail { display: block; position: fixed; z-index: 3; top: calc(50% + 39px); left: clamp(16px, 1.8vw, 32px); translate: 0 -50%; }
+  .section-rail { display: block; position: fixed; z-index: 3; top: calc(50% + 40px); left: clamp(16px, 1.8vw, 32px); translate: 0 -50%; }
 }
 .section-rail ol { position: relative; display: grid; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); box-shadow: var(--shadow); }
 .section-rail ol::before { content: ""; position: absolute; top: 0; left: 5px; width: 40px; height: 40px; translate: 0 var(--mark-y, 5px); border-radius: 50%; background: var(--primary); transition: translate .5s var(--ease-out-expo); }
