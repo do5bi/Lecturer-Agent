@@ -17,30 +17,41 @@ export function useResolvedTheme() {
   return useSyncExternalStore(subscribe, readTheme, () => 'light' as Theme)
 }
 
+let latest: ViewTransition | undefined
+
 /**
- * Switches the theme with a circle that grows from the button, where the browser supports view transitions.
- * `apply` must change the document synchronously; `persist` may save the choice afterwards.
+ * Spreads the next theme over the page from the pressed control, where the browser supports view transitions.
+ * `persist` saves the choice. It runs only after the browser has captured the old page: saving re-renders the
+ * workspace with the new theme, and an earlier call would change the whole page before the spread starts.
  */
-export function switchTheme(next: Theme, origin: HTMLElement, persist?: (theme: Theme) => void) {
+export function switchTheme(next: Theme, origin: HTMLElement, persist: () => void) {
   const root = document.documentElement
   const apply = () => { root.dataset.theme = next }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!document.startViewTransition || reduced) {
+  if (!document.startViewTransition || reduced || next === readTheme()) {
     apply()
-    persist?.(next)
+    persist()
     return
   }
   const box = origin.getBoundingClientRect()
   const x = box.left + box.width / 2
   const y = box.top + box.height / 2
-  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
-  root.style.setProperty('--reveal-x', x + 'px')
-  root.style.setProperty('--reveal-y', y + 'px')
-  root.style.setProperty('--reveal-r', radius + 'px')
+  const farthestCorner = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+  root.style.setProperty('--spread-x', x + 'px')
+  root.style.setProperty('--spread-y', y + 'px')
+  root.style.setProperty('--spread-r', farthestCorner + 'px')
   root.classList.add('theme-switching')
   const transition = document.startViewTransition(apply)
-  void transition.finished.finally(() => root.classList.remove('theme-switching'))
-  persist?.(next)
+  latest = transition
+  void transition.updateCallbackDone.then(persist, persist)
+  // A second press skips the first transition, which must not end the effect of the second.
+  void transition.finished.finally(() => { if (latest === transition) root.classList.remove('theme-switching') })
+}
+
+/** The same effect for the Light, Dark and System options. "system" follows the device. */
+export function switchAppearance<T extends Theme | 'system'>(value: T, origin: HTMLElement, persist: (value: T) => void) {
+  const device: Theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  switchTheme(value === 'system' ? device : value, origin, () => persist(value))
 }
 
 export function ThemeToggle({ onChange, disabled }: { onChange?: (theme: Theme) => void; disabled?: boolean }) {
@@ -48,7 +59,7 @@ export function ThemeToggle({ onChange, disabled }: { onChange?: (theme: Theme) 
   const next: Theme = theme === 'dark' ? 'light' : 'dark'
   const label = next === 'light' ? 'Switch to light theme' : 'Switch to dark theme'
   function toggle(event: MouseEvent<HTMLButtonElement>) {
-    switchTheme(next, event.currentTarget, onChange)
+    switchTheme(next, event.currentTarget, () => onChange?.(next))
   }
   return <button type="button" className="theme-toggle" aria-label={label} title={label} disabled={disabled} onClick={toggle}>
     <span className="theme-toggle-icon" data-hidden={theme === 'dark' ? undefined : ''}><Sun size={19} aria-hidden="true" /></span>

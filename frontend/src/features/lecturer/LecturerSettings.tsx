@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Check, Eye, EyeOff, Monitor, Moon, Sun } from 'lucide-react'
 import { errorMessage } from '../../app/api'
 import type { BrowserSession } from '../../app/session'
+import { switchAppearance } from '../../app/shell/ThemeToggle'
 import type { useLecturerSettings } from './useLecturerSettings'
 import { type Appearance, writeWorkspace } from './workspaceApi'
 
@@ -12,12 +13,12 @@ const appearanceOptions = [
 ] as const
 
 export function AppearanceOptions({ value, disabled, onChange }: {
-  value?: Appearance; disabled: boolean; onChange: (value: Appearance) => void
+  value?: Appearance; disabled: boolean; onChange: (value: Appearance, origin: HTMLElement) => void
 }) {
   return <div className="segmented account-choice" role="group" aria-label="Color theme">
     {appearanceOptions.map(option => (
       <button key={option.value} type="button" aria-pressed={value === option.value} aria-disabled={disabled}
-        onClick={() => { if (!disabled && value !== option.value) onChange(option.value) }}>
+        onClick={event => { if (!disabled && value !== option.value) onChange(option.value, event.currentTarget) }}>
         <option.icon size={15} aria-hidden="true" />{option.label}
         {value === option.value && <Check size={14} aria-hidden="true" />}
       </button>
@@ -148,7 +149,8 @@ export function LecturerSettings({ session, settings, onProfile, onPasswordChang
     <section className="account-section" aria-labelledby="account-appearance-title">
       <h2 id="account-appearance-title">Appearance</h2>
       <div className="account-preference">
-        <AppearanceOptions value={preferences?.appearance} disabled={!preferences || busy} onChange={appearance => void save({ appearance })} />
+        <AppearanceOptions value={preferences?.appearance} disabled={!preferences || busy}
+          onChange={(value, origin) => switchAppearance(value, origin, appearance => void save({ appearance }))} />
         <SaveFeedback message={savedSection === 'appearance' ? 'Appearance saved.' : undefined} />
       </div>
     </section>

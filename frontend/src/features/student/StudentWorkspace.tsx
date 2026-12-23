@@ -12,7 +12,7 @@ import { ProgressIndex, StudentPractice, StudentProgress } from './StudentPracti
 import { StudentAgent } from './StudentAgent'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
-import { ThemeToggle } from '../../app/shell/ThemeToggle'
+import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
 import { StudentQuickChat } from './QuickChat'
 import './student.css'
 
@@ -146,7 +146,7 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
             {profileOpen && <section className="topbar-popover profile-popover" id="student-profile" aria-label="Student profile and appearance">
               <div className="popover-heading"><div><strong>{session.user.display_name}</strong><small>Student · {session.user.email}</small></div></div>
               <fieldset className="appearance"><legend>Appearance</legend>
-                <AppearanceOptions value={appearance} disabled={false} onChange={chooseAppearance} />
+                <AppearanceOptions value={appearance} disabled={false} onChange={(value, origin) => switchAppearance(value, origin, chooseAppearance)} />
               </fieldset>
               <button className="popover-footer sign-out" type="button" disabled={signingOut} onClick={() => void exit()}>
                 <LogOut size={15} aria-hidden="true" />{signingOut ? 'Signing out…' : 'Sign out'}

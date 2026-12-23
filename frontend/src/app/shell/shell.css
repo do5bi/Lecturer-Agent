@@ -10,12 +10,21 @@
   transition: opacity .35s var(--ease-out-expo), rotate .35s var(--ease-out-expo), scale .35s var(--ease-out-expo); }
 .theme-toggle-icon[data-hidden] { opacity: 0; rotate: -90deg; scale: .6; }
 
+/* The next theme spreads from the pressed button in a soft circle, behind a midnight purple wave.
+   One number drives all three layers: the old page opens at --wave-front, and the new page follows at 80% of it. */
+@property --spread { syntax: "<number>"; inherits: true; initial-value: 0; }
+::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-:root.theme-switching::view-transition-new(root) { animation: theme-reveal .75s cubic-bezier(.65, 0, .35, 1); }
-@keyframes theme-reveal {
-  from { clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0)); }
-  to { clip-path: circle(var(--reveal-r, 150vmax) at var(--reveal-x, 50%) var(--reveal-y, 0)); }
-}
+:root.theme-switching::view-transition-group(root) { animation: theme-spread 2.2s cubic-bezier(.35, .1, .45, 1) both; }
+:root.theme-switching::view-transition-image-pair(root) { --wave-front: calc(var(--spread) * var(--spread-r, 150vmax) * 1.27);
+  background: radial-gradient(circle at var(--spread-x, 50%) var(--spread-y, 0), #6d4bc3 calc(var(--wave-front) * .78), #3a2170 calc(var(--wave-front) * .9), #1f1138 var(--wave-front)); }
+:root.theme-switching::view-transition-old(root) {
+  mask-image: radial-gradient(circle at var(--spread-x, 50%) var(--spread-y, 0), transparent calc(var(--wave-front) * .97), #000 var(--wave-front)); }
+:root.theme-switching::view-transition-new(root) {
+  mask-image: radial-gradient(circle at var(--spread-x, 50%) var(--spread-y, 0), #000 calc(var(--wave-front) * .79), transparent calc(var(--wave-front) * .84)); }
+@keyframes theme-spread { from { --spread: 0; } to { --spread: 1; } }
+/* The new page must already show its final colours, so only the sun and moon keep moving. */
+:root.theme-switching :not(.theme-toggle, .theme-toggle *) { transition: none !important; }
 
 /* ---------- Section rail ---------- */
 .section-rail { display: none; }
@@ -135,6 +144,5 @@
   .assistant-launcher, .assistant-launcher::before, .typing span { animation: none; }
   .assistant-panel[data-open], .assistant-teaser { animation: none; }
   .theme-toggle-icon, .assistant-launcher-icon, .section-rail-name, .section-rail-tick { transition: none; }
-  :root.theme-switching::view-transition-new(root) { animation: none; }
 }
 .assistant-turn { display: flex; flex-direction: column; gap: 10px; }

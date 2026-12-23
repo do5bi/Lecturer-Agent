@@ -34,7 +34,7 @@ import { LearningAnalytics } from '../analytics/LearningAnalytics'
 import { analyticsPath } from '../analytics/analyticsApi'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
-import { ThemeToggle } from '../../app/shell/ThemeToggle'
+import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
 import { LecturerQuickChat } from './QuickChat'
 
 type Panel = 'course' | 'notifications' | 'profile'
@@ -341,7 +341,7 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
                 <div className="popover-heading"><div><strong>{profile}</strong><small>Lecturer · {session.user.email}</small></div></div>
                 <fieldset className="appearance"><legend>Appearance</legend>
                   <AppearanceOptions value={settings.preferences?.appearance} disabled={!settings.preferences || settings.busy}
-                    onChange={appearance => void settings.save({ appearance })} />
+                    onChange={(value, origin) => switchAppearance(value, origin, appearance => void settings.save({ appearance }))} />
                   <SaveFeedback message={settings.savedSection === 'appearance' ? 'Appearance saved.' : undefined} />
                   {settings.error && <p className="course-error" role="alert">{settings.error} <button className="plain-button" onClick={settings.retry}>Try again</button></p>}
                 </fieldset>
