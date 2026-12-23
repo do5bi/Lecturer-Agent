@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Check, ChevronDown, ChevronsUpDown, CircleHelp, Command,
-  LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, Search, Settings, X,
+  LogOut, Network, Search, Settings, X,
 } from 'lucide-react'
 import type { BrowserSession } from '../../app/session'
 import { errorMessage } from '../../app/api'
@@ -34,6 +34,7 @@ import { LearningAnalytics } from '../analytics/LearningAnalytics'
 import { analyticsPath } from '../analytics/analyticsApi'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
+import { Taskbar, TaskbarButton, useTaskbar } from '../../app/shell/Taskbar'
 import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
 import { LecturerQuickChat } from './QuickChat'
 
@@ -48,20 +49,14 @@ function saveLocal(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* The current session remains usable. */ }
 }
 
-function Navigation({ path, courseId, onNavigate }: { path: string; courseId?: string; onNavigate?: () => void }) {
-  return <nav aria-label="Lecturer navigation" className="sidebar-nav">
-    {navigation.map(group => <div className="nav-group" key={group.label}>
-      <p>{group.label}</p>
-      {group.items.map(item => {
-        const active = path === item.href || (item.href !== overviewPath && path.startsWith(item.href + '/'))
-        return <WorkspaceLink className={active ? 'nav-link is-active' : 'nav-link'} key={item.href}
-          href={courseLocation(item.href, courseId)} aria-label={item.label} aria-current={active ? 'page' : undefined}
-          title={item.label} onClick={onNavigate}>
-          <item.icon size={18} /><span>{item.label}</span>
-        </WorkspaceLink>
-      })}
-    </div>)}
-  </nav>
+function taskbarGroups(path: string, courseId?: string) {
+  return navigation.map(group => ({
+    label: group.label,
+    items: group.items.map(item => ({
+      href: courseLocation(item.href, courseId), label: item.label, icon: item.icon,
+      active: path === item.href || (item.href !== overviewPath && path.startsWith(item.href + '/')),
+    })),
+  }))
 }
 
 function SearchDialog({ onClose, courseId }: { onClose: () => void; courseId?: string }) {
@@ -182,8 +177,8 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
   const profile = session.user.display_name
   const initials = profile.trim().split(/\s+/).slice(-2).map(name => name[0]).join('').toUpperCase()
 
-  const [collapsed, setCollapsed] = useState(() => readLocal('lecturer-agent-collapsed') === 'true')
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const taskbar = useTaskbar(path)
+  const closeTaskbar = taskbar.close
   const [searchOpen, setSearchOpen] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const header = useRef<HTMLElement>(null)
@@ -205,13 +200,13 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setPanel(null)
-        setMobileOpen(false)
+        closeTaskbar()
         setSearchOpen(true)
       }
     }
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
-  }, [])
+  }, [closeTaskbar])
 
   useEffect(() => {
     if (!panel) return
@@ -236,11 +231,6 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
       document.removeEventListener('keydown', escape)
     }
   }, [panel])
-
-  function toggleSidebar() {
-    saveLocal('lecturer-agent-collapsed', String(!collapsed))
-    setCollapsed(!collapsed)
-  }
 
   function trigger(name: Panel) {
     return {
@@ -276,24 +266,14 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
   function openSearch() { closePanel(); setSearchOpen(true) }
 
   return (
-    <div className={`workspace ${collapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className="workspace">
       <a href="#workspace-main" className="skip-link">Skip to content</a>
-      <aside className="sidebar">
-        <WorkspaceLink className="brand" href={courseLocation(overviewPath, selectedCourse?.id)} aria-label="Cassandra home">
-          <span className="brand-mark"><Network size={22} strokeWidth={1.7} /></span>
-          <span className="brand-copy"><strong>Cassandra</strong><small>Lecturer workspace</small></span>
-        </WorkspaceLink>
-        <Navigation path={path} courseId={selectedCourse?.id} />
-        <div className="sidebar-bottom">
-          <span className="sidebar-demo" aria-label="Lecturer workspace"><span className="sidebar-status" aria-hidden="true" /><span className="sidebar-workspace-label">Lecturer workspace</span></span>
-          <button type="button" className="collapse-button" onClick={toggleSidebar} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>Collapse sidebar</span>
-          </button>
-        </div>
-      </aside>
       <div className="workspace-body">
         <header className="topbar" ref={header}>
-          <button type="button" className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => { closePanel(); setMobileOpen(true) }}><Menu /></button>
+          <WorkspaceLink className="brand" href={courseLocation(overviewPath, selectedCourse?.id)} aria-label="Cassandra home">
+            <span className="brand-mark"><Network size={20} strokeWidth={1.7} /></span><strong>Cassandra</strong>
+          </WorkspaceLink>
+          <TaskbarButton taskbar={taskbar} />
           <div className="topbar-course">
             <button type="button" className="course-button" {...trigger('course')} aria-label="Switch course">
               <span className="course-icon"><Network size={16} /></span><span>{selectedCourse?.name ?? (directory.state === 'loading' ? 'Loading courses…' : 'Select a course')}</span><ChevronsUpDown size={15} />
@@ -406,9 +386,7 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
       <AssistantLauncher subtitle={selectedCourse ? 'Lecturer Agent · ' + selectedCourse.code : 'Lecturer Agent'} teaser="Hi! Ask me about your course.">
         <LecturerQuickChat courseId={selectedCourse?.id} courseCode={selectedCourse?.code} csrf={session.csrf_token} />
       </AssistantLauncher>
-      {mobileOpen && <Dialog title="Cassandra" onClose={() => setMobileOpen(false)} className="mobile-drawer">
-        <Navigation path={path} courseId={selectedCourse?.id} onNavigate={() => setMobileOpen(false)} />
-      </Dialog>}
+      <Taskbar taskbar={taskbar} label="Lecturer navigation" groups={taskbarGroups(path, selectedCourse?.id)} />
       {searchOpen && <SearchDialog courseId={selectedCourse?.id} onClose={() => setSearchOpen(false)} />}
     </div>
   )

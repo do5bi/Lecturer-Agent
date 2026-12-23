@@ -1,5 +1,5 @@
 /* Module 4 · Learning Analytics. Uses the shared theme variables, so light and dark modes both apply. */
-.analytics-page { display: grid; gap: 22px; max-width: 1180px; }
+.analytics-page { display: grid; gap: 22px; }
 .analytics-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .analytics-head h1 { margin: 0; font-family: var(--serif); font-size: clamp(28px, 3vw, 36px); font-weight: 560; }
 .analytics-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 0; color: var(--muted); font-size: 13px; }

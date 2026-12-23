@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, ChartNoAxesCombined, ChevronDown, LayoutGrid, LogOut, Menu, Network, X } from 'lucide-react'
+import {
+  BookOpen, BookOpenText, ChartNoAxesCombined, ChevronDown, ClipboardList, Gauge, LayoutGrid, ListChecks, LogOut, Network, PencilLine, ShieldCheck, Sparkles,
+} from 'lucide-react'
 import { errorMessage } from '../../app/api'
 import type { BrowserSession } from '../../app/session'
 import { useWorkspacePath, WorkspaceLink } from '../lecturer/routes'
@@ -12,6 +14,7 @@ import { ProgressIndex, StudentPractice, StudentProgress } from './StudentPracti
 import { StudentAgent } from './StudentAgent'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
+import { Taskbar, TaskbarButton, useTaskbar, type TaskbarGroup } from '../../app/shell/Taskbar'
 import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
 import { StudentQuickChat } from './QuickChat'
 import './student.css'
@@ -29,19 +32,22 @@ const navigation = [
 ]
 
 const tabs = [
-  { path: '', label: 'Learn' }, { path: '/missions', label: 'Missions' }, { path: '/practice', label: 'Practice' },
-  { path: '/agent', label: 'Personal Agent' }, { path: '/plan', label: 'Learning plan' },
-  { path: '/progress', label: 'Progress' }, { path: '/privacy', label: 'Memory and privacy' },
+  { path: '', label: 'Learn', icon: BookOpenText }, { path: '/missions', label: 'Missions', icon: ClipboardList },
+  { path: '/practice', label: 'Practice', icon: PencilLine }, { path: '/agent', label: 'Personal Agent', icon: Sparkles },
+  { path: '/plan', label: 'Learning plan', icon: ListChecks }, { path: '/progress', label: 'Progress', icon: Gauge },
+  { path: '/privacy', label: 'Memory and privacy', icon: ShieldCheck },
 ]
 
-function Navigation({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
-  return <nav className="sidebar-nav" aria-label="Student workspace"><div className="nav-group">
-    {navigation.map(({ href, label, icon: Icon }) => {
-      const active = path === href || (href !== '/student' && path.startsWith(href + '/'))
-      return <WorkspaceLink key={href} href={href} className={'nav-link' + (active ? ' is-active' : '')}
-        aria-current={active ? 'page' : undefined} onClick={onNavigate}><Icon size={18} aria-hidden="true" /><span>{label}</span></WorkspaceLink>
-    })}
-  </div></nav>
+function taskbarGroups(path: string, courseId?: string, view = ''): TaskbarGroup[] {
+  const groups = [{
+    label: 'Student workspace',
+    items: navigation.map(item => ({ ...item, active: path === item.href || (!courseId && item.href !== '/student' && path.startsWith(item.href + '/')) })),
+  }]
+  if (courseId) groups.push({
+    label: 'This course',
+    items: tabs.map(tab => ({ href: coursePath(courseId) + tab.path, label: tab.label, icon: tab.icon, active: view === tab.path || (tab.path !== '' && view.startsWith(tab.path + '/')) })),
+  })
+  return groups
 }
 
 function CourseWorkspace({ course, view, csrf }: { course: CourseDetail; view: string; csrf: string }) {
@@ -80,9 +86,9 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
   const profileButton = useRef<HTMLButtonElement>(null)
   const initials = session.user.display_name.trim().split(/\s+/).slice(-2).map(name => name[0]).join('').toUpperCase()
   const scroll = useRef<HTMLElement>(null)
-  const drawer = useRef<HTMLDialogElement>(null)
   const lastPath = useRef(path)
   const route = /^\/student\/courses\/([\da-f-]{36})(.*)$/.exec(path)
+  const taskbar = useTaskbar(path)
   useAppearance(appearance)
   function chooseAppearance(value: Appearance) {
     rememberAppearance(value)
@@ -117,15 +123,12 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
       event.preventDefault()
       scroll.current?.focus()
     }}>Skip to content</a>
-    <aside className="sidebar">
-      <WorkspaceLink href="/student" className="brand"><span className="brand-mark"><Network size={21} aria-hidden="true" /></span>
-        <span className="brand-copy"><strong>Cassandra</strong><small>Student workspace</small></span></WorkspaceLink>
-      <Navigation path={path} />
-    </aside>
     <div className="workspace-body">
       <header className="topbar student-topbar">
-        <button className="icon-button mobile-menu" type="button" aria-label="Open student navigation"
-          onClick={() => drawer.current?.showModal()}><Menu aria-hidden="true" /></button>
+        <WorkspaceLink href="/student" className="brand" aria-label="Cassandra home">
+          <span className="brand-mark"><Network size={20} strokeWidth={1.7} aria-hidden="true" /></span><strong>Cassandra</strong>
+        </WorkspaceLink>
+        <TaskbarButton taskbar={taskbar} />
         <strong className="student-header-name">Student workspace</strong>
         <div className="topbar-tools">
           <ThemeToggle onChange={chooseAppearance} />
@@ -172,10 +175,6 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
     <AssistantLauncher subtitle="Personal Agent" teaser="Hi! Need help with a topic?">
       <StudentQuickChat courseId={route?.[1]} csrf={session.csrf_token} />
     </AssistantLauncher>
-    <dialog ref={drawer} className="dialog mobile-drawer" aria-labelledby="student-menu-title">
-      <div className="dialog-inner"><div className="dialog-heading"><h2 id="student-menu-title">Student workspace</h2>
-        <button className="icon-button" type="button" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X aria-hidden="true" /></button>
-      </div><Navigation path={path} onNavigate={() => drawer.current?.close()} /></div>
-    </dialog>
+    <Taskbar taskbar={taskbar} label="Student workspace" groups={taskbarGroups(path, route?.[1], route?.[2])} />
   </div>
 }
