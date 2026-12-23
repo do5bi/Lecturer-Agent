@@ -107,13 +107,13 @@ The lecturer overview uses course records and presents the evidence-based Teachi
 
 ## Learning Materials
 
-Use **Learning Materials** in the lecturer sidebar or open it from a course or weekly topic. Upload PDF, PPT, PPTX, DOC, or DOCX files up to 20 MB by default. PDFs preview in browsers with an inline PDF viewer. Each supported format has a download action.
+Use **Materials** in the upper bar or open it from a course or weekly topic. Upload PDF, PPT, PPTX, DOC, or DOCX files up to 20 MB by default. PDFs preview in browsers with an inline PDF viewer. Each supported format has a download action.
 
 Set `LECTURER_AGENT_MATERIAL_MAX_UPLOAD_BYTES` to change the size limit and `LECTURER_AGENT_MATERIAL_STORAGE_DIR` to choose a private storage directory. Keep local uploads in the ignored `.local/materials` directory by default. Associate one storage directory with each database and back up the two together. File validation checks metadata and format structure. Office files are never rendered by the app. Production deployments should configure access and upload rate limits and add malware scanning for untrusted documents.
 
 ## Student Management
 
-Open **Students** in the lecturer sidebar or use the **Students** tab on a course. Enroll an existing student by exact email. An enrollment can be removed and restored, with its history retained. Archived courses allow roster and profile reads. Restore the course to make changes.
+Open **Students** in the upper bar, or open a course and choose its own **Students** option. Enroll an existing student by exact email. An enrollment can be removed and restored, with its history retained. Archived courses allow roster and profile reads. Restore the course to make changes.
 
 The development seed adds three fictional student accounts and NET302 enrollments. Rerunning it preserves enrollment removals. The dashboard uses the database for active roster counts. A student profile links to Learning Missions for mission status and to Learning Analytics for class estimates, which never show a student's name.
 
@@ -123,7 +123,7 @@ Use the shared sign-in with a student account. Active students go to `/student`,
 
 ## Learning Missions
 
-Open **Learning Missions** in the sidebar or from a course. Save a draft, then publish it explicitly once instructions and a deadline are set. The editor uses your browser’s time zone and stores deadlines in UTC. Archiving retains the mission. Restoring returns it to draft.
+Open **Missions** in the upper bar or from a course. Save a draft, then publish it explicitly once instructions and a deadline are set. The editor uses your browser’s time zone and stores deadlines in UTC. Archiving retains the mission. Restoring returns it to draft.
 
 The lecturer dashboard shows published missions, upcoming deadlines, and recent mission updates for the selected course. Publication delivers private assignments to enrolled students. Students can submit a written response from their workspace. A published mission shows each enrolled student's status, such as Completed. The lecturer mission API never returns a student's written response or a grade.
 
@@ -147,10 +147,10 @@ See [Contributing](CONTRIBUTING.md) and [Integration contracts](docs/integration
 
 ## Learning Analytics
 
-Open **Learning Analytics** in the sidebar to replay estimated mastery at Week 3, 7 and 12, explore the knowledge map, approve a suggested intervention and see its impact. Load the labelled synthetic demo evidence from `backend` with `uv run --locked --managed-python python -m app.modules.analytics.seed --reset` after the development seed. See [Learning Analytics](docs/learning-analytics.md).
+Open **Analytics** in the upper bar to replay estimated mastery at Week 3, 7 and 12, explore the knowledge map, approve a suggested intervention and see its impact. Load the labelled synthetic demo evidence from `backend` with `uv run --locked --managed-python python -m app.modules.analytics.seed --reset` after the development seed. See [Learning Analytics](docs/learning-analytics.md).
 
 For a full presentation, `prepare-demo.ps1` builds two separate fictional databases under `.local/demo/`: one with the synthetic Week 3/7/12 story, and one clean database for the live student demo. It never touches `.local/data` or `.env`. See the [demo script](docs/demo-script.md).
 
 ## Lecturer notifications and settings
 
-The topbar opens the private in-app notification history, appearance controls, and lecturer settings. See the [event catalog, API, delivery limits, and settings](docs/lecturer-workspace.md).
+The upper bar opens the private in-app notification history, appearance controls, and lecturer settings. See the [event catalog, API, delivery limits, and settings](docs/lecturer-workspace.md).

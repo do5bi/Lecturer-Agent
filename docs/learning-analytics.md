@@ -2,7 +2,7 @@
 
 Module 4 turns learning evidence into course-level insight for the lecturer: who needs support, the likely reason, what to change, and whether the change worked. **Every number is an estimate from evidence, not an official grade.** No language model computes any number.
 
-Code lives in `backend/app/modules/analytics/` and `frontend/src/features/analytics/`. The lecturer page is **Learning Analytics** in the Intelligence section of the sidebar (`/lecturer/analytics`).
+Code lives in `backend/app/modules/analytics/` and `frontend/src/features/analytics/`. The lecturer page is **Analytics** in the upper bar (`/lecturer/analytics`).
 
 ## Run the demo
 
@@ -90,7 +90,7 @@ Module 3's `share_analytics` decides sharing per course. A student with a Module
 
 ### Module 1
 
-The sidebar entry and route are wired in `routes.tsx` and `LecturerWorkspace.tsx`, with a few lines each. To link a concept to a course objective, set `analytics_concepts.objective_id`; the seed links all four concepts to the matching NET302 objectives through `OBJECTIVE_HINTS` in `seed.py`.
+The entry in the upper bar and the route are wired in `routes.tsx`, `places.ts` and `LecturerWorkspace.tsx`, with a few lines each. To link a concept to a course objective, set `analytics_concepts.objective_id`; the seed links all four concepts to the matching NET302 objectives through `OBJECTIVE_HINTS` in `seed.py`.
 
 ### Module 2
 

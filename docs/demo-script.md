@@ -40,7 +40,7 @@ For each database the output includes `Lesson "Subnet masks: a short lesson": ad
 ```
 
 1. Open `http://127.0.0.1:5173` and sign in as the lecturer.
-2. Open **Learning Analytics** in the sidebar. The page shows the **Synthetic demo data** badge.
+2. Open **Analytics** in the upper bar. The page shows the **Synthetic demo data** badge.
 3. Select **Week 3**:
    - Subnet masks is weak (49%).
    - Two students need support.
