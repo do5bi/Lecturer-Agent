@@ -14,6 +14,7 @@ import { ProgressIndex, StudentPractice, StudentProgress } from './StudentPracti
 import { StudentAgent } from './StudentAgent'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
+import { Sheet } from '../../app/shell/Sheet'
 import { Sidebar, SidebarButton, useSidebar, type SidebarGroup } from '../../app/shell/Sidebar'
 import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
 import { StudentQuickChat } from './QuickChat'
@@ -56,18 +57,22 @@ function CourseWorkspace({ course, view, csrf }: { course: CourseDetail; view: s
   if (!mission && !tabs.some(tab => tab.path === view)) return <PageTitle title="Page unavailable" />
   const active = mission ? '/missions' : view
   return <>
-    <WorkspaceLink href="/student/courses" className="course-back">My courses</WorkspaceLink>
-    {!mission && <PageTitle title={course.name} detail={course.code + ' · ' + course.semester + ' · ' + course.academic_year} />}
-    <nav className="student-course-nav" aria-label="Course sections">
-      {tabs.map(tab => <WorkspaceLink key={tab.path} href={base + tab.path}
-        aria-current={active === tab.path ? 'page' : undefined}>{tab.label}</WorkspaceLink>)}
-    </nav>
-    {mission ? <ResourcePage<MissionDetail> path={base + view}>{item => <MissionActivity key={item.id} initial={item} csrf={csrf} />}</ResourcePage>
+    <div className="course-bar">
+      <WorkspaceLink href="/student/courses" className="course-back">My courses</WorkspaceLink>
+      {mission ? <strong className="course-bar-title">{course.name}</strong>
+        : <h1 id="student-title" className="course-bar-title" tabIndex={-1}>{course.name}</h1>}
+      <span className="course-bar-detail">{course.code + ' · ' + course.semester + ' · ' + course.academic_year}</span>
+      <nav className="student-course-nav" aria-label="Course sections">
+        {tabs.map(tab => <WorkspaceLink key={tab.path} href={base + tab.path}
+          aria-current={active === tab.path ? 'page' : undefined}>{tab.label}</WorkspaceLink>)}
+      </nav>
+    </div>
+    <div className="course-view">{mission ? <ResourcePage<MissionDetail> path={base + view}>{item => <MissionActivity key={item.id} initial={item} csrf={csrf} />}</ResourcePage>
       : view === '' ? <CourseLearning course={course} />
-      : view === '/missions' ? <Panel title="Course missions"><ResourcePage<Mission[]> path={base + '/missions'}>{items => <MissionList items={items} />}</ResourcePage></Panel>
+      : view === '/missions' ? <Sheet title="Course missions" note="Open a mission to read its instructions and send your answer."><ResourcePage<Mission[]> path={base + '/missions'}>{items => <MissionList items={items} />}</ResourcePage></Sheet>
       : view === '/practice' ? <StudentPractice courseId={course.id} csrf={csrf} />
       : view === '/progress' ? <StudentProgress courseId={course.id} />
-      : <StudentAgent course={course} csrf={csrf} view={view === '/plan' ? 'plan' : view === '/privacy' ? 'privacy' : 'agent'} />}
+      : <StudentAgent course={course} csrf={csrf} view={view === '/plan' ? 'plan' : view === '/privacy' ? 'privacy' : 'agent'} />}</div>
   </>
 }
 

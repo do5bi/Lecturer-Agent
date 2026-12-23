@@ -7,6 +7,7 @@ import { activityLabels, assistance, policiesFor, policyEndpoint, restorePolicie
   type Assistance, type CoursePolicies, type Policy, type PolicyEdit } from './policyApi'
 import { selectRoute, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
+import { Sheet } from '../../app/shell/Sheet'
 import './academic-policies.css'
 
 const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -95,7 +96,7 @@ export function AcademicPolicies({ courses, loading, error, retry, csrf, selecte
   useEffect(() => { if (activeNotice) noticeRef.current?.focus() }, [activeNotice])
   useEffect(() => { if (policy?.activity) headingRef.current?.focus() }, [policy?.activity])
 
-  return <section className="policies-page">
+  const head = <>
     {policy && <WorkspaceLink className="course-back" href={policiesFor(courseId)}>
       <ArrowLeft size={16} aria-hidden="true" /> Academic policies
     </WorkspaceLink>}
@@ -119,12 +120,17 @@ export function AcademicPolicies({ courses, loading, error, retry, csrf, selecte
       </select></Field>
     </div>}
     {activeNotice && <p className="course-notice" role="status" ref={noticeRef} tabIndex={-1}>{activeNotice}</p>}
+  </>
+  const listed = !error && !loading && !!data && !policy
+
+  return <section className="policies-page">
+    {!listed && head}
     {error ? <p className="course-error" role="alert">{error} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>
       : loading || (courseId && resource.state === 'loading' && !data) ? <p role="status">Loading policies…</p>
       : resource.state === 'error' && !data ? <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>
       : !data ? <p className="course-notice">Create a course to configure academic policies.</p>
       : <>
-        {(archived || !policy || policy.protected_assessment) && <p className="policy-integrity">
+        {policy && (archived || policy.protected_assessment) && <p className="policy-integrity">
           <ShieldCheck size={19} aria-hidden="true" />
           <span>{archived ? 'This course is archived. Restore it to edit policies. Its effective assistance level is Disabled.' : protection}</span>
         </p>}
@@ -138,18 +144,18 @@ export function AcademicPolicies({ courses, loading, error, retry, csrf, selecte
             setNotice({ courseId, text: 'Policy saved.' })
             selectRoute(policiesFor(courseId))
           }} />}
-        </> : <div className="policy-groups">
-          {[false, true].map(protectedAssessment => <section key={String(protectedAssessment)} aria-labelledby={protectedAssessment ? 'policy-protected' : 'policy-learning'}>
-            <h2 id={protectedAssessment ? 'policy-protected' : 'policy-learning'}>{protectedAssessment ? 'Protected assessments' : 'Learning and practice'}</h2>
-            <ul>{data.policies.filter(item => item.protected_assessment === protectedAssessment).map(item => <li className="policy-row" key={item.activity}>
+        </> : [false, true].map(protectedAssessment => <Sheet key={String(protectedAssessment)} id={protectedAssessment ? 'policy-protected' : 'policy-learning'}
+            top={!protectedAssessment && head} title={protectedAssessment ? 'Protected assessments' : 'Learning and practice'}
+            note={archived ? 'This course is archived. Restore it to edit policies. Its effective assistance level is Disabled.'
+              : protectedAssessment ? protection : 'Open an activity to change how much help the agent gives.'}>
+            <ul className="policy-list">{data.policies.filter(item => item.protected_assessment === protectedAssessment).map(item => <li className="policy-row" key={item.activity}>
               <WorkspaceLink className="policy-activity" href={policiesFor(courseId, item.activity)}>
                 {activityLabels[item.activity]} <ChevronRight size={16} aria-hidden="true" />
               </WorkspaceLink>
               <PolicyLevel policy={item} />
               <PolicyDate updated={item.updated_at} />
             </li>)}</ul>
-          </section>)}
-        </div>}
+          </Sheet>)}
       </>}
     {restoring && <ConfirmCourseAction title="Restore recommended defaults?" label="Restore defaults"
       description="This clears all custom assistance levels, explanations, and instructions for this course."

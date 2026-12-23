@@ -1,11 +1,50 @@
-.student-main { padding-bottom: 28px; }
+.workspace-main:has(> .course-bar) { padding: 0; }
+.course-view:not(:has(.sheet)) { padding: 28px max(var(--edge), calc((100% - var(--page-width)) / 2)) 112px; }
+/* The course name and its tabs stay above the sheets of a course, and the sheets fill what is left. */
+.course-bar { --bar: 70px; display: grid; grid-template: "back detail nav" auto "title title nav" auto / auto minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 1px 10px; min-height: var(--bar);
+  padding-inline: max(var(--edge), calc((100% - var(--page-width)) / 2)); border-bottom: 1px solid var(--line); }
+.course-bar .course-back { grid-area: back; margin: 0; }
+.course-bar-detail { grid-area: detail; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.course-bar-title { grid-area: title; overflow: hidden; font: 520 22px/1.2 var(--serif); letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+.course-bar .student-course-nav { grid-area: nav; flex-wrap: nowrap; gap: 2px; padding: 0; }
+@media (min-width: 961px) {
+  .course-bar { position: sticky; z-index: 4; top: 0; }
+  .workspace-scroll:has(.course-bar) { --sheet-height: calc(100dvh - var(--topbar-height) - 70px); scroll-padding-top: 70px; }
+  .workspace-scroll:has(.course-bar) .sheet-head { top: calc(70px + clamp(24px, 5vh, 48px)); }
+}
+@media (min-width: 961px) and (max-width: 1239px) {
+  .course-bar { --bar: 106px; grid-template: "back detail" auto "title title" auto "nav nav" auto / auto minmax(0, 1fr); }
+  .course-bar .student-course-nav { margin: 4px 0 0 -10px; }
+  .workspace-scroll:has(.course-bar) { --sheet-height: calc(100dvh - var(--topbar-height) - 106px); scroll-padding-top: 106px; }
+  .workspace-scroll:has(.course-bar) .sheet-head { top: calc(106px + 24px); }
+}
+@media (max-width: 960px) {
+  .course-bar { grid-template: "back detail" auto "title title" auto "nav nav" auto / auto minmax(0, 1fr); padding-block: 16px 12px; }
+  .course-bar-title { font-size: 27px; white-space: normal; }
+  .course-bar .student-course-nav { flex-wrap: wrap; margin: 8px 0 0 -10px; }
+}
+/* The first sheet of the student overview: the next mission as one large brown block with two colour buttons. */
+/* A study conversation holds its page: the list and the messages reach down to the end of the screen. */
+@media (min-width: 961px) { .course-view .student-agent-grid { align-items: stretch; min-height: max(380px, calc(100dvh - var(--topbar-height) - 298px)); } }
+.student-start { gap: clamp(18px, 3.4vh, 34px); }
+.student-start .page-intro { padding: 0; }
+.student-start .page-intro h1 { margin: 0; font-size: clamp(40px, 5.6vw, 84px); line-height: .98; }
+.student-start .overview-briefing { flex: 1; align-items: stretch; flex-wrap: nowrap; padding: clamp(18px, 2vw, 28px); }
+.student-start .overview-briefing > div:first-child { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(4px, 1vw, 14px); }
+.student-start .overview-briefing h2 { max-width: 14ch; font-size: clamp(34px, 4.6vw, 68px); line-height: 1; letter-spacing: -.034em; text-wrap: balance; }
+.student-start .overview-briefing p { font-size: 17px; }
+.student-start .student-actions { display: grid; flex: 0 1 380px; gap: 12px; align-items: stretch; }
+.student-start .student-actions .button { display: flex; align-items: flex-end; justify-content: space-between; width: auto; min-height: 110px; padding: 20px 22px; border: 0; border-radius: 18px; font: 540 clamp(21px, 1.9vw, 27px)/1.1 var(--serif); letter-spacing: -.018em; }
+.student-start .student-actions .button > svg { width: 24px; height: 24px; }
+.student-start .student-actions .secondary-button { flex-direction: row-reverse; background: var(--cream); color: var(--brown); }
+.student-start .student-actions .secondary-button:hover { filter: brightness(1.05); }
 .student-topbar { justify-content: space-between; }
 .student-header-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; color: var(--muted); font-size: 13px; font-weight: 700; }
-.student-main .course-back { margin-bottom: 10px; }
 .student-stack, .student-panel { display: grid; gap: 15px; min-width: 0; }
 .student-panel { align-content: start; overflow-wrap: anywhere; }
-.student-panel > p, .student-rows p, .student-rows small { color: var(--muted); }
-.student-panel p, .student-panel li { line-height: 1.55; }
+.student-panel > p, .student-workspace .sheet-body > p, .student-rows p, .student-rows small { color: var(--muted); }
+.student-panel p, .student-panel li, .student-workspace .sheet-body :is(p, li) { line-height: 1.55; }
+.student-workspace .sheet-body { display: grid; gap: 15px; overflow-wrap: anywhere; }
 .student-grid, .student-agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .student-agent-grid { grid-template-columns: minmax(210px, 1fr) minmax(0, 2.4fr); }
 .student-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
@@ -20,10 +59,18 @@
 .student-counts { display: flex; flex-wrap: wrap; gap: 14px 24px; }
 .student-counts dt { font-size: 12px; font-weight: 750; color: var(--muted); }
 .student-counts dd { font: 650 32px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+/* On a sheet: three colour blocks, and roomier rows. */
+.sheet .student-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.sheet .student-counts > div { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 124px; padding: 15px 17px; border-radius: 18px; background: var(--soft); }
+.sheet .student-counts > div:nth-child(1) { background: var(--primary); color: var(--primary-ink); }
+.sheet .student-counts > div:nth-child(1) dt { color: inherit; }
+.sheet .student-counts dd { font: 480 58px/.8 var(--serif); letter-spacing: -.04em; }
+.sheet-body > .student-rows > li { padding-block: 16px; }
+.sheet-body > .student-rows strong { font-size: 16px; }
 .student-course-nav { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 0 14px; }
 .student-course-nav a { display: grid; place-items: center; min-height: 41px; padding: 6px 10px; border-radius: 7px; color: var(--muted); font-size: 13px; font-weight: 770; }
 .student-course-nav a:hover { background: var(--hover); }
-.student-course-nav a[aria-current="page"] { background: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary-line); }
+.student-course-nav a[aria-current="page"] { background: var(--primary); color: var(--primary-ink); }
 .student-topics details { border-bottom: 1px solid var(--line); padding: 8px 0; }
 .student-topics summary { cursor: pointer; font-weight: 780; padding: 5px 0; }
 .student-topics summary svg { display: inline; margin-right: 3px; vertical-align: middle; }

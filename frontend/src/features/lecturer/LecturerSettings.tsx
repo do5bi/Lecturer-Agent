@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Check, Eye, EyeOff, Monitor, Moon, Sun } from 'lucide-react'
 import { errorMessage } from '../../app/api'
 import type { BrowserSession } from '../../app/session'
+import { Sheet } from '../../app/shell/Sheet'
 import { switchAppearance } from '../../app/shell/ThemeToggle'
 import type { useLecturerSettings } from './useLecturerSettings'
 import { type Appearance, writeWorkspace } from './workspaceApi'
@@ -142,20 +143,18 @@ export function LecturerSettings({ session, settings, onProfile, onPasswordChang
 }) {
   const { preferences, error, busy, save, retry, savedSection } = settings
   return <section className="lecturer-account" aria-labelledby="workspace-title">
-    <header className="account-heading"><h1 id="workspace-title" tabIndex={-1}>Settings</h1></header>
-    <section className="account-section" aria-labelledby="account-profile-title">
-      <h2 id="account-profile-title">Profile</h2><ProfileForm session={session} onProfile={onProfile} />
-    </section>
-    <section className="account-section" aria-labelledby="account-appearance-title">
-      <h2 id="account-appearance-title">Appearance</h2>
+    <Sheet id="account-profile-title" title="Profile" note="Your name and account details."
+      top={<header className="account-heading"><h1 id="workspace-title" tabIndex={-1}>Settings</h1></header>}>
+      <ProfileForm session={session} onProfile={onProfile} />
+    </Sheet>
+    <Sheet id="account-appearance-title" title="Appearance" note="Light, dark, or the same as your device.">
       <div className="account-preference">
         <AppearanceOptions value={preferences?.appearance} disabled={!preferences || busy}
           onChange={(value, origin) => switchAppearance(value, origin, appearance => void save({ appearance }))} />
         <SaveFeedback message={savedSection === 'appearance' ? 'Appearance saved.' : undefined} />
       </div>
-    </section>
-    <section className="account-section" aria-labelledby="account-notification-title">
-      <h2 id="account-notification-title">Notifications</h2>
+    </Sheet>
+    <Sheet id="account-notification-title" title="Notifications" note="Choose what reaches your inbox.">
       <div className="account-toggles">
         {notificationOptions.map(([field, label, help]) => (
           <label key={field} className="account-toggle">
@@ -172,10 +171,9 @@ export function LecturerSettings({ session, settings, onProfile, onPasswordChang
         <SaveFeedback message={savedSection === 'notifications' ? 'Notification preferences saved.' : undefined} />
         {error && <p className="course-error" role="alert">{error} <button type="button" className="plain-button" onClick={retry}>Reload preferences</button></p>}
       </div>
-    </section>
-    <section className="account-section" aria-labelledby="account-security-title">
-      <div><h2 id="account-security-title">Account &amp; security</h2><p>Changing your password signs you out of all sessions.</p></div>
+    </Sheet>
+    <Sheet id="account-security-title" title="Account & security" note="Changing your password signs you out of all sessions.">
       <PasswordForm csrf={session.csrf_token} onChanged={onPasswordChanged} />
-    </section>
+    </Sheet>
   </section>
 }

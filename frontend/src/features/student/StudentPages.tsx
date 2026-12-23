@@ -4,6 +4,7 @@ import { errorMessage } from '../../app/api'
 import { useResource } from '../lecturer/courseApi'
 import { fileSize } from '../lecturer/materialApi'
 import { WorkspaceLink } from '../lecturer/routes'
+import { Sheet } from '../../app/shell/Sheet'
 import {
   coursePath, formatDate, materialFile, missionPath, writeStudent, type Course, type CourseDetail,
   type Dashboard, type Material, type Mission, type MissionDetail,
@@ -20,18 +21,18 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
   return <section className="panel section-panel student-panel"><h2>{title}</h2>{children}</section>
 }
 
-export function ResourcePage<T>({ path, children }: { path: string; children: (data: T) => ReactNode }) {
+export function ResourcePage<T>({ path, top, children }: { path: string; top?: ReactNode; children: (data: T) => ReactNode }) {
   const [retry, setRetry] = useState(0)
   const resource = useResource<T>(path, retry)
-  if (resource.state === 'loading') return <p role="status">Loading…</p>
-  if (resource.state === 'error') return <div role="alert" className="course-error">
+  if (resource.state === 'loading') return <>{top}<p role="status">Loading…</p></>
+  if (resource.state === 'error') return <>{top}<div role="alert" className="course-error">
     <p>{resource.message}</p><button className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button>
-  </div>
+  </div></>
   return children(resource.data)
 }
 
 function LinkArrow({ href, children }: { href: string; children: ReactNode }) {
-  return <WorkspaceLink className="button secondary-button" href={href}>{children}<ArrowRight size={16} aria-hidden="true" /></WorkspaceLink>
+  return <WorkspaceLink className="button primary-button" href={href}>{children}<ArrowRight size={16} aria-hidden="true" /></WorkspaceLink>
 }
 
 export function Courses({ courses }: { courses: Course[] }) {
@@ -68,13 +69,15 @@ export function Materials({ courseId, items }: { courseId: string; items: Materi
 }
 
 export function StudentDashboard({ name }: { name: string }) {
-  return <><PageTitle title={'Welcome, ' + name} />
-    <ResourcePage<Dashboard> path="/student/dashboard">{data => {
+  const title = <PageTitle title={'Welcome, ' + name} />
+  return <>
+    <ResourcePage<Dashboard> path="/student/dashboard" top={title}>{data => {
       const upcoming = data.upcoming_missions
       const recent = data.missions.filter(item => item.state === 'completed' || item.state === 'cancelled').slice(0, 4)
       const next = upcoming[0]
       const agentCourse = next?.course_id ?? data.courses[0]?.id
-      return <div className="student-stack">
+      return <div className="student-overview">
+        <section className="sheet student-start">{title}
         <section className="overview-briefing"><div>
           <h2>{next ? 'Continue with ' + next.title : 'Plan your next study session'}</h2>
           <p>{next ? 'Due ' + formatDate(next.due_at) : 'Open an enrolled course to review its weekly topics and learning materials.'}</p>
@@ -83,47 +86,41 @@ export function StudentDashboard({ name }: { name: string }) {
             {next ? 'Open mission' : 'Review course'} <ArrowRight size={16} aria-hidden="true" />
           </WorkspaceLink>}
           {agentCourse && <WorkspaceLink className="button secondary-button" href={coursePath(agentCourse) + '/agent'}><Sparkles size={16} aria-hidden="true" /> Personal Agent</WorkspaceLink>}
-        </div></section>
-        <div className="student-grid">
-          <div className="student-stack">
-            <Panel title="Enrolled courses"><Courses courses={data.courses} /></Panel>
-            <Panel title="Recent learning materials">{data.recent_materials.length
-              ? <ul className="student-rows">{data.recent_materials.map(([key, item]) => <MaterialRow key={item.id} courseId={key} item={item} />)}</ul>
-              : <p>No materials have been shared yet.</p>}</Panel>
-          </div>
-          <Panel title="Your activity">
+        </div></section></section>
+        <Sheet title="Enrolled courses" note="Open a course to study its topics, missions and materials."><Courses courses={data.courses} /></Sheet>
+        <Sheet title="Recent learning materials" note="The files your lecturers shared most recently.">{data.recent_materials.length
+          ? <ul className="student-rows">{data.recent_materials.map(([key, item]) => <MaterialRow key={item.id} courseId={key} item={item} />)}</ul>
+          : <p>No materials have been shared yet.</p>}</Sheet>
+        <Sheet title="Your activity" note="Your missions and practice so far." actions={<LinkArrow href="/student/progress">View progress</LinkArrow>}>
             <dl className="student-counts"><div><dt>Pending missions</dt><dd>{data.pending}</dd></div>
               <div><dt>Completed missions</dt><dd>{data.completed}</dd></div>
               <div><dt>Practice attempts</dt><dd>{data.practice_attempts}</dd></div></dl>
-            <LinkArrow href="/student/progress">View progress</LinkArrow>
             <div className="student-mission-summary">
               <h3>Upcoming missions</h3>
               {upcoming.length ? <MissionList items={upcoming.slice(0, 5)} /> : <p>No upcoming deadlines.</p>}
               {recent.length > 0 && <><h3>Recent mission updates</h3><MissionList items={recent} /></>}
             </div>
-          </Panel>
-        </div>
+        </Sheet>
       </div>
     }}</ResourcePage>
   </>
 }
 
 export function CourseLearning({ course }: { course: CourseDetail }) {
-  return <div className="student-stack">
-    {course.description && <p>{course.description}</p>}
-    <Panel title="Weekly topics">
+  return <>
+    <Sheet title="Weekly topics" note={course.description || undefined}>
       {course.topics.length ? <ul className="student-topics">{course.topics.map(topic => <li key={topic.id}>
         <details><summary><BookOpen size={16} aria-hidden="true" /> Week {topic.week} · {topic.title}</summary>
           {topic.content && <p className="student-copy">{topic.content}</p>}
           {course.materials.some(item => item.topic_id === topic.id) && <Materials courseId={course.id} items={course.materials.filter(item => item.topic_id === topic.id)} />}
         </details>
       </li>)}</ul> : <p>No weekly topics are available.</p>}
-    </Panel>
-    <Panel title="Learning objectives">{course.objectives.length
+    </Sheet>
+    <Sheet title="Learning objectives" note="What you should be able to do after this course.">{course.objectives.length
       ? <ul className="student-bullets">{course.objectives.map((item, index) => <li key={index}>{item}</li>)}</ul>
-      : <p>No learning objectives are available.</p>}</Panel>
-    <Panel title="Shared materials"><Materials courseId={course.id} items={course.materials} /></Panel>
-  </div>
+      : <p>No learning objectives are available.</p>}</Sheet>
+    <Sheet title="Shared materials" note="Files your lecturer shared with this course."><Materials courseId={course.id} items={course.materials} /></Sheet>
+  </>
 }
 
 export function MissionActivity({ initial, csrf }: { initial: MissionDetail; csrf: string }) {
@@ -153,16 +150,15 @@ export function MissionActivity({ initial, csrf }: { initial: MissionDetail; csr
     void update('submit', String(fields.get('response')))
   }
 
-  return <div className="student-stack">
-    <PageTitle title={item.title} detail={missionLabels[item.state] + ' · Due ' + formatDate(item.due_at)} />
-    <Panel title="Your assignment">
+  return <>
+    <Sheet title="Your assignment" note="Complete the instructions and submit a written response by the deadline."
+      top={<PageTitle title={item.title} detail={missionLabels[item.state] + ' · Due ' + formatDate(item.due_at)} />}>
       {item.description && <p className="student-copy">{item.description}</p>}
       <p className="student-copy">{item.instructions}</p>
       {item.objectives.length > 0 && <ul className="student-bullets">{item.objectives.map((objective, index) => <li key={index}>{objective}</li>)}</ul>}
-      <p>Complete the instructions and submit a written response by the deadline.</p>
-    </Panel>
-    {item.materials.length > 0 && <Panel title="Mission resources"><Materials courseId={item.course_id} items={item.materials} /></Panel>}
-    <Panel title="Your response">
+    </Sheet>
+    {item.materials.length > 0 && <Sheet title="Mission resources" note="Files that help with this mission."><Materials courseId={item.course_id} items={item.materials} /></Sheet>}
+    <Sheet title="Your response">
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" className="course-error">{error}</p>}
       {item.state === 'cancelled' && <p>The lecturer cancelled this mission. Submissions are closed.</p>}
@@ -174,6 +170,6 @@ export function MissionActivity({ initial, csrf }: { initial: MissionDetail; csr
         <label className="course-field"><span>Written response</span><textarea name="response" maxLength={12000} rows={6} required /></label>
         <button className="button primary-button" disabled={busy}>{busy ? 'Submitting…' : 'Submit response'}</button>
       </form>}
-    </Panel>
-  </div>
+    </Sheet>
+  </>
 }

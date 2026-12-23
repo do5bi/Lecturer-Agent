@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { errorMessage } from '../../app/api'
 import { WorkspaceLink } from '../lecturer/routes'
 import { coursePath, formatDate, writeStudent, type CourseDetail } from './api'
 import { studentAgentApi, type CheckQuestion, type Conversation, type Memory, type Plan, type Preferences, type AgentApi, type Status, type Turn } from '../ai-agent/agentApi'
+import { Sheet } from '../../app/shell/Sheet'
 import { Panel } from './StudentPages'
 
 const suggestions = ['Explain the main idea using an example.', 'Ask me a question to check my understanding.',
@@ -188,7 +189,7 @@ function Chat({ api, contextId, title, answerCheck }: { api: AgentApi; contextId
   </div>
 }
 
-function PlanView({ api, contextId, course }: { api: AgentApi; contextId: string; course: CourseDetail }) {
+function PlanView({ api, contextId, course, top }: { api: AgentApi; contextId: string; course: CourseDetail; top: ReactNode }) {
   const [plans, setPlans] = useState<Plan[]>()
   const [loadError, setLoadError] = useState('')
   const action = useAction()
@@ -200,8 +201,7 @@ function PlanView({ api, contextId, course }: { api: AgentApi; contextId: string
     return () => controller.abort()
   }, [api, contextId])
 
-  return <Panel title="Learning plan">
-    <p>Suggested practice from your learning agent.</p>
+  return <Sheet title="Learning plan" note="Suggested practice from your learning agent." top={top}>
     <ActionState {...action} />
     {!plans && !loadError && <p role="status">Loading your plan…</p>}
     {loadError && <p role="alert" className="course-error">{loadError}</p>}
@@ -216,7 +216,7 @@ function PlanView({ api, contextId, course }: { api: AgentApi; contextId: string
       })}>{plans?.length ? 'Refresh plan' : 'Generate plan'}</button>
       <WorkspaceLink className="button secondary-button" href={coursePath(course.id) + '/practice'}>Open practice</WorkspaceLink>
     </div>
-  </Panel>
+  </Sheet>
 }
 
 function PrivacyView({ api }: { api: AgentApi }) {
@@ -248,9 +248,8 @@ function PrivacyView({ api }: { api: AgentApi }) {
     })
   }
 
-  return <div className="student-stack">
-    <Panel title="Learning memory and privacy">
-      <p>Your conversations are private. You can allow approved learning summaries to be shared with your lecturer or used for course analytics.</p>
+  return <>
+    <Sheet title="Learning memory and privacy" note="Your conversations are private. You can allow approved learning summaries to be shared with your lecturer or used for course analytics.">
       <ActionState {...action} />
       {notice && <p role="status">{notice}</p>}
       {loadError && <p role="alert" className="course-error">{loadError}</p>}
@@ -265,8 +264,8 @@ function PrivacyView({ api }: { api: AgentApi }) {
         <label><input type="checkbox" name="analytics" defaultChecked={privacy.share_analytics} /> Use approved summaries for course analytics</label>
         <button className="button primary-button" disabled={action.busy}>Save preferences</button>
       </form>}
-    </Panel>
-    {memory && <Panel title="Remembered observations">
+    </Sheet>
+    {memory && <Sheet title="Remembered observations" note="What your agent has noted about your learning. You can remove any of it.">
       {!memory.observations.length && <p>Your agent has no recorded observations.</p>}
       <ul className="student-rows">{memory.observations.map(item => <li key={item.id}>
         <div><strong>{item.outcome.replaceAll('_', ' ')}</strong><p>{formatDate(item.observed_at)}{item.provenance === 'demo' ? ' · Demo observation' : ''}</p></div>
@@ -281,8 +280,8 @@ function PrivacyView({ api }: { api: AgentApi }) {
         const result = await api.memory(memory.next_before ?? undefined)
         setMemory({ ...result, observations: [...memory.observations, ...result.observations] })
       })}>Load older observations</button>}
-    </Panel>}
-  </div>
+    </Sheet>}
+  </>
 }
 
 export function StudentAgent({ course, csrf, view }: { course: CourseDetail; csrf: string; view: 'agent' | 'plan' | 'privacy' }) {
@@ -321,12 +320,13 @@ export function StudentAgent({ course, csrf, view }: { course: CourseDetail; csr
       <p>The course’s lecture-revision policy does not allow this activity.</p>
     </Panel>
   }
+  const picker = selected ? <label className="course-field student-context"><span>Lecture revision topic</span>
+    <select value={contextId} onChange={event => setContextId(event.target.value)}>
+      {course.topics.map(topic => <option key={topic.id} value={topic.id}>Week {topic.week} · {topic.title}</option>)}
+    </select></label> : <p>No lecture revision activity is available for AI assistance.</p>
+  if (selected && view === 'plan') return <PlanView key={contextId} api={api} contextId={contextId} course={course} top={picker} />
   return <div className="student-stack">
-    {selected ? <label className="course-field student-context"><span>Lecture revision topic</span>
-      <select value={contextId} onChange={event => setContextId(event.target.value)}>
-        {course.topics.map(topic => <option key={topic.id} value={topic.id}>Week {topic.week} · {topic.title}</option>)}
-      </select></label> : <p>No lecture revision activity is available for AI assistance.</p>}
-    {selected && (view === 'plan' ? <PlanView key={contextId} api={api} contextId={contextId} course={course} />
-      : <Chat key={contextId} api={api} contextId={contextId} title={selected.title} answerCheck={answerCheck} />)}
+    {picker}
+    {selected && (<Chat key={contextId} api={api} contextId={contextId} title={selected.title} answerCheck={answerCheck} />)}
   </div>
 }

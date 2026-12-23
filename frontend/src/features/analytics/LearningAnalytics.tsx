@@ -4,6 +4,7 @@ import { errorMessage } from '../../app/api'
 import { useResource, type Course } from '../lecturer/courseApi'
 import { updateWorkspaceQuery, useWorkspaceQuery } from '../lecturer/routes'
 import { Dialog, Pill } from '../lecturer/ui'
+import { Sheet } from '../../app/shell/Sheet'
 import {
   approveIntervention, courseEndpoint, impactEndpoint, levelLabels, levelTone, percent,
   type Impact, type Insight, type Insights, type Intervention, type KnowledgeMap, type Level, type MapNode, type Snapshot, type Summary,
@@ -68,7 +69,8 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
   }
   const askApproval = (insight: { id: string; title: string; action: string }) => { setApproveError(''); setPending(insight) }
 
-  return <section className="analytics-page">
+  return <div className="analytics-page">
+    <section className="sheet analytics-start" aria-labelledby="workspace-title">
     <header className="analytics-head">
       <div>
         <h1 id="workspace-title" tabIndex={-1}>Learning Analytics</h1>
@@ -95,17 +97,15 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
     {summary.state === 'error' && <p className="course-error" role="alert">{summary.message} <button type="button" className="plain-button" onClick={() => setRevision(value => value + 1)}>Try again</button></p>}
     {summary.state === 'loading' && <p role="status">Loading estimates…</p>}
     {summary.state === 'ready' && <Monitoring summary={summary.data} />}
+    </section>
 
-    <section className="analytics-section" aria-labelledby="analytics-map">
-      <h2 id="analytics-map">Knowledge map</h2>
+    <Sheet className="sheet-wide" id="analytics-map" title="Knowledge map" note="Which concept builds on which, and how strong the class is in each.">
       {map.state === 'loading' && <p role="status">Loading the knowledge map…</p>}
       {map.state === 'error' && <p className="course-error" role="alert">{map.message}</p>}
       {map.state === 'ready' && <ConceptMap data={map.data} archived={archived} onApprove={askApproval} />}
-    </section>
+    </Sheet>
 
-    <section className="analytics-section" aria-labelledby="analytics-insights">
-      <h2 id="analytics-insights">Suggested actions</h2>
-      <p className="analytics-hint">Rule-based suggestions from the aggregates above. Nothing is applied until you approve it.</p>
+    <Sheet id="analytics-insights" title="Suggested actions" note="Rule-based suggestions from the aggregates above. Nothing is applied until you approve it.">
       {insights.state === 'loading' && <p role="status">Loading suggestions…</p>}
       {insights.state === 'error' && <p className="course-error" role="alert">{insights.message}</p>}
       {insights.state === 'ready' && (insights.data.insights.length
@@ -113,10 +113,9 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
           approved={interventions.state === 'ready' && interventions.data.some(entry => entry.insight_id === item.id)}
           archived={archived} onApprove={() => askApproval(item)} />)}</ul>
         : <p className="analytics-empty">No suggestions at this point. Estimates do not show a group-level gap.</p>)}
-    </section>
+    </Sheet>
 
-    <section className="analytics-section" aria-labelledby="analytics-impact">
-      <h2 id="analytics-impact">Intervention impact</h2>
+    <Sheet className="sheet-wide" id="analytics-impact" title="Intervention impact" note="What changed after an action you approved.">
       {interventions.state === 'ready' && !interventions.data.length && <p className="analytics-empty">Approve a suggested action to track its impact here.</p>}
       {interventions.state === 'ready' && !!interventions.data.length && <>
         <div className="intervention-tabs" role="group" aria-label="Approved interventions">
@@ -127,7 +126,7 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
         <ImpactView key={(selectedIntervention ?? interventions.data[0].id) + (asOf ?? '')}
           id={selectedIntervention ?? interventions.data[0].id} asOf={asOf} revision={revision} />
       </>}
-    </section>
+    </Sheet>
 
     {pending && <Dialog title="Approve intervention" onClose={() => !busy && setPending(null)}>
       <div className="approve-dialog">
@@ -142,7 +141,7 @@ function CourseAnalytics({ course, csrf }: { course: Course; csrf: string }) {
         </div>
       </div>
     </Dialog>}
-  </section>
+  </div>
 }
 
 function Count({ label, value, minGroup, tone }: { label: string; value: number | null; minGroup: number; tone?: string }) {
@@ -171,7 +170,7 @@ function Monitoring({ summary }: { summary: Summary }) {
         <span className="mastery-value">{item.value !== null ? percent(item.value) : ''} <Pill tone={levelTone[item.level]}>{levelLabels[item.level]}</Pill></span>
       </li>)}
     </ul>
-    <div className="analytics-columns">
+    <div className="analytics-columns on-panel">
       <div>
         <h3>Common errors <small>last 21 days</small></h3>
         {summary.common_errors.length ? <ul className="analytics-list">{summary.common_errors.map(item =>

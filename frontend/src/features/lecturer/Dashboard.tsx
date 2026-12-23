@@ -8,6 +8,7 @@ import { recommendationEndpoint, recommendationsFor, priorityLabels, type Recomm
 import { materialsFor, type Material } from './materialApi'
 import { DashboardMissions } from './Missions'
 import { studentsFor, type Enrollment } from './enrollmentApi'
+import { Sheet } from '../../app/shell/Sheet'
 import './decision-desk.css'
 
 function OverviewCourse({ course, revision }: { course: Course; revision: number }) {
@@ -43,6 +44,7 @@ function OverviewCourse({ course, revision }: { course: Course; revision: number
     : 'No recommendations need review for this course.'
 
   return <div className="desk-page teaching-overview">
+    <section className="sheet overview-start" aria-labelledby="overview-briefing"><div className="overview-start-grid">
     <header className="desk-intro">
       <h1 id="workspace-title" tabIndex={-1}>Teaching Decision Desk</h1>
       <p className="desk-meta"><strong>{course.code} · {course.name}</strong>
@@ -67,12 +69,10 @@ function OverviewCourse({ course, revision }: { course: Course; revision: number
         Open Lecturer Agent <ArrowUpRight size={15} aria-hidden="true" />
       </WorkspaceLink>
     </section>
+    </div></section>
 
-    <div className="overview-columns">
-      <section className="overview-recommendations" aria-labelledby="overview-recommendations">
-        <header className="overview-section-heading"><h2 id="overview-recommendations">Teaching priorities</h2>
-          <WorkspaceLink className="text-link" href={recommendationsFor(course.id)}>View all recommendations <ArrowRight size={15} aria-hidden="true" /></WorkspaceLink>
-        </header>
+    <Sheet id="overview-recommendations" title="Teaching priorities" note="What to do next in this course, based on its own records."
+      actions={<WorkspaceLink className="text-link" href={recommendationsFor(course.id)}>View all recommendations <ArrowRight size={15} aria-hidden="true" /></WorkspaceLink>}>
         {recommendations.state === 'loading' && <p className="overview-resource-note" role="status">Loading recommendations…</p>}
         {recommendations.state === 'error' && <p className="course-error" role="alert">{recommendations.message} <button type="button" className="plain-button" onClick={retry}>Try again</button></p>}
         {recommendations.state === 'ready' && !lead && <p className="overview-resource-note">{archived ? 'Open recommendations to see saved reviews.' : 'Your recommendation queue is clear.'}</p>}
@@ -89,9 +89,8 @@ function OverviewCourse({ course, revision }: { course: Course; revision: number
             </WorkspaceLink></li>)}
           </ul>}
         </>}
-      </section>
-      <DashboardMissions course={course} />
-    </div>
+    </Sheet>
+    <DashboardMissions course={course} />
   </div>
 }
 

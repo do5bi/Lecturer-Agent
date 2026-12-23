@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, apiJson, errorMessage } from '../../app/api'
 import { WorkspaceLink } from '../lecturer/routes'
 import { coursePath, formatDate, writeStudent, type Attempt, type Course, type Mission, type Quiz } from './api'
+import { Sheet } from '../../app/shell/Sheet'
 import { Courses, MissionList, PageTitle, Panel, ResourcePage } from './StudentPages'
 
 function AttemptResult({ attempt }: { attempt: Attempt }) {
@@ -41,13 +42,11 @@ function QuizForm({ quiz, courseId, csrf, onComplete }: { quiz: Quiz; courseId: 
     finally { sending.current = false; setBusy(false) }
   }
 
-  return <Panel title={quiz.title}>
-    <span className="pill tone-watch">Demo practice quiz</span>
+  return <Sheet title={quiz.title} note={quiz.instructions} actions={<span className="pill tone-watch">Demo practice quiz</span>}>
     {result ? <><AttemptResult attempt={result} /><button className="button secondary-button" onClick={() => {
       attempt.current = undefined
       setResult(undefined)
     }}>Practice again</button></> : <form className="student-stack" onSubmit={submit}>
-      <p>{quiz.instructions}</p>
       {quiz.questions.map(question => <fieldset className="student-question" key={question.id}>
         <legend>{question.prompt}</legend>
         {question.options.map((option, index) => <label key={option}>
@@ -57,7 +56,7 @@ function QuizForm({ quiz, courseId, csrf, onComplete }: { quiz: Quiz; courseId: 
       {error && <p role="alert" className="course-error">{error}</p>}
       <button className="button primary-button" disabled={busy}>{busy ? 'Scoring…' : 'Submit answers'}</button>
     </form>}
-  </Panel>
+  </Sheet>
 }
 
 function AttemptHistory({ items }: { items: Attempt[] }) {
@@ -70,13 +69,13 @@ function AttemptHistory({ items }: { items: Attempt[] }) {
 export function StudentPractice({ courseId, csrf }: { courseId: string; csrf: string }) {
   const [revision, setRevision] = useState(0)
   const base = coursePath(courseId) + '/practice'
-  return <div className="student-stack">
+  return <>
     <ResourcePage<Quiz[]> path={base}>{items => items.length ? items.map(quiz => <QuizForm key={quiz.id} quiz={quiz}
-      courseId={courseId} csrf={csrf} onComplete={() => setRevision(value => value + 1)} />) : <Panel title="Available quizzes"><p>No practice quizzes are available for this course.</p></Panel>}</ResourcePage>
-    <Panel title="Attempt history">
+      courseId={courseId} csrf={csrf} onComplete={() => setRevision(value => value + 1)} />) : <Sheet title="Available quizzes"><p>No practice quizzes are available for this course.</p></Sheet>}</ResourcePage>
+    <Sheet title="Attempt history" note="Your earlier answers, with the explanation of each question.">
       <ResourcePage<Attempt[]> key={revision} path={base + '/attempts'}>{items => <AttemptHistory items={items} />}</ResourcePage>
-    </Panel>
-  </div>
+    </Sheet>
+  </>
 }
 
 type Estimate = {
@@ -114,12 +113,11 @@ export function StudentProgress({ courseId }: { courseId: string }) {
   }
 
   const base = coursePath(courseId)
-  return <div className="student-stack">
-    <Panel title="Mission milestones"><ResourcePage<Mission[]> path={base + '/missions'}>{items => <MissionList items={items} />}</ResourcePage></Panel>
-    <Panel title="Practice results"><ResourcePage<Attempt[]> path={base + '/practice/attempts'}>{items => <AttemptHistory items={items} />}</ResourcePage></Panel>
-    <Panel title="Estimated mastery">
-      <p>Mastery estimates are separate from official grades.</p>
-      {estimate === undefined && <button className="button secondary-button" disabled={busy} onClick={() => void viewEstimates()}>{busy ? 'Checking…' : 'Check for estimates'}</button>}
+  return <>
+    <Sheet title="Mission milestones" note="Every mission of this course and where you stand."><ResourcePage<Mission[]> path={base + '/missions'}>{items => <MissionList items={items} />}</ResourcePage></Sheet>
+    <Sheet title="Practice results" note="Your practice attempts and scores."><ResourcePage<Attempt[]> path={base + '/practice/attempts'}>{items => <AttemptHistory items={items} />}</ResourcePage></Sheet>
+    <Sheet title="Estimated mastery" note="Mastery estimates are separate from official grades.">
+      {estimate === undefined && <button className="button primary-button" disabled={busy} onClick={() => void viewEstimates()}>{busy ? 'Checking…' : 'Check for estimates'}</button>}
       {estimate === null && <p>Personal mastery estimates are unavailable on this server.</p>}
       {error && <p role="alert" className="course-error">{error}</p>}
       {estimate && <>
@@ -132,15 +130,15 @@ export function StudentProgress({ courseId }: { courseId: string }) {
         </li>)}</ul> : <p>No concepts have been assessed.</p>}
         {estimate.suggestions.length > 0 && <ul className="student-bullets">{estimate.suggestions.map((item, index) => <li key={index}>{item}</li>)}</ul>}
       </>}
-    </Panel>
-  </div>
+    </Sheet>
+  </>
 }
 
 export function ProgressIndex() {
   return <><PageTitle title="Learning progress" detail="Choose a course to see activity, practice results, and any available estimates." />
     <Panel title="Your courses"><ResourcePage<Course[]> path="/student/courses">{items => items.length
       ? <ul className="student-rows">{items.map(item => <li key={item.id}><strong>{item.code} · {item.name}</strong>
-        <WorkspaceLink className="button secondary-button" href={coursePath(item.id) + '/progress'}>View progress</WorkspaceLink></li>)}</ul>
+        <WorkspaceLink className="button primary-button" href={coursePath(item.id) + '/progress'}>View progress</WorkspaceLink></li>)}</ul>
       : <Courses courses={items} />}</ResourcePage></Panel>
   </>
 }

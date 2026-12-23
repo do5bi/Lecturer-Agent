@@ -9,6 +9,7 @@ import { changeMission, missionCreatePath, missionLabels, missionPath, missionSt
 import { updateWorkspaceQuery, useWorkspaceQuery, WorkspaceLink } from './routes'
 import { Pill } from './ui'
 import { policiesFor } from './policyApi'
+import { Sheet } from '../../app/shell/Sheet'
 import './missions.css'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -27,8 +28,7 @@ function StudentProgress({ id, revision }: { id: string; revision: string }) {
   const [retry, setRetry] = useState(0)
   const resource = useResource<MissionProgress>(`/missions/${id}/progress?r=${encodeURIComponent(revision)}`, retry)
   const data = resource.state === 'ready' ? resource.data : null
-  return <section className="mission-detail-copy mission-progress" aria-labelledby="mission-progress-title">
-    <h2 id="mission-progress-title">Student progress</h2>
+  return <Sheet className="mission-progress" id="mission-progress-title" title="Student progress" note="The status of each student. Their answers stay private.">
     {resource.state === 'loading' && <p role="status">Loading student progress…</p>}
     {resource.state === 'error' && <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button"
       onClick={() => setRetry(value => value + 1)}>Try again</button></p>}
@@ -43,7 +43,7 @@ function StudentProgress({ id, revision }: { id: string; revision: string }) {
         </tr>)}</tbody>
       </table>
     </>}
-  </section>
+  </Sheet>
 }
 
 export function MissionBadge({ status }: { status: MissionStatus }) {
@@ -124,7 +124,7 @@ export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
   const resource = useResource<MissionDetail>('/missions/' + id, retry)
   const mission = updated ?? (resource.state === 'ready' ? resource.data : null)
   const allowed = mission?.course_status === 'active'
-  return <section className="missions-page mission-details">
+  return <div className="missions-page mission-details"><section className="sheet" data-label="Mission" aria-labelledby="workspace-title">
     <WorkspaceLink className="course-back" href={missionsPath}>
       <ArrowLeft size={16} aria-hidden="true" /> Learning missions
     </WorkspaceLink>
@@ -151,20 +151,23 @@ export function MissionPage({ id, csrf }: { id: string; csrf: string }) {
         <div><dt>Updated</dt><dd><MissionTime value={mission.updated_at} /></dd></div>
       </dl>
       <p className="mission-policy-link"><WorkspaceLink className="text-link" href={policiesFor(mission.course_id)}>Course academic policies</WorkspaceLink></p>
+      <div className="mission-copies">
       {mission.description && <section className="mission-detail-copy"><h2>Description</h2><p>{mission.description}</p></section>}
-      <section className="mission-detail-copy"><h2>Instructions</h2><p>{mission.instructions || 'No instructions yet.'}</p></section>
+      <section className="mission-detail-copy on-panel"><h2>Instructions</h2><p>{mission.instructions || 'No instructions yet.'}</p></section>
       <section className="mission-detail-copy"><h2>Learning objectives</h2>
         {mission.objectives.length ? <ul>{mission.objectives.map(item => <li key={item.id}>{item.text}{item.archived_at ? ' (archived)' : ''}</li>)}</ul> : <p>No linked objectives.</p>}
       </section>
-      {mission.status !== 'draft' && <StudentProgress id={id} revision={mission.status + ':' + (mission.published_at ?? '')} />}
+      </div>
     </>}
+    </section>
+    {mission && mission.status !== 'draft' && <StudentProgress id={id} revision={mission.status + ':' + (mission.published_at ?? '')} />}
     {action && <ConfirmCourseAction title={lifecycle[action].label + '?'} label={lifecycle[action].label}
       description={lifecycle[action].description} close={() => setAction(null)} operation={async () => {
         setUpdated(await changeMission(id, action, csrf))
         setMessage(lifecycle[action].message)
         setAction(null)
       }} />}
-  </section>
+  </div>
 }
 
 export function DashboardMissions({ course }: { course: Course }) {
@@ -173,18 +176,17 @@ export function DashboardMissions({ course }: { course: Course }) {
   const deadlines = resource.state === 'ready' ? resource.data
     .filter(item => item.due_at && Date.parse(item.due_at) >= Date.now())
     .sort((left, right) => Date.parse(left.due_at!) - Date.parse(right.due_at!)).slice(0, 4) : []
-  return <section className="overview-missions" id="learning-missions" aria-labelledby="missions-title">
-    <header className="overview-section-heading"><h2 id="missions-title">Upcoming missions</h2>
-      <WorkspaceLink className="text-link" href={missionsFor(course.id)}>Manage missions <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
-    </header>
+  return <Sheet id="missions-title" title="Upcoming missions" note="Published missions with a deadline ahead." actions={<>
+    {course.status === 'active' && <WorkspaceLink className="button primary-button" href={missionCreatePath(course.id)}>
+      <Plus size={16} aria-hidden="true" /> Create a mission
+    </WorkspaceLink>}
+    <WorkspaceLink className="text-link" href={missionsFor(course.id)}>Manage missions <ArrowUpRight size={15} aria-hidden="true" /></WorkspaceLink>
+  </>}>
     {resource.state === 'loading' ? <p className="overview-resource-note" role="status">Loading missions…</p>
       : resource.state === 'error' ? <p className="course-error" role="alert">{resource.message} <button type="button" className="plain-button" onClick={() => setRetry(value => value + 1)}>Try again</button></p>
       : deadlines.length ? <ul className="overview-deadlines">{deadlines.map(item => <li key={item.id}>
         <WorkspaceLink href={missionPath(item.id)}><bdi>{item.title}</bdi><ArrowUpRight size={14} aria-hidden="true" /></WorkspaceLink>
         <MissionTime value={item.due_at!} />
       </li>)}</ul> : <p className="overview-resource-note">No upcoming published missions.</p>}
-    {course.status === 'active' && <WorkspaceLink className="text-link overview-mission-create" href={missionCreatePath(course.id)}>
-      <Plus size={15} aria-hidden="true" /> Create a mission
-    </WorkspaceLink>}
-  </section>
+  </Sheet>
 }
