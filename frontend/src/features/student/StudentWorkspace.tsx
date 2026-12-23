@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, BookOpenText, ChartNoAxesCombined, ChevronDown, ClipboardList, Gauge, LayoutGrid, ListChecks, LogOut, Network, PencilLine, ShieldCheck, Sparkles,
+  BookOpen, BookOpenText, ChartNoAxesCombined, ChevronDown, ClipboardList, Gauge, LayoutGrid, ListChecks, LogOut, PencilLine, ShieldCheck, Sparkles,
 } from 'lucide-react'
 import { errorMessage } from '../../app/api'
 import type { BrowserSession } from '../../app/session'
@@ -14,7 +14,7 @@ import { ProgressIndex, StudentPractice, StudentProgress } from './StudentPracti
 import { StudentAgent } from './StudentAgent'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
-import { Taskbar, TaskbarButton, useTaskbar, type TaskbarGroup } from '../../app/shell/Taskbar'
+import { Sidebar, SidebarButton, useSidebar, type SidebarGroup } from '../../app/shell/Sidebar'
 import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
 import { StudentQuickChat } from './QuickChat'
 import './student.css'
@@ -38,7 +38,7 @@ const tabs = [
   { path: '/privacy', label: 'Memory and privacy', icon: ShieldCheck },
 ]
 
-function taskbarGroups(path: string, courseId?: string, view = ''): TaskbarGroup[] {
+function sidebarGroups(path: string, courseId?: string, view = ''): SidebarGroup[] {
   const groups = [{
     label: 'Student workspace',
     items: navigation.map(item => ({ ...item, active: path === item.href || (!courseId && item.href !== '/student' && path.startsWith(item.href + '/')) })),
@@ -88,7 +88,7 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
   const scroll = useRef<HTMLElement>(null)
   const lastPath = useRef(path)
   const route = /^\/student\/courses\/([\da-f-]{36})(.*)$/.exec(path)
-  const taskbar = useTaskbar(path)
+  const sidebar = useSidebar(path)
   useAppearance(appearance)
   function chooseAppearance(value: Appearance) {
     rememberAppearance(value)
@@ -123,12 +123,10 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
       event.preventDefault()
       scroll.current?.focus()
     }}>Skip to content</a>
+    <Sidebar sidebar={sidebar} label="Student workspace" home="/student" groups={sidebarGroups(path, route?.[1], route?.[2])} />
     <div className="workspace-body">
       <header className="topbar student-topbar">
-        <WorkspaceLink href="/student" className="brand" aria-label="Cassandra home">
-          <span className="brand-mark"><Network size={20} strokeWidth={1.7} aria-hidden="true" /></span><strong>Cassandra</strong>
-        </WorkspaceLink>
-        <TaskbarButton taskbar={taskbar} />
+        <SidebarButton sidebar={sidebar} />
         <strong className="student-header-name">Student workspace</strong>
         <div className="topbar-tools">
           <ThemeToggle onChange={chooseAppearance} />
@@ -175,6 +173,5 @@ export function StudentWorkspace({ session, signOut }: { session: BrowserSession
     <AssistantLauncher subtitle="Personal Agent" teaser="Hi! Need help with a topic?">
       <StudentQuickChat courseId={route?.[1]} csrf={session.csrf_token} />
     </AssistantLauncher>
-    <Taskbar taskbar={taskbar} label="Student workspace" groups={taskbarGroups(path, route?.[1], route?.[2])} />
   </div>
 }

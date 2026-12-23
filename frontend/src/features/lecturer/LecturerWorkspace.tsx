@@ -34,7 +34,7 @@ import { LearningAnalytics } from '../analytics/LearningAnalytics'
 import { analyticsPath } from '../analytics/analyticsApi'
 import { AssistantLauncher } from '../../app/shell/AssistantLauncher'
 import { SectionRail } from '../../app/shell/SectionRail'
-import { Taskbar, TaskbarButton, useTaskbar } from '../../app/shell/Taskbar'
+import { Sidebar, SidebarButton, useSidebar } from '../../app/shell/Sidebar'
 import { switchAppearance, ThemeToggle } from '../../app/shell/ThemeToggle'
 import { LecturerQuickChat } from './QuickChat'
 
@@ -49,7 +49,7 @@ function saveLocal(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* The current session remains usable. */ }
 }
 
-function taskbarGroups(path: string, courseId?: string) {
+function sidebarGroups(path: string, courseId?: string) {
   return navigation.map(group => ({
     label: group.label,
     items: group.items.map(item => ({
@@ -177,8 +177,8 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
   const profile = session.user.display_name
   const initials = profile.trim().split(/\s+/).slice(-2).map(name => name[0]).join('').toUpperCase()
 
-  const taskbar = useTaskbar(path)
-  const closeTaskbar = taskbar.close
+  const sidebar = useSidebar(path)
+  const closeSidebar = sidebar.close
   const [searchOpen, setSearchOpen] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const header = useRef<HTMLElement>(null)
@@ -200,13 +200,13 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setPanel(null)
-        closeTaskbar()
+        closeSidebar()
         setSearchOpen(true)
       }
     }
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
-  }, [closeTaskbar])
+  }, [closeSidebar])
 
   useEffect(() => {
     if (!panel) return
@@ -268,12 +268,10 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
   return (
     <div className="workspace">
       <a href="#workspace-main" className="skip-link">Skip to content</a>
+      <Sidebar sidebar={sidebar} label="Lecturer navigation" home={courseLocation(overviewPath, selectedCourse?.id)} groups={sidebarGroups(path, selectedCourse?.id)} />
       <div className="workspace-body">
         <header className="topbar" ref={header}>
-          <WorkspaceLink className="brand" href={courseLocation(overviewPath, selectedCourse?.id)} aria-label="Cassandra home">
-            <span className="brand-mark"><Network size={20} strokeWidth={1.7} /></span><strong>Cassandra</strong>
-          </WorkspaceLink>
-          <TaskbarButton taskbar={taskbar} />
+          <SidebarButton sidebar={sidebar} />
           <div className="topbar-course">
             <button type="button" className="course-button" {...trigger('course')} aria-label="Switch course">
               <span className="course-icon"><Network size={16} /></span><span>{selectedCourse?.name ?? (directory.state === 'loading' ? 'Loading courses…' : 'Select a course')}</span><ChevronsUpDown size={15} />
@@ -386,7 +384,6 @@ export function LecturerWorkspace({ session, signOut, onProfile, onPasswordChang
       <AssistantLauncher subtitle={selectedCourse ? 'Lecturer Agent · ' + selectedCourse.code : 'Lecturer Agent'} teaser="Hi! Ask me about your course.">
         <LecturerQuickChat courseId={selectedCourse?.id} courseCode={selectedCourse?.code} csrf={session.csrf_token} />
       </AssistantLauncher>
-      <Taskbar taskbar={taskbar} label="Lecturer navigation" groups={taskbarGroups(path, selectedCourse?.id)} />
       {searchOpen && <SearchDialog courseId={selectedCourse?.id} onClose={() => setSearchOpen(false)} />}
     </div>
   )

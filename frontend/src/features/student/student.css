@@ -1,6 +1,6 @@
 .student-main { padding-bottom: 28px; }
 .student-topbar { justify-content: space-between; }
-.student-header-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 700; }
+.student-header-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; color: var(--muted); font-size: 13px; font-weight: 700; }
 .student-main .course-back { margin-bottom: 10px; }
 .student-stack, .student-panel { display: grid; gap: 15px; min-width: 0; }
 .student-panel { align-content: start; overflow-wrap: anywhere; }
@@ -33,7 +33,7 @@
 .student-feedback { display: grid; gap: 12px; list-style: decimal; }
 .student-question { display: grid; gap: 6px; border: 1px solid var(--line); padding: 10px 13px; border-radius: 8px; }
 .student-question legend { font-weight: 780; padding-inline: 5px; }
-.student-workspace :is(input[type="radio"], input[type="checkbox"], meter) { accent-color: var(--accent); }
+.student-workspace :is(input[type="radio"], input[type="checkbox"], meter) { accent-color: var(--primary); }
 .student-mastery { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .student-question { max-width: 100%; }
 .student-context { max-width: 420px; }
@@ -48,6 +48,6 @@
 @media (max-width: 720px) {
   .student-grid, .student-agent-grid { grid-template-columns: minmax(0, 1fr); }
   .student-rows > li { align-items: flex-start; }
-  .student-header-name { padding-left: 4px; border-left: 0; }
+  .student-header-name { padding-left: 4px; }
 }
 .student-check { display: grid; gap: 8px; margin-top: 10px; padding: 10px 13px; border: 1px solid var(--focus); border-radius: 8px; }

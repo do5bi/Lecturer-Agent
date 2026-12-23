@@ -4,47 +4,53 @@
 
 :root {
   color-scheme: light;
-  /* Cassandra brand: beige carries the light theme, a warm black carries the dark theme, and midnight purple stands out
-     on both. Sage, lavender and clay support them. */
-  --midnight: #2b1354;
-  --midnight-deep: #1c0b38;
-  --violet: #4e2a8d;
-  --lavender: #b29ded;
-  --beige: #e9dcc4;
-  --sage: #9cb386;
-  --sage-deep: #56704b;
-  --clay: #c98b6b;
+  /* The three Cassandra colours. Cream carries the page (about 60%), brown is second (30%), and baby blue is the loud
+     one for buttons and for whatever is selected (10%). The dark theme puts the black of flow-ya.com where the cream
+     was, a brown tuned to that black, and the same baby blue. */
+  --cream: #f2e8da;
+  --brown: #3b2418;
+  --blue: #8ec5ff;
 
-  --canvas: #ece0ca;
-  --surface: #f6eede;
-  --raised: #fdf8ee;
-  --ink: #1f1233;
-  --muted: #514565;
-  --quiet: #5d5173;
-  --line: #d3c4a7;
-  --soft: #e4d6bc;
-  --hover: #e6d9c0;
-  --accent: #3b1b6e;
-  --focus: #6741b1;
-  /* Midnight purple as a fill: primary buttons, selected tabs, the brand mark and the briefing. */
-  --primary: #3b1b6e;
-  --primary-hover: #4e2a8d;
-  --primary-ink: #fbf5e9;
-  --primary-line: #3b1b6e;
-  --track: #d9caac;
-  --good: #55744a;
-  --good-ink: #35502d;
-  --good-bg: #d9e3c8;
-  --watch: #946428;
-  --watch-ink: #60410f;
-  --watch-bg: #ecd3a4;
-  --urgent: #a34c43;
-  --urgent-ink: #772d26;
-  --urgent-bg: #f3d8ce;
-  --briefing: linear-gradient(105deg, #45227e, #2b1354 62%);
-  --briefing-ink: #fbf5e9;
+  --canvas: #f2e8da;
+  --canvas-deep: #e9dcc7;
+  --deep-card: #faf4ea;
+  --surface: #faf4ea;
+  --raised: #fffcf6;
+  --ink: #3b2418;
+  --muted: #694f40;
+  --quiet: #735848;
+  --line: #d8c6ae;
+  --soft: #e6d7c3;
+  --hover: #ebdfce;
+  /* Baby blue is too light for text on cream (1.5:1), so links stay brown there and carry a blue line. */
+  --accent: #6a3e25;
+  --accent-line: #8ec5ff;
+  --focus: #3b2418;
+  --primary: #8ec5ff;
+  --primary-hover: #76b8fc;
+  --primary-ink: #3b2418;
+  --primary-line: #6cb0f5;
+  /* Brown blocks: the sidebar, the briefing, the title bands and one section in three. */
+  --panel: #3b2418;
+  --panel-raised: #4e3324;
+  --panel-line: #69493a;
+  --panel-ink: #f2e8da;
+  --panel-muted: #d3bfa9;
+  --track: #d6c3a9;
+  /* States stay in the same family: blue, caramel and terracotta. Every state also has a word beside it. */
+  --good: #8ec5ff;
+  --good-ink: #3b2418;
+  --good-bg: #c9e2fb;
+  --watch: #b87333;
+  --watch-ink: #6b3f14;
+  --watch-bg: #f0d7b2;
+  --urgent: #b04a32;
+  --urgent-ink: #8a2f1c;
+  --urgent-bg: #f7d9cd;
+  --briefing: linear-gradient(115deg, #4e3324, #3b2418 58%);
+  --briefing-ink: #f2e8da;
 
-  --shadow: 0 14px 40px #2b13541c, 0 2px 8px #2b135410;
+  --shadow: 0 14px 40px #3b24181f, 0 2px 8px #3b241812;
   --sans: "Manrope Variable", "Segoe UI", sans-serif;
   --serif: "Newsreader Variable", Georgia, serif;
   --radius: 13px;
@@ -58,34 +64,34 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* The black of flow-ya.com. The surfaces are the same black, lightened with beige. */
   --canvas: #1b1413;
-  --surface: #241d1b;
-  --raised: #2b2421;
-  --ink: #f5ecdd;
-  --muted: #d0c5b6;
-  --quiet: #b9ad9f;
-  --line: #463e38;
-  --soft: #332b27;
-  --hover: #372f2b;
-  /* Midnight purple itself disappears on black, so text and fills use brighter steps of the same hue. */
-  --accent: #bba8f2;
-  --focus: #bba8f2;
-  --primary: #4e2a8d;
-  --primary-hover: #6038aa;
-  --primary-ink: #fbf5e9;
-  --primary-line: #8968d4;
-  --track: #3e3631;
-  --good: #a7be95;
-  --good-ink: #d5e3c9;
-  --good-bg: #2f3a28;
-  --watch: #d9ae72;
-  --watch-ink: #f2d9b0;
-  --watch-bg: #463520;
-  --urgent: #e0968a;
-  --urgent-ink: #f5ccc4;
-  --urgent-bg: #4d2a26;
-  --briefing: linear-gradient(105deg, #5a32a0, #34196a 68%);
+  --canvas-deep: #261b17;
+  --deep-card: #1b1413;
+  --surface: #251b18;
+  --raised: #2d211c;
+  --ink: #f2e8da;
+  --muted: #cdbca9;
+  --quiet: #b5a290;
+  --line: #4b372b;
+  --soft: #35241b;
+  --hover: #3d2a20;
+  --accent: #8ec5ff;
+  --focus: #8ec5ff;
+  --primary-hover: #b0d6ff;
+  --primary-line: #8ec5ff;
+  --panel: #462c1d;
+  --panel-raised: #5b3c2a;
+  --panel-line: #75503b;
+  --track: #4b372b;
+  --good-ink: #d3e8ff;
+  --good-bg: #37414f;
+  --watch: #d99a5b;
+  --watch-ink: #f3d6b1;
+  --watch-bg: #4c3828;
+  --urgent: #df7a5e;
+  --urgent-ink: #f8cdbf;
+  --urgent-bg: #502f26;
+  --briefing: linear-gradient(115deg, #5b3c2a, #462c1d 58%);
   --shadow: 0 16px 44px #0a0605b0, 0 2px 8px #0a060570;
 }
 
@@ -108,13 +114,11 @@ ul, ol { list-style: none; padding: 0; }
 .workspace-scroll:focus-visible { outline-offset: -3px; }
 .skip-link { position: fixed; top: 12px; left: 12px; z-index: 10; padding: 10px 16px; background: var(--raised); color: var(--ink); border-radius: 6px; font-weight: 750; }
 .skip-link:not(:focus-visible) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
-.brand { display: flex; align-items: center; gap: 9px; flex: none; border-radius: 10px; white-space: nowrap; }
-.brand strong { font-size: 16px; font-weight: 800; letter-spacing: -.45px; }
-.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--primary); color: var(--beige); box-shadow: inset 0 0 0 1px var(--primary-line); }
+.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--primary); color: var(--primary-ink); }
 
 .topbar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-inline: clamp(22px, 3vw, 52px); border-bottom: 1px solid var(--line); background: var(--canvas); }
 .topbar-course, .topbar-control { position: relative; min-width: 0; }
-.topbar-course { margin-right: auto; padding-left: 14px; border-left: 1px solid var(--line); }
+.topbar-course { margin-right: auto; }
 .topbar-tools { display: flex; align-items: center; flex: none; gap: 12px; }
 .course-button, .profile-button, .search-button { display: flex; align-items: center; gap: 8px; min-height: 39px; border-radius: 7px; font-size: 13px; font-weight: 760; white-space: nowrap; }
 .course-button { max-width: 100%; padding: 0 7px 0 0; }
@@ -149,14 +153,14 @@ ul, ol { list-style: none; padding: 0; }
 .plain-button[aria-disabled="true"] { opacity: .65; cursor: default; }
 .notification-row > .row-copy { flex: 1; }
 .notification-row .icon-button { width: 32px; height: 32px; }
-.plain-button { color: var(--accent); font-weight: 800; font-size: 11px; text-decoration: underline; text-underline-offset: 2px; }
+.plain-button { color: var(--accent); font-weight: 800; font-size: 11px; text-decoration: underline 2px var(--accent-line); text-underline-offset: 4px; }
 .appearance { padding: 10px 15px 14px; border: 0; }
 .appearance legend { position: relative; top: 7px; font-weight: 780; font-size: 11px; color: var(--muted); }
 .appearance .segmented { width: 100%; }
 .appearance .segmented button { flex: 1; }
 
 /* Every page starts at the same left edge, in one centred column. */
-.workspace-main { width: 100%; padding: 24px max(clamp(24px, 3vw, 54px), calc((100% - var(--page-width)) / 2)) 0; }
+.workspace-main { position: relative; width: 100%; padding: 0 max(var(--edge), calc((100% - var(--page-width)) / 2)); }
 .workspace-scroll .workspace-main > * { margin-inline: 0; }
 .page-intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 19px; }
 .course-context { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 12px; font-weight: 780; line-height: 1.4; }
@@ -173,7 +177,7 @@ ul, ol { list-style: none; padding: 0; }
 .primary-button:not(:disabled):hover { background: var(--primary-hover); filter: none; }
 .secondary-button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 
-.text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.text-link:hover, .plain-button:hover { color: var(--ink); text-decoration-thickness: 3px; }
 .dashboard-pair { display: grid; gap: 16px; margin-bottom: 16px; }
 
 .dashboard-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -185,7 +189,7 @@ ul, ol { list-style: none; padding: 0; }
 .progress-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: 10px; row-gap: 7px; margin: 6px 0 9px; }
 .segmented { display: flex; width: fit-content; max-width: 100%; padding: 3px; gap: 2px; border-radius: 7px; background: var(--soft); }
 .segmented button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; border-radius: 5px; padding: 3px 9px; color: var(--muted); font-size: 12px; font-weight: 760; line-height: 1.25; }
-.segmented button[aria-pressed="true"] { color: var(--ink); background: var(--raised); box-shadow: 0 1px 3px #2b135420; }
+.segmented button[aria-pressed="true"] { color: var(--ink); background: var(--raised); box-shadow: 0 1px 3px #3b241826; }
 .chart { display: grid; align-content: start; gap: 3px; margin-inline: -5px; }
 .chart-row { display: block; width: 100%; padding: 4px 5px 6px; text-align: left; border-radius: 6px; transition: background .15s ease; }
 .chart-row:hover, .chart-row[aria-expanded="true"] { background: var(--hover); }
@@ -205,7 +209,7 @@ ul, ol { list-style: none; padding: 0; }
 
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .section-heading .section-kicker { margin-bottom: 7px; }
-.text-link { display: flex; align-items: center; gap: 4px; flex: none; margin-top: 4px; color: var(--accent); font-size: 12px; font-weight: 800; }
+.text-link { display: flex; align-items: center; gap: 4px; flex: none; margin-top: 4px; color: var(--accent); font-size: 12px; font-weight: 800; text-decoration: underline 2px var(--accent-line); text-underline-offset: 4px; }
 .support-list > li + li, .mission-list > li + li, .activity-list > li + li { border-top: 1px solid var(--line); }
 .student-row, .mission-row, .activity-list > li { display: flex; align-items: center; gap: 9px; min-height: 57px; width: 100%; padding: 7px 0; text-align: left; }
 .student-row:hover .row-copy strong { text-decoration: underline; text-underline-offset: 2px; }
@@ -235,7 +239,7 @@ ul, ol { list-style: none; padding: 0; }
 .breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 12px; font-weight: 730; color: var(--muted); }
 .breadcrumbs a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .breadcrumbs [aria-current] { color: var(--ink); }
-.upcoming { display: grid; justify-items: start; gap: 12px; min-height: 355px; padding: clamp(22px, 5vw, 63px); }
+.upcoming { display: grid; justify-items: start; gap: 12px; min-height: 355px; margin-top: 28px; padding: clamp(22px, 5vw, 63px); }
 .upcoming-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--soft); color: var(--accent); }
 .upcoming h1 { font-size: clamp(40px, 6vw, 62px); margin: 0; }
 .upcoming p { max-width: 49ch; font-size: 14px; color: var(--muted); }
@@ -268,27 +272,22 @@ ul, ol { list-style: none; padding: 0; }
 @media (max-width: 1190px) {
   .search-button { min-width: auto; }
 }
-@media (max-width: 1000px) {
-  .brand strong { display: none; }
-}
 @media (max-width: 720px) {
   :root { --topbar-height: 57px; }
   .topbar { gap: 3px; padding-inline: 13px; }
   .topbar-tools { gap: 3px; }
   .course-button { gap: 5px; font-size: 12px; }
-  .course-icon, .brand { display: none; }
-  .topbar-course { padding-left: 7px; border-left: 0; }
+  .course-icon { display: none; }
+  .topbar-course { padding-left: 7px; }
   .course-popover { position: fixed; top: calc(var(--topbar-height) + 7px); left: 13px; }
   .profile-name, .profile-button > svg, .search-button > span, .search-button kbd { display: none; }
   .search-button { padding: 0; justify-content: center; width: 36px; border: 0; }
   .profile-avatar { width: 30px; height: 30px; }
   .notification-popover { right: -35px; }
-  .workspace-main { padding: 17px 15px 0; }
   .page-intro { flex-direction: column; align-items: stretch; padding-bottom: 15px; gap: 11px; }
   .page-intro h1 { margin-top: 10px; font-size: clamp(36px, 10vw, 52px); }
   .page-summary { font-size: 12px; }
 
-  .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dashboard-pair { grid-template-columns: minmax(0, 1fr); gap: 13px; margin-bottom: 13px; }
 
   .progress-panel, .section-panel { padding: 17px; }

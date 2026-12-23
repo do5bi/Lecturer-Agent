@@ -50,7 +50,7 @@
 .plan-views { margin-bottom: 13px; }
 .course-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 10px; }
 .archive-checkbox { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); font-weight: 750; cursor: pointer; }
-.archive-checkbox input { width: 16px; height: 16px; accent-color: var(--accent); }
+.archive-checkbox input { width: 16px; height: 16px; accent-color: var(--primary); }
 .plan-items { margin-top: 8px; }
 .plan-items > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 66px; padding: 10px 0; }
 .plan-items > li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
@@ -70,6 +70,15 @@
 .sign-in p { color: var(--muted); font-size: 13px; }
 .sign-in .course-error { color: var(--urgent-ink); }
 .sign-in button { width: fit-content; }
+/* Wide screens: the name stands on a brown side, and the form on cream beside it. */
+@media (min-width: 821px) {
+  .sign-in { position: relative; grid-template-columns: 38% minmax(0, 1fr); background: linear-gradient(90deg, var(--panel) 38%, var(--canvas) 38%); }
+  .sign-in-card { grid-column: 2; }
+  .sign-in-brand { position: absolute; left: clamp(28px, 4vw, 64px); bottom: clamp(30px, 7vh, 68px); flex-direction: column; align-items: flex-start; gap: 22px; margin: 0; color: var(--panel-ink); }
+  .sign-in-brand strong { font: 500 clamp(54px, 7vw, 116px)/.86 var(--serif); letter-spacing: -.05em; }
+  .sign-in-brand .brand-mark { width: 68px; height: 68px; border-radius: 20px; }
+  .sign-in-brand .brand-mark > svg { width: 34px; height: 34px; }
+}
 .dashboard-course-panel { margin-bottom: 14px; }
 @media (max-width: 720px) {
   .course-page-head { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
