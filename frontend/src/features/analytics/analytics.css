@@ -1,7 +1,7 @@
 /* Module 4 · Learning Analytics. Uses the shared theme variables, so light and dark modes both apply. */
 
-.snapshot-picker, .intervention-tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-.snapshot-picker button, .intervention-tabs button { display: grid; min-width: 82px; padding: 4px 13px; border-radius: 14px; line-height: 1.22; color: var(--muted); font-size: 13px; font-weight: 780; text-align: left; }
+.snapshot-picker, .intervention-tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.snapshot-picker button, .intervention-tabs button { display: grid; min-width: 82px; padding: 4px 13px; border-radius: 15px; line-height: 1.22; color: var(--muted); font-size: 13px; font-weight: 780; text-align: left; }
 .snapshot-picker button small, .intervention-tabs button small { font-size: 11.5px; font-weight: 600; color: var(--quiet); }
 .snapshot-picker button:hover, .intervention-tabs button:hover { background: var(--hover); }
 .snapshot-picker button[aria-pressed="true"], .intervention-tabs button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary-line); }

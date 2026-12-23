@@ -1,4 +1,4 @@
-.mission-library-row { display: grid; grid-template-columns: minmax(0, 1.7fr) auto minmax(150px, .8fr); align-items: center; gap: 8px 22px; min-height: 92px; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.mission-library-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 216px; align-items: center; gap: 8px 22px; min-height: 92px; padding-block: 16px; border-bottom: 1px solid var(--line); }
 .mission-library-row:last-child { border-bottom: 0; }
 .mission-library-row > .pill { justify-self: start; }
 .mission-library-identity { min-width: 0; }
