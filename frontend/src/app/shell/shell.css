@@ -40,8 +40,8 @@
 }
 
 /* ---------- Full-page sections ---------- */
-/* Each function of a page is one sheet, and a sheet fills the screen. The scroll stops at every sheet. The sheets take
-   turns in cream, brown and a deeper cream, so the change of page is easy to see. */
+/* Each function of a page is one sheet, and a sheet fills the screen. The page scrolls freely from one to the next. The
+   sheets take turns in cream, brown and a deeper cream, so the change of page is easy to see. */
 .workspace-scroll { --sheet-height: calc(100dvh - var(--topbar-height)); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .workspace-main:has(.sheet) { padding: 0; counter-reset: sheet; }
 .sheet { position: relative; display: flex; flex-direction: column; min-height: var(--sheet-height); counter-increment: sheet;
@@ -95,12 +95,6 @@
   --ink: var(--panel-ink); --muted: var(--panel-muted); --quiet: var(--panel-muted); --accent: var(--blue); --focus: var(--blue); --line: var(--panel-line); --surface: var(--panel-raised); --raised: var(--panel-raised); --soft: var(--panel-raised); --hover: var(--panel-raised); color: var(--ink); }
 .on-panel, .course-bar { background: var(--panel); }
 
-@media (min-width: 960px) and (min-height: 560px) {
-  .workspace-scroll:has(.sheet) { scroll-snap-type: y mandatory; scroll-padding: 0; }
-  .sheet { scroll-snap-align: start; scroll-snap-stop: always; }
-  /* A sheet that is taller than the screen also stops at its end, so its last button is never skipped. */
-  .sheet::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; scroll-snap-align: end; scroll-snap-stop: always; }
-}
 @media (max-width: 960px) {
   :root { --edge: clamp(15px, 4vw, 40px); }
   .sheet-main { grid-template-columns: minmax(0, 1fr); gap: 22px; }
@@ -140,17 +134,10 @@
 :root.theme-switching :not(.theme-toggle, .theme-toggle *) { transition: none !important; }
 
 /* ---------- Section list ---------- */
-.section-rail, .section-next { display: none; }
+.section-rail { display: none; }
 @media (min-width: 960px) and (min-height: 560px) {
   .section-rail { display: block; position: fixed; z-index: 3; top: calc(50% + var(--topbar-height) / 2); left: calc(var(--rail-width) + 18px); translate: 0 -50%; }
-  .section-next { position: fixed; z-index: 3; bottom: 20px; left: calc(50% + var(--rail-width) / 2); translate: -50% 10px; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 18px;
-    border-radius: 999px; background: var(--primary); color: var(--primary-ink); font: 800 13.5px var(--sans); white-space: nowrap; opacity: 0; visibility: hidden;
-    transition: opacity .25s ease, translate .4s var(--ease-out-expo), background-color .25s ease, color .25s ease, visibility 0s .25s; }
-  .section-next[data-shown] { opacity: 1; visibility: visible; translate: -50% 0; transition-delay: 0s; }
 }
-.section-next > svg { animation: next-nudge 1.8s ease-in-out infinite; }
-.section-next:hover { background: var(--primary-hover); }
-@keyframes next-nudge { 50% { translate: 0 3px; } }
 .section-rail { --mark: var(--ink); --faint: var(--quiet); --spine: var(--line); }
 .section-rail[data-tone="panel"] { --mark: var(--panel-ink); --faint: var(--panel-muted); --spine: var(--panel-line); --focus: var(--blue); }
 .section-rail ol { position: relative; display: flex; flex-direction: column; gap: 2px; }
@@ -263,7 +250,6 @@
 @media (prefers-reduced-motion: reduce) {
   .assistant-launcher, .assistant-launcher::before, .typing span { animation: none; }
   .assistant-panel[data-open], .assistant-teaser { animation: none; }
-  .theme-toggle-icon, .assistant-launcher-icon, .section-rail-name, .section-rail-tick, .section-next, .sidebar, .sidebar * { transition: none !important; }
-  .section-next > svg { animation: none; }
+  .theme-toggle-icon, .assistant-launcher-icon, .section-rail-name, .section-rail-tick, .sidebar, .sidebar * { transition: none !important; }
 }
 .assistant-turn { display: flex; flex-direction: column; gap: 10px; }
