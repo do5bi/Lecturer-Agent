@@ -1,6 +1,6 @@
-# Lecturer Agent
+# Cassandra
 
-Lecturer Agent is a shared university learning platform for SLAY HACKS 2026. The platform uses one React frontend, one FastAPI backend, and one configurable database. The lecturer workspace includes a labeled development AI adapter.
+Cassandra is a shared university learning platform for SLAY HACKS 2026. The platform uses one React frontend, one FastAPI backend, and one configurable database. The lecturer workspace includes a labeled development AI adapter.
 
 ## One-time Windows setup
 

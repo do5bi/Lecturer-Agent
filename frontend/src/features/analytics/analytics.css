@@ -14,7 +14,6 @@
 
 /* Monitoring: three numbers, the mastery of each concept, and what holds the class back. */
 .analytics-section { display: flex; flex-direction: column; gap: 26px; min-height: 100%; }
-.analytics-hint { grid-area: hint; }
 .analytics-section h3 { margin: 0 0 6px; font-size: 14px; }
 .analytics-section h3 small { margin-left: 6px; color: var(--quiet); font-size: 11px; font-weight: 600; }
 .analytics-hint { margin: 0; color: var(--muted); font-size: 13px; }
@@ -29,6 +28,8 @@
 .analytics-card.tone-urgent dd { color: var(--urgent-ink); }
 .analytics-card .suppressed { font-family: var(--sans); letter-spacing: 0; font-size: 16px; font-weight: 750; color: var(--quiet); }
 .analytics-card small { color: var(--quiet); font-size: 11px; }
+/* A small group is hidden: its words stay readable on the blue card too. */
+.analytics-card.tone-strong .suppressed, .analytics-card.tone-strong small, .analytics-card:has(.suppressed) .suppressed, .analytics-card:has(.suppressed) small { color: inherit; opacity: 1; }
 
 .mastery-bars { flex: 1; display: grid; align-content: space-evenly; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .mastery-bars li { display: grid; grid-template-columns: minmax(110px, 160px) 1fr minmax(150px, auto); align-items: center; gap: 16px; font-size: 14px; }
@@ -77,13 +78,14 @@
 
 .insight-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .insight-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 20px 22px; border-radius: 20px; background: var(--soft); }
+.insight-card > .button { flex: none; white-space: nowrap; }
 .insight-body { display: grid; gap: 7px; font-size: 14.5px; line-height: 1.5; }
 .insight-body h3 { margin: 0; font: 520 25px/1.15 var(--serif); letter-spacing: -.02em; }
 .insight-body p { margin: 0; color: var(--muted); }
 .insight-kind { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 740; text-transform: capitalize; color: var(--quiet) !important; }
 .insight-action { color: var(--ink) !important; }
 
-.impact-view { display: grid; gap: 12px; }
+.impact-view { display: grid; gap: 14px; margin-top: 14px; }
 .impact-description { margin: 0; font-size: 15px; line-height: 1.5; }
 .impact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .impact-group { display: grid; align-content: start; gap: 9px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--raised); }
