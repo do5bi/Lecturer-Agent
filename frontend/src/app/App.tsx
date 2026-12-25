@@ -18,14 +18,20 @@ export function App() {
     if (role === 'lecturer' && isStudentPath) selectRoute('/lecturer')
   }, [role, isStudentPath])
 
+  async function signOut() {
+    await auth.signOut()
+    // Leave this page, so the next person to sign in does not open a page that belongs to someone else.
+    selectRoute(role === 'student' ? '/student' : '/lecturer')
+  }
+
   if (!auth.session || auth.loading) {
     return <LecturerSignIn signIn={auth.signIn} loading={auth.loading} notice={auth.sessionNotice || auth.sessionError}
       retry={auth.sessionNotice ? undefined : auth.retry} />
   }
 
   if (auth.session.user.role === 'student') {
-    return <StudentWorkspace key={auth.session.user.id} session={auth.session} signOut={auth.signOut} />
+    return <StudentWorkspace key={auth.session.user.id} session={auth.session} signOut={signOut} />
   }
-  return <LecturerWorkspace key={auth.session.user.id} session={auth.session} signOut={auth.signOut} onProfile={auth.updateProfile}
+  return <LecturerWorkspace key={auth.session.user.id} session={auth.session} signOut={signOut} onProfile={auth.updateProfile}
     onPasswordChanged={auth.passwordChanged} />
 }

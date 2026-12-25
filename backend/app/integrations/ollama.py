@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from copy import copy
 import json
 import re
@@ -73,6 +74,35 @@ def nonthinking_message(text: str, model: str) -> str:
     if model.rsplit("/", 1)[-1].startswith("qwen3:"):
         return text + "\n/no_think"
     return text
+
+
+# Words a model puts before a source label, as in "(from S5)" or "(sources: S1, S2)".
+LABEL_LEAD = (r"(?:(?:as\s+)?(?:from|see|per|in|(?:cited|stated|shown|given|listed|described)\s+in)|according\s+to|based\s+on|"
+              r"sources?|references?|refs?\.?|من|انظر|راجع|حسب|المصدر|المصادر)")
+LABEL_PHRASE = (r"(?:as\s+(?:per|(?:cited|stated|shown|given|listed|described)\s+in)|according\s+to|based\s+on)"
+                r"\s+(?:(?:the\s+)?(?:sources?|references?)\s+)?")
+
+
+def hide_source_labels(text: str, labels: Iterable[str], supplied: str) -> str:
+    """Remove source labels, such as "(from S5)", that a small model copies into its answer.
+
+    Only the model sees these labels. Readers get the linked sources from citation_ids. A label that also occurs in
+    the supplied text can be a real name, such as a switch called S1, so it stays.
+    """
+    hidden = [label for label in labels if not re.search(rf"\b{re.escape(label)}\b", supplied, re.I)]
+    if not hidden:
+        return text
+    # Bounded repeats keep the matching fast when a small model repeats words or spaces.
+    label = rf"\b(?:{'|'.join(map(re.escape, hidden))})\b"
+    group = rf"{label}(?:\s*(?:,|;|&|and\b|or\b|و)\s*{label})*"
+    cleaned = re.sub(rf"\s{{0,3}}[(\[]\s*(?:{LABEL_LEAD}\b[\s:]*){{0,4}}{group}\s*[)\]]", "", text, flags=re.I)
+    # A closing line such as "Sources: S1, S2".
+    cleaned = re.sub(rf"\s{{0,3}}\b(?:sources?|references?|citations?)\s*:\s*{group}\.?\s*$", "", cleaned, flags=re.I)
+    # "According to S1, the size is 32." starts a sentence, so its next word needs a capital letter.
+    cleaned = re.sub(rf"(^|[.!?]\s+|\n\s*)([-*]\s+)?{LABEL_PHRASE}{group}[,:]?\s+(\w)",
+                     lambda m: m[1] + (m[2] or "") + m[3].upper(), cleaned, flags=re.I)
+    cleaned = re.sub(rf",?\s{{1,3}}{LABEL_PHRASE}{group}(?:,(?=\s))?", "", cleaned, flags=re.I).strip()
+    return cleaned or text
 
 
 SOURCE_LOCATOR = re.compile(r"\b(?:page|slide|paragraph|صفحة|شريحة|فقرة)\s*(?:#|no\.?\s*)?\d+\b", re.I)
@@ -306,6 +336,8 @@ class OllamaLecturerAgentProvider:
         missing_citation = not citations and (request.require_course_citation or (not request.native_chat and not insufficient))
         if not citations <= set(aliases) or missing_citation:
             raise OllamaFailure("invalid_citations")
-        return LecturerAgentReply(message=final.answer, provenance="provider_output",
+        supplied = f"{request.message} {request.context_json}"
+        return LecturerAgentReply(message=hide_source_labels(final.answer, aliases, supplied), provenance="provider_output",
                                   evidence_refs=tuple(aliases[key] for key in dict.fromkeys(final.citation_ids)),
-                                  insufficient_evidence=insufficient, limitations=final.limitations)
+                                  insufficient_evidence=insufficient,
+                                  limitations=[hide_source_labels(item, aliases, supplied) for item in final.limitations])

@@ -57,7 +57,7 @@ After the one-time setup, `prepare-demo.ps1` builds two separate fictional demo 
 .\prepare-demo.ps1 -Start live     # clean course for the live student demo, with Ollama
 ```
 
-**With Ollama:** install it, run `ollama pull qwen3:4b`, and start the Ollama app. The tutor and the Lecturer Agent then answer with the local model. On a CPU, a reply takes about 10 to 30 seconds.
+**With Ollama:** install it, run `ollama pull qwen3:4b`, and start the Ollama app. The tutor and the Lecturer Agent then answer with the local model. On a laptop CPU, a reply took 12 to 41 seconds in our tests. The first reply is the slowest, because it also loads the model.
 
 **Without Ollama:** everything except free-form AI replies still works: courses, missions, materials, practice quizzes, Learning Analytics and policies. The agents say "Ollama is offline. Start Ollama on this computer and try again." Subnet questions still get a correct answer computed with Python's `ipaddress` module, and a check question. For labelled demo replies instead, set `LECTURER_AGENT_AI_PROVIDER=mock` in `.env` before starting.
 

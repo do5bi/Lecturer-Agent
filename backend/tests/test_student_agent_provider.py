@@ -1,4 +1,5 @@
 import json
+from time import perf_counter
 from uuid import uuid4
 
 from alembic import command
@@ -10,7 +11,7 @@ import httpx2 as httpx
 import pytest
 
 from app.core.config import Settings
-from app.integrations.ollama import OllamaFailure, OllamaLecturerAgentProvider
+from app.integrations.ollama import OllamaFailure, OllamaLecturerAgentProvider, hide_source_labels
 from app.integrations.student_ollama import OllamaStudentProvider
 from app.main import create_app
 from app.modules.ai_agent.contracts import DEMO_COURSE_ID, DEMO_STUDENT_EMAIL
@@ -116,7 +117,7 @@ def test_student_ollama_wire_allows_a_general_explanation_with_no_course_citatio
     assert reply.citation_ids == ()
 
 
-def test_demo_wire_context_prioritizes_student_across_fresh_and_followup_turns(tmp_path, monkeypatch):
+def seed_workspace(tmp_path, monkeypatch):
     monkeypatch.setenv("LECTURER_AGENT_DATABASE_URL", f"sqlite:///{(tmp_path / 'demo.sqlite3').as_posix()}")
     monkeypatch.setenv("LECTURER_AGENT_MATERIAL_STORAGE_DIR", str(tmp_path / "materials"))
     monkeypatch.setenv("LECTURER_AGENT_STUDENT_AGENT_DEMO", "true")
@@ -124,6 +125,10 @@ def test_demo_wire_context_prioritizes_student_across_fresh_and_followup_turns(t
     monkeypatch.setenv("STUDENT_AGENT_DEMO_PASSWORD", PASSWORD)
     command.upgrade(Config("alembic.ini"), "head")
     seed_demo()
+
+
+def test_demo_wire_context_prioritizes_student_across_fresh_and_followup_turns(tmp_path, monkeypatch):
+    seed_workspace(tmp_path, monkeypatch)
 
     requests = []
 
@@ -313,3 +318,97 @@ def test_qwen25_retries_unfinished_tutoring_as_text_only_without_sources(grounde
     if not grounded:
         assert calls[0]["messages"] == calls[1]["messages"]
         assert reply.insufficient_evidence
+
+
+LABEL_CASES = [
+    # The first reply comes from a real qwen3:4b run.
+    ("No, the mask for /28 is 255.255.255.240, not 255.255.255.28. The prefix length /28 means 28 bits of network, "
+     "so the mask is 255.255.255.240 (from S2). Writing 255.255.255.28 is incorrect because the mask octets must be "
+     "one of 0, 128, 192, 224, 240, 248, 252, 254, 255 (from S1).",
+     "No, the mask for /28 is 255.255.255.240, not 255.255.255.28. The prefix length /28 means 28 bits of network, "
+     "so the mask is 255.255.255.240. Writing 255.255.255.28 is incorrect because the mask octets must be "
+     "one of 0, 128, 192, 224, 240, 248, 252, 254, 255."),
+    ("Subtract the last octet from 256 [S1].", "Subtract the last octet from 256."),
+    ("Subtract the last octet from 256 (sources: S1, S2) to get the block size.",
+     "Subtract the last octet from 256 to get the block size."),
+    ("According to S1, the block size is 32.", "The block size is 32."),
+    ("The block size, as stated in S1 and S2, is 32.", "The block size is 32."),
+    ("The block size is 32, as per S1.", "The block size is 32."),
+    ("As per S2: the block size is 32.", "The block size is 32."),
+    ("The block size is 32.\n\nSources: S1, S2", "The block size is 32."),
+    ("- According to S1, use 224.\n- According to S2, use 240.", "- Use 224.\n- Use 240."),
+    ("حجم الكتلة هو 32 (من S1).", "حجم الكتلة هو 32."),
+    # Labels the backend never supplied are not hidden: the conversation service rejects them.
+    ("The block size is 32 [S9].", "The block size is 32 [S9]."),
+    # A bare label can be a device name, so it stays.
+    ("Connect the host to S1 and test the link.", "Connect the host to S1 and test the link."),
+]
+
+
+def labelled_reply(answer, question="How do I find the block size?", excerpt="The block size is 256 minus the octet."):
+    async def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "qwen3:4b", "size": 10}]})
+        content = json.dumps({"answer": answer, "citation_ids": ["S1"], "insufficient_evidence": False,
+                              "limitations": []}, ensure_ascii=False)
+        return httpx.Response(200, json={"done": True, "done_reason": "stop",
+                                       "message": {"role": "assistant", "content": content}})
+
+    sources = (Evidence(id="material:one", title="Lesson", excerpt=excerpt),
+               Evidence(id="material:two", title="Lesson", excerpt="A mask has contiguous one bits."))
+    prompt = StudentPrompt(course_id="fictional", question=question, sources=sources, history=())
+    provider = OllamaStudentProvider(OllamaLecturerAgentProvider(
+        Settings(ai_provider="ollama", ollama_model="qwen3:4b"), transport=httpx.MockTransport(handler),
+    ))
+    return run(provider.respond, prompt)
+
+
+@pytest.mark.parametrize(("answer", "shown"), LABEL_CASES)
+def test_internal_source_labels_are_not_shown_in_the_answer(answer, shown):
+    question = "ما حجم الكتلة؟" if "حجم" in answer else "How do I find the block size?"
+    reply = labelled_reply(answer, question)
+    assert reply.answer == shown
+    assert reply.citation_ids == ("material:one",)
+
+
+def test_a_label_that_is_a_real_name_in_the_course_stays():
+    answer = "The frame leaves the access switch (S1) on port 2."
+    assert labelled_reply(answer, question="Which port does switch S1 use?").answer == answer
+    assert labelled_reply(answer, excerpt="Switch S1 connects the lab hosts.").answer == answer
+    assert labelled_reply(answer).answer == "The frame leaves the access switch on port 2."
+
+
+def test_a_bracketed_label_does_not_fail_the_student_message(tmp_path, monkeypatch):
+    """The conversation service answers 503 to an inline citation, so a copied label used to block a good reply."""
+    seed_workspace(tmp_path, monkeypatch)
+    labels = iter(("[S1]", "[S99]"))
+
+    async def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "qwen3:4b", "size": 10}]})
+        reply = {"answer": f"Routers pick the longest matching prefix {next(labels)}.", "citation_ids": ["S1"],
+                 "insufficient_evidence": False, "limitations": []}
+        return httpx.Response(200, json={"done": True, "message": {"role": "assistant", "content": json.dumps(reply)}})
+
+    with TestClient(create_app(Settings(), student_provider=adapter(handler))) as client:
+        headers = login(client, DEMO_STUDENT_EMAIL)
+        root = course_agent_path(DEMO_COURSE_ID) + "/conversations"
+        path = f'{root}/{client.post(root, headers=headers, json={}).json()["id"]}/messages'
+
+        def send():
+            return client.post(path, headers=headers, json={
+                "request_id": str(uuid4()), "message": "How does routing use destination prefixes?"})
+
+        supplied = send()
+        assert supplied.status_code == 200
+        assert supplied.json()["reply"]["answer"] == "Routers pick the longest matching prefix."
+        assert supplied.json()["citations"]
+        # A label the backend never supplied is still an unverified citation.
+        assert send().status_code == 503
+
+
+@pytest.mark.parametrize("loop", ["(" + "see " * 1200, "The size" + " " * 4800 + "is 32", "according to " * 380])
+def test_label_removal_stays_fast_when_the_model_repeats_itself(loop):
+    started = perf_counter()
+    assert hide_source_labels(loop, ["S1", "S2"], "") == loop.strip()
+    assert perf_counter() - started < 1

@@ -63,7 +63,7 @@ To stop the app, end the `python.exe` and `node.exe` processes whose IDs `start-
 
 This starts the app with `LECTURER_AGENT_AI_PROVIDER=ollama`, 8 threads and a 30-minute keep-alive, for this run only. It warns you if Ollama is not answering.
 
-**Warm-up:** the first reply also loads the model, which adds about 9 seconds. Send one message before the audience arrives, then delete that conversation.
+**Warm-up:** the first reply also loads the model. In one test it took 41 seconds. Send one message before the audience arrives, then delete that conversation.
 
 ### Each student (Maya, then Idris)
 
@@ -71,15 +71,19 @@ This starts the app with `LECTURER_AGENT_AI_PROVIDER=ollama`, 8 threads and a 30
 2. Select **Activate personal agent**.
 3. Open **Memory and privacy**, turn on **Use approved summaries for course analytics**, and save.
 4. Go back to **Personal Agent**. Choose **Week 4 · Subnet Masks**, then **New conversation**.
-5. Send the sentence below. The reply takes about 12 to 18 seconds on this laptop.
+5. Send the first sentence as Maya and the second as Idris. They make the same mistake in different words. After the warm-up, a reply took 12 to 36 seconds on this laptop.
 
 ```text
 I think a /27 mask is 255.255.255.27. Is that right?
 ```
 
-6. The reply corrects the mask to 255.255.255.224. Below it, **Let's check this with a quick question** asks about a *different* mask, because the reply already gave the /27 answer.
-7. Choose `/22`, which is wrong, and select **Check my answer**. The card shows the correct answer, `/21`, and "Your answer was saved to your learning record."
-8. Optional: in the same conversation, send the follow-up below. The next check question avoids both /27 and /26, and asks for the /28 mask.
+```text
+For a /28 network I would write the mask as 255.255.255.28, correct?
+```
+
+6. The reply corrects the mask: 255.255.255.224 for Maya and 255.255.255.240 for Idris. Below it, **Let's check this with a quick question** asks about a *different* mask, because the reply already gave the answer.
+7. Choose a wrong answer, `/22` for Maya and `255.255.255.27` for Idris, and select **Check my answer**. The card shows the correct answer, `/21` or `255.255.255.224`, and "Your answer was saved to your learning record."
+8. Optional, for Maya: in the same conversation, send the follow-up below. The next check question avoids both /27 and /26, and asks for the /28 mask.
 
 ```text
 So a /26 mask would be 255.255.255.26, right?
@@ -116,8 +120,9 @@ Each sentence was sent in a new conversation on 2026-12-22. Ollama results came 
 
 | Sentence | Tested with | Reply | Check question |
 | --- | --- | --- | --- |
-| According to the lesson, how do I find the block size for a subnet mask? | Ollama, 28 s | "To find the block size for a subnet mask, subtract the last non-zero mask octet from 256. For example, for 255.255.255.224, the block size is 256 - 224 = 32. …" Cites the lesson, Paragraph 4. | None |
-| I think a /27 mask is 255.255.255.27. Is that right? | Ollama, 12 to 18 s | "No, that's incorrect. The /27 subnet mask is 255.255.255.224 (not 255.255.255.27). The mask 255.255.255.27 is invalid because its one bits are not contiguous." | Which prefix length matches the mask 255.255.248.0? |
+| According to the lesson, how do I find the block size for a subnet mask? | Ollama, 25 to 28 s | "To find the block size for a subnet mask, subtract the last non-zero mask octet from 256. For example, for 255.255.255.224, the block size is 256 - 224 = 32. …" Cites the lesson, Paragraph 4. | None |
+| I think a /27 mask is 255.255.255.27. Is that right? | Ollama, 12 to 41 s | "No, that's incorrect. The /27 subnet mask is 255.255.255.224 (not 255.255.255.27). The mask 255.255.255.27 is invalid because its one bits are not contiguous." | Which prefix length matches the mask 255.255.248.0? |
+| For a /28 network I would write the mask as 255.255.255.28, correct? | Ollama, 36 s | "No, the mask for /28 is 255.255.255.240, not 255.255.255.28. …" Cites the lesson. | What is the dotted-decimal subnet mask for a /27 prefix? |
 | So a /26 mask would be 255.255.255.26, right? (follow-up in the same conversation) | Ollama, 18 s | "No, that's incorrect. The /26 subnet mask is 255.255.255.192 (not 255.255.255.26). …" | What is the dotted-decimal subnet mask for a /28 prefix? |
 | A /27 subnet has 32 usable hosts. | Mock | Computed facts | What is the longest prefix that still gives 50 usable host addresses? |
 | A /24 network has 24 hosts. | Mock | Computed facts | How many usable host addresses are in a traditional IPv4 /27 subnet? |
