@@ -83,7 +83,7 @@ try {
 
     $webArguments = '"' + $vite + '" --host 127.0.0.1 --port 5173 --strictPort'
     $web = Start-DevService $node $webArguments $frontend 'vite'
-    Wait-ForResponse $web "$frontendUrl/" { param($Body) $Body.Contains('<title>Lecturer Agent</title>') }
+    Wait-ForResponse $web "$frontendUrl/" { param($Body) $Body.Contains('<title>Cassandra</title>') }
     Wait-ForResponse $web "$frontendUrl/api/v1/health" $validateHealth
 
     Write-Host "Frontend $frontendUrl (PID $($web.Id))"
